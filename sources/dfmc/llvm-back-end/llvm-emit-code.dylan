@@ -201,8 +201,10 @@ define method emit-lambda-body
      linkage :: <symbol>, section :: <symbol>)
  => ();
   let function-name = emit-name(back-end, module, o);
+  let llvm-function = #f;
   block ()
-    o.code
+    llvm-function
+      := o.code
       := back-end.llvm-builder-function
       := make(<llvm-function>,
               name: function-name,
@@ -293,14 +295,20 @@ define method emit-lambda-body
     back-end.llvm-builder-function := #f;
     back-end.llvm-builder-basic-block := #f; // FIXME
   EXCEPTION (e :: <error>)    // FIXME
-    back-end.llvm-builder-basic-block := #f;
-    back-end.llvm-builder-function.llvm-function-basic-blocks.size := 0;
-    remove-all-keys!(back-end.llvm-builder-function.llvm-function-value-table);
-    ins--block(back-end, make(<llvm-basic-block>, name: "bb.entry"));
-    ins--call-intrinsic(back-end, "llvm.trap", vector());
-    ins--unreachable(back-end);
     format(*standard-output*, "emit %s: %s\n", function-name, e);
     force-output(*standard-output*);
+    if (llvm-function)
+      // The block's cleanup has cleared the builder's active function.
+      with-builder-function (back-end, llvm-function)
+        llvm-function.llvm-function-basic-blocks.size := 0;
+        remove-all-keys!(llvm-function.llvm-function-value-table);
+        ins--block(back-end, make(<llvm-basic-block>, name: "bb.entry"));
+        ins--call-intrinsic(back-end, "llvm.trap", vector());
+        ins--unreachable(back-end);
+      end;
+    else
+      error(e);
+    end;
   end block;
 end method;
 

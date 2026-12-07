@@ -382,7 +382,8 @@ define constant $code-extern-names
       #"unbound-instance-slot",
       #"type-check-error",
       #"argument-count-error",
-      #"machine-word-overflow"];
+      #"machine-word-overflow",
+      #"float-divide-by-0"];
 
 define method emit-code-externs
     (back-end :: <llvm-back-end>, m :: <llvm-module>)

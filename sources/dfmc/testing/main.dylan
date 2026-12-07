@@ -5,6 +5,7 @@ define suite dfmc-test-suite ()
   test test-float-primitive-folding;
   test test-single-float-vector-division;
   test test-float-division-cleanup;
+  test test-local-rest-values;
   test test-limited-integer-closures;
   test test-limited-integer-locals;
   suite block-exception-suite;

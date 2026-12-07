@@ -41,6 +41,10 @@ Compiler
 * A ``block`` runs intervening cleanup clauses before running the selected
   ``exception`` clause. Exception handlers from that block are inactive
   while the selected clause runs. Rebuild affected code to apply the change.
+* The LLVM back end preserves the number of values returned by each branch
+  when a caller collects them with ``#rest``. For example, a branch that
+  returns ``values()`` produces an empty vector, even when another branch
+  returns two values.
 
 Bundled Library Updates
 =======================
