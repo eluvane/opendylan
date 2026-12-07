@@ -16,6 +16,7 @@ end library collections-test-suite;
 
 define module collections-test-suite
   use common-dylan;
+  use machine-words, import: { $machine-word-size };
   use simple-format;
   use testworks;
 

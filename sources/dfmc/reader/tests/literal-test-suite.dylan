@@ -533,6 +533,9 @@ define test string-literal-raw-multi-line-test ()
                         #:string:{#r"""
                                     xx\nxx
                                     """});
+  verify-string-literal("raw multi-line string with CRLF and a backslash",
+                        "a\\n\nc",
+                        "#r\"\"\"\na\\n\r\nc\n\"\"\"");
   verify-string-literal("raw multi-line string with nested double quotes",
                         "a\"\"b",
                         #:string:{#r"""
@@ -549,8 +552,7 @@ define test string-literal-raw-multi-line-test ()
                                       """hey"""
                                     """""});
   verify-string-literal("raw multi-line nesting madness",
-                        #:string:{let x = #r"abc";
-let y = """"abc"""";},
+                        "let x = #r\"abc\";\nlet y = \"\"\"\"abc\"\"\"\";",
                         #:string:{#r"""""""""
       let x = #r"abc";
       let y = """"abc"""";

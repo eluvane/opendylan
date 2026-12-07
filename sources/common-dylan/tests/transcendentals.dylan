@@ -144,7 +144,11 @@ define test test-ilog2 ()
   check-equal("ilog2(32) = 5",
               5, ilog2(32));
   check-equal("ilog2(33) = 5",
-              5, ilog2(32));
+              5, ilog2(33));
+  check-equal("ilog2(33554431) = 24",
+              24, ilog2(33554431));
+  check-equal("ilog2(33554432) = 25",
+              25, ilog2(33554432));
   check-condition("ilog2(-1) errors",
                   <error>,
                   ilog2(-1));

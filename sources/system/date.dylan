@@ -52,6 +52,18 @@ define method make (class == <date>, #rest init-keywords,
   end
 end method make;
 
+define function validate-date-time-zone-offset (offset :: <integer>) => (valid? :: <boolean>)
+  let limit = 24 * 60;
+  if (offset < -limit | offset > limit)
+    cerror("Use the local time zone offset",
+           "A date's %s must be between %d, inclusive, and %d, %s (was: %=)",
+           "time zone offset", -limit, limit, "inclusive", offset);
+    #f
+  else
+    #t
+  end
+end function validate-date-time-zone-offset;
+
 define method initialize (date :: <date>, #key, #all-keys) => (#rest objects)
   unless (slot-initialized?(date, date-year)
           & slot-initialized?(date, date-month)
@@ -91,8 +103,7 @@ define method initialize (date :: <date>, #key, #all-keys) => (#rest objects)
   unless (validate(date-microseconds(date), 0, 1000000, #f, "microseconds", "Use zero"))
     date-microseconds(date) := 0
   end;
-  unless (validate(date-time-zone-offset(date), -24 * 60, 24 * 60, #t,
-                   "time zone offset", "Use the local time zone offset"))
+  unless (validate-date-time-zone-offset(date-time-zone-offset(date)))
     date-time-zone-offset(date) := local-time-zone-offset()
   end;
   date
@@ -112,8 +123,6 @@ define method date-universal-time (date :: <date>) => (ut :: <integer>)
                           end
 end method date-universal-time;
 
-/// Changing the time zone offset of a <date> is defined as an immutable operation.
-/// Therefore, we need to  update the other fields to reflect the new time zone.
 define method date-time-zone-offset-setter (new-zone :: <integer>, date :: <date>)
  => (new-zone :: <integer>)
   let zone-change = new-zone - date-time-zone-offset(date);
@@ -121,9 +130,8 @@ define method date-time-zone-offset-setter (new-zone :: <integer>, date :: <date
   date-minutes(date) := date-minutes(date) + zone-change-minutes;
   date-hours(date) := date-hours(date) + zone-change-hours;
   canonicalize-date(date);
-  //
-  // Finally, we can set the time zone.  We don't need to update the internal
-  // representation as we haven't actually changed the time represented by this <date>.
+  // The adjusted local fields represent the same instant at the new offset,
+  // so the cached UTC date and time remain valid.
   %date-time-zone-offset(date) := new-zone
 end method date-time-zone-offset-setter;
 
@@ -461,16 +469,16 @@ define method parse-date-string (date :: <string>, format :: <string>)
         'd', 'e' => date.date-day := string-to-integer(read(date-stream, 2));
         'B' => parse-month($month-names);
         'b' => parse-month($short-month-names);
-        'z' => date.date-time-zone-offset := begin
-                let sign = read(date-stream, 1);
-                let hours =  read(date-stream, 2);
-                if (use-dots?)
-                  read(date-stream, 1);
-                end if;
-                let minutes = read(date-stream, 2);
-                string-to-integer(concatenate(sign, "1")) *
-                  string-to-integer(hours) * 60 + string-to-integer(minutes);
-              end;
+        'z' =>
+          let sign = read(date-stream, 1);
+          let hours = read(date-stream, 2);
+          if (use-dots?)
+            read(date-stream, 1);
+          end if;
+          let minutes = read(date-stream, 2);
+          let offset = string-to-integer(hours) * 60 + string-to-integer(minutes);
+          // The parsed time is already local to this offset.
+          %date-time-zone-offset(date) := string-to-integer(concatenate(sign, "1")) * offset;
         'n', '%' => read(date-stream, 1);
         otherwise => #f;
       end select;
@@ -480,6 +488,9 @@ define method parse-date-string (date :: <string>, format :: <string>)
       read(date-stream, 1);
     end if;
   end for;
+  unless (validate-date-time-zone-offset(date-time-zone-offset(date)))
+    %date-time-zone-offset(date) := local-time-zone-offset()
+  end;
   date
 end method parse-date-string;
 

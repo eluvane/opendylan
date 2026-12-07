@@ -435,6 +435,36 @@ define function ltrb-intersects-ltrb?
   end
 end function ltrb-intersects-ltrb?;
 
+// The boxes intersect, so their x ranges form one span in the common band.
+define function banded-ltrb-union
+    (left1 :: <integer>, top1 :: <integer>, right1 :: <integer>, bottom1 :: <integer>,
+     left2 :: <integer>, top2 :: <integer>, right2 :: <integer>, bottom2 :: <integer>,
+     make-box :: <function>)
+ => (boxes :: <vector>)
+  let top = max(top1, top2);
+  let bottom = min(bottom1, bottom2);
+  if (top = bottom)
+    vector(make-box(left1, top1, right1, bottom1),
+           make-box(left2, top2, right2, bottom2))
+  elseif (left1 = left2 & right1 = right2)
+    vector(make-box(left1, min(top1, top2), right1, max(bottom1, bottom2)))
+  else
+    let boxes = make(<stretchy-vector>);
+    if (top1 < top2)
+      add!(boxes, make-box(left1, top1, right1, top))
+    elseif (top2 < top1)
+      add!(boxes, make-box(left2, top2, right2, top))
+    end;
+    add!(boxes, make-box(min(left1, left2), top, max(right1, right2), bottom));
+    if (bottom1 > bottom2)
+      add!(boxes, make-box(left1, bottom, right1, bottom1))
+    elseif (bottom2 > bottom1)
+      add!(boxes, make-box(left2, bottom, right2, bottom2))
+    end;
+    boxes
+  end
+end function banded-ltrb-union;
+
 // Returns a sequence of bounding boxes that represent the union
 define sealed method ltrb-union
     (left1 :: <integer>, top1 :: <integer>, right1 :: <integer>, bottom1 :: <integer>,
@@ -455,63 +485,15 @@ define sealed method ltrb-union
     otherwise =>
       select (banding)
         #"x-banding" =>
-          when (abs(left2) < abs(left1))
-            swap!(left1, left2);
-            swap!(top1,  top2);
-            swap!(right1,  right2);
-            swap!(bottom1, bottom2)
-          end;
-          let result :: <stretchy-object-vector> = make(<stretchy-vector>);
-          when (top1 < top2)
-            add!(result, make-bounding-box(left1, top1, right1, top2))
-          end;
-          when (bottom2 > bottom1)
-            add!(result, make-bounding-box(left2, bottom2, right2, bottom1))
-          end;
-          when (left1 < left2)
-            let top = max(top1, top2);
-            let bottom = min(bottom1, bottom2);
-            when (bottom > top)
-              add!(result, make-bounding-box(left1, top, right2, bottom))
-            end
-          end;
-          when (right1 > right2)
-            let top = min(bottom1, bottom2);
-            let bottom = max(top1, top2);
-            when (bottom > top)
-              add!(result, make-bounding-box(left2, top, right1, bottom))
-            end
-          end;
-          result;
+          banded-ltrb-union(left1, top1, right1, bottom1,
+                            left2, top2, right2, bottom2,
+                            make-bounding-box);
         #"y-banding" =>
-          when (abs(top2) < abs(top1))
-            swap!(left1, left2);
-            swap!(top1,  top2);
-            swap!(right1,  right2);
-            swap!(bottom1, bottom2)
-          end;
-          let result :: <stretchy-object-vector> = make(<stretchy-vector>);
-          when (left1 < left2)
-            add!(result, make-bounding-box(left1, top1, left2, bottom1))
-          end;
-          when (right2 > right1)
-            add!(result, make-bounding-box(right1, top2, right2, bottom2))
-          end;
-          when (top1 < top2)
-            let left = max(left1, left2);
-            let right = min(right1, right2);
-            when (right > left)
-              add!(result, make-bounding-box(left, top1, right, bottom2))
-            end
-          end;
-          when (bottom1 > bottom2)
-            let left = min(right1, right2);
-            let right = max(left1, left2);
-            when (right > left)
-              add!(result, make-bounding-box(left, top2, right, bottom1))
-            end
-          end;
-          result;
+          banded-ltrb-union(top1, left1, bottom1, right1,
+                            top2, left2, bottom2, right2,
+                            method (top, left, bottom, right)
+                              make-bounding-box(left, top, right, bottom)
+                            end);
         #f =>
           vector(make-bounding-box(left1, top1, right1, bottom1),
                  make-bounding-box(left2, top2, right2, bottom2));
@@ -888,6 +870,7 @@ end method region-empty?;
 
 define sealed method normalize-box-set
     (set :: <box-set>, banding) => (boxes :: <vector>)
+  let x-banding? = banding == #"x-banding";
   local method collect-boxes (region) => (boxes)
           select (region by instance?)
             <box-set> =>
@@ -896,29 +879,33 @@ define sealed method normalize-box-set
             <everywhere> => list(region);
           end
         end method,
-        method reduce-boxes (pending-boxes, processed-boxes) => (boxes)
+        method reduce-boxes
+            (pending-boxes :: <list>, processed-boxes :: <list>) => (boxes :: <list>)
           case
             empty?(pending-boxes) =>
               processed-boxes;
             region-empty?(head(pending-boxes)) =>
               reduce-boxes(tail(pending-boxes), processed-boxes);
             otherwise =>
-              let intersecting-region
-                = begin
-                    local method intersects? (box) => (intersects :: <boolean>)
-                            region-intersects-region?(box, head(pending-boxes))
-                          end method;
-                    find-element(tail(pending-boxes), intersects?)
-                  end;
-              if (empty?(intersecting-region))
+              let box = head(pending-boxes);
+              let remaining-boxes = tail(pending-boxes);
+              let (left1, top1, right1, bottom1) = box-edges(box);
+              local method mergeable? (other-box) => (mergeable? :: <boolean>)
+                      let (left2, top2, right2, bottom2) = box-edges(other-box);
+                      let (intersects?, left, top, right, bottom)
+                        = ltrb-intersects-ltrb?(left1, top1, right1, bottom1,
+                                               left2, top2, right2, bottom2);
+                      // Each merge must reduce the number of boxes in a band.
+                      intersects? & if (x-banding?) top < bottom else left < right end
+                    end method;
+              let other-box = find-element(remaining-boxes, mergeable?);
+              if (other-box)
                 reduce-boxes
-                  (tail(pending-boxes), pair(head(pending-boxes), processed-boxes))
-              else
-                reduce-boxes
-                  (concatenate!
-                     (reduce-box-pair(head(pending-boxes), intersecting-region),
-                      remove!(tail(pending-boxes), intersecting-region)),
+                  (concatenate-as(<list>, reduce-box-pair(box, other-box),
+                                 remove!(remaining-boxes, other-box)),
                    processed-boxes)
+              else
+                reduce-boxes(remaining-boxes, pair(box, processed-boxes))
               end;
           end
         end method,

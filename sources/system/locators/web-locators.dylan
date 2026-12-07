@@ -315,7 +315,7 @@ define sealed method locator-name
  => (name :: false-or(<string>))
   let path = locator.locator-path;
   unless (empty?(path))
-    path[size(path) - 1]
+    path-item-name(path[size(path) - 1])
   end
 end method locator-name;
 

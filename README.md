@@ -1,40 +1,43 @@
-[![Gitter](https://badges.gitter.im/dylan-lang/general.svg)](https://gitter.im/dylan-lang/general?utm_source=badge&utm_medium=badge&utm_campaign=pr-badge) [![libraries-test-suite](https://github.com/dylan-lang/opendylan/actions/workflows/libraries-test-suite.yml/badge.svg)](https://github.com/dylan-lang/opendylan/actions/workflows/libraries-test-suite.yml)
+# Open Dylan
 
-# Welcome to Open Dylan!
+Open Dylan provides a compiler and libraries for the
+[Dylan programming language](https://opendylan.org/books/drm/Title).
 
-Open Dylan is a compiler and a set of libraries for the [Dylan programming
-language](http://opendylan.org/books/drm).
+## Build and run Hello World
 
-If you're reading this inside of a binary release that you just downloaded and
-unpacked, then this is all you need to do to get started:
+Use Bash on Unix and an unpacked Open Dylan binary release from 2025.1 or later.
+For downloads and Windows setup, see [Install Open Dylan](https://opendylan.org/download/).
 
-  ```
-  $ export PATH=/path/to/opendylan/bin:$PATH    # for bash
-  ```
+Add the release's `bin` directory to `PATH` in your Bash session. Replace
+`/path/to/opendylan` with the full path to the unpacked release.
 
-Verify that the downloaded version is working correctly by building a
-hello-world binary:
+```bash
+export PATH="/path/to/opendylan/bin:$PATH"
+```
 
-  ```
-  deft new application --simple hello-world
-  cd hello-world
-  deft build --all
+Make sure `git` is on `PATH` for the package manager. Choose a writable directory
+that is outside any Dylan workspace and does not already contain `hello-world`.
+Run the following commands there to create, build, and run the project.
+
+```bash
+deft new application --simple hello-world &&
+  cd hello-world &&
+  deft build --all &&
   _build/bin/hello-world
-  ```
+```
 
-Note: if there is no `_build` directory already, dylan-compiler will create it
-and build all used libraries.  Subsequent builds will be much faster since they
-won't need to rebuild core libraries (as long as you always run the compiler in
-the same directory).
+The program prints a greeting. The first build compiles the libraries the program
+uses. Later builds can reuse the files in the project's `_build` directory.
 
-## What Next?
+## Documentation and community
 
-If this is your first time trying Open Dylan, take a look at the [Getting
-Started](https://opendylan.org/getting-started-cli/) guide.
+- [Command-line getting-started guide](https://opendylan.org/getting-started-cli/index.html)
+- [Dylan community and support](https://opendylan.org/community/)
+- [Open Dylan website](https://opendylan.org/)
 
-See also:
+## Contribute to Open Dylan
 
-*  [BUILDING.rst](BUILDING.rst) - how to build the compiler and IDE
-*  See the [Open Dylan Hacker's Guide](https://opendylan.org/hacker-guide/) for
-   how to contribute to Open Dylan or its libraries.
-*  [opendylan.org](https://opendylan.org) - our main website
+- [Build the compiler and IDE from source](BUILDING.rst)
+- [Open Dylan Hacker's Guide](https://opendylan.org/hacker-guide/)
+- [Library test workflow](https://github.com/dylan-lang/opendylan/actions/workflows/libraries-test-suite.yml)
+- [License terms](License.txt)

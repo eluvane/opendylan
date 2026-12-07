@@ -441,20 +441,84 @@ define variable *ltrb-union-tests*
               make-bounding-box(0, 0, 200, 200)),
          list(0,0,100,100, 100, 100, 200, 200,
               vector(make-bounding-box(0, 0, 100, 100),
-                     make-bounding-box(100, 100, 200, 200))));
+                     make-bounding-box(100, 100, 200, 200))),
+         list(0, 0, 10, 10, 20, 20, 30, 30,
+              vector(make-bounding-box(0, 0, 10, 10),
+                     make-bounding-box(20, 20, 30, 30))),
+         list(0, 0, 10, 10, -5, 4, 0, 4,
+              vector(make-bounding-box(0, 0, 10, 10),
+                     make-bounding-box(-5, 4, 0, 4))));
 
 define method expected-ltrb-union?
     (l1, t1, r1, b1, l2, t2, r2, b2, expected-union)
-  let union = ltrb-union(l1, t1, r1, b1, l2, t2, r2, b2);
-  check-ltrb-test("ltrb-union", l1, t1, r1, b1, l2, t2, r2, b2,
-                  expected-ltrb-equals-boxes?(expected-union, union),
-                  #t)
+  for (banding in #[#"x-banding", #"y-banding"])
+    let union = ltrb-union(l1, t1, r1, b1, l2, t2, r2, b2, banding: banding);
+    check-ltrb-test(format-to-string("ltrb-union %=", banding),
+                    l1, t1, r1, b1, l2, t2, r2, b2,
+                    expected-ltrb-equals-boxes?(expected-union, union), #t)
+  end
 end method expected-ltrb-union?;
 
-define test ltrb-union-test
-    (expected-to-fail-reason: "https://github.com/dylan-lang/opendylan/issues/1295")
+define test ltrb-union-test ()
   do-ltrb-tests(expected-ltrb-union?, *ltrb-union-tests*)
 end test ltrb-union-test;
+
+define test bounding-box-union-test ()
+  let box1 = make-bounding-box(0, 5, 10, 15);
+  let box2 = make-bounding-box(5, 0, 15, 10);
+  let union = region-union(box1, box2);
+  let y-bands = ltrb-union(0, 5, 10, 15, 5, 0, 15, 10, banding: #"y-banding");
+  for (position in #[#[2, 12], #[12, 2], #[7, 7], #[5, 5], #[10, 10], #[2, 2], #[12, 12]])
+    let x = position[0];
+    let y = position[1];
+    local method contains-position? (region)
+            region-contains-position?(region, x, y)
+          end;
+    let expected = contains-position?(box1) | contains-position?(box2);
+    check-equal(format-to-string("Box union membership at (%d, %d)", x, y),
+                expected, contains-position?(union));
+    check-equal(format-to-string("Y-banded union membership at (%d, %d)", x, y),
+                expected, any?(contains-position?, y-bands))
+  end
+end test bounding-box-union-test;
+
+define test normalize-box-set-test ()
+  local method check-normalization (name, region, expected-x, expected-y) => ()
+          for (expected in vector(expected-x, expected-y),
+               banding in #[#"x-banding", #"y-banding"])
+            let boxes = region-set-regions(region, normalize?: banding);
+            check-true(format-to-string("%s with %=", name, banding),
+                       expected-ltrb-equals-boxes?(expected, boxes))
+          end
+        end;
+  let box = make-bounding-box(0, 0, 10, 10);
+  let far-box = make-bounding-box(30, 30, 40, 40);
+  let disjoint = region-union(box, far-box);
+  let separate = vector(box, far-box);
+  check-normalization("Disjoint boxes remain separate", disjoint, separate, separate);
+  check-normalization("Identical boxes reduce to one",
+                      region-union(make-bounding-box(0, 0, 10, 10), disjoint),
+                      separate, separate);
+  let corner = make-bounding-box(10, 10, 20, 20);
+  let corner-touch = vector(box, corner, far-box);
+  check-normalization("Boxes touching at a corner remain separate",
+                      region-union(corner, disjoint), corner-touch, corner-touch);
+  let edge = make-bounding-box(10, 5, 20, 15);
+  check-normalization("Partially shared edges merge in the band direction",
+                      region-union(edge, disjoint),
+                      vector(make-bounding-box(0, 0, 10, 5),
+                             make-bounding-box(0, 5, 20, 10),
+                             make-bounding-box(10, 10, 20, 15), far-box),
+                      vector(box, edge, far-box));
+  check-normalization("Overlapping boxes split into non-overlapping bands",
+                      region-union(make-bounding-box(5, 5, 15, 15), disjoint),
+                      vector(make-bounding-box(0, 0, 10, 5),
+                             make-bounding-box(0, 5, 15, 10),
+                             make-bounding-box(5, 10, 15, 15), far-box),
+                      vector(make-bounding-box(0, 0, 5, 10),
+                             make-bounding-box(5, 0, 10, 15),
+                             make-bounding-box(10, 5, 15, 15), far-box));
+end test normalize-box-set-test;
 
 define test regions-test ()
   check-true("region-empty? on an empty region",
@@ -476,5 +540,7 @@ define suite duim-regions-suite ()
   test ltrb-intersection-test;
   test ltrb-intersects-ltrb?-test;
   test ltrb-union-test;
+  test bounding-box-union-test;
+  test normalize-box-set-test;
   test regions-test;
 end suite duim-regions-suite;

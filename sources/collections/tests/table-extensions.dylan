@@ -19,3 +19,16 @@ define test test-tabling-macro-with-class ()
   assert-equal(1, t["a"]);
   assert-equal(2, t["b"]);
 end test;
+
+define test test-tabling-macro-evaluates-class-once ()
+  let calls = 0;
+  local method choose-class () => (class :: <class>)
+    calls := calls + 1;
+    <string-table>
+  end;
+
+  let t = tabling(choose-class(), "a" => 1);
+  assert-equal(1, calls);
+  assert-instance?(<string-table>, t);
+  assert-equal(1, t["a"]);
+end test;

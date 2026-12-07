@@ -215,24 +215,22 @@ define method read-into!
   ensure-readable(stream);
   let seq   :: <sequence> = stream-sequence(stream);
   let pos   :: <integer>  = stream.current-position;
-  let src-n :: <integer>  = (stream-limit(stream) | stream.final-position) - pos;
-  let dst-n :: <integer>  = dst.size - start;
-  let n-read :: <integer> = min(n, src-n, dst-n);
+  let src-n :: <integer>  = max(0, (stream-limit(stream) | stream.final-position) - pos);
+  let requested :: <integer> = max(0, min(n, dst.size - start));
+  let n-read :: <integer> = min(requested, src-n);
+  for (i from 0 below n-read)
+    dst[i + start] := seq[i + pos]
+  end;
   stream.current-position := pos + n-read;
-  if (n > n-read)
-    if (supplied?(on-end-of-stream))
-      on-end-of-stream
-    else
-      signal(make(<incomplete-read-error>,
-                  stream: stream,
-                  count: n-read,
-                  sequence: copy-sequence(dst, start: start, end: start + n-read)))
-    end
-  else
-    for (i from 0 below n-read)
-      dst[i + start] := seq[i + pos]
-    end;
+  if (n-read = requested)
     n-read
+  elseif (zero?(n-read) | supplied?(on-end-of-stream))
+    end-of-stream-value(stream, on-end-of-stream)
+  else
+    signal(make(<incomplete-read-error>,
+                stream: stream,
+                count: n-read,
+                sequence: copy-sequence(dst, start: start, end: start + n-read)))
   end
 end method read-into!;
 

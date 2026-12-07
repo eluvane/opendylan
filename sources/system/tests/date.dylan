@@ -166,6 +166,24 @@ define test test-date-= ()
                = encode-date(2000, 1, 1, 1, 1, 1, microseconds: 9999));
 end;
 
+define test test-date-difference-at-day-boundary ()
+  let earlier = encode-date(2024, 2, 29, 10, 0, 0,
+                            microseconds: 500000, time-zone-offset: 0);
+  let later = encode-date(2024, 3, 1, 10, 0, 0, time-zone-offset: 0);
+  let forward = later - earlier;
+  let backward = earlier - later;
+  let expected-forward = encode-day/time-duration(0, 23, 59, 59, 500000);
+  let expected-backward = encode-day/time-duration(0, -23, -59, -59, -500000);
+
+  check-equal("Positive date difference across a day boundary", forward, expected-forward);
+  check-equal("Negative date difference across a day boundary", backward, expected-backward);
+  check-false("Ordering of equal positive durations", expected-forward < forward);
+  check-false("Ordering of equal negative durations", backward < expected-backward);
+
+  let day = encode-day/time-duration(1, 0, 0, 0, 0);
+  check-equal("Date difference of exactly one day", (earlier + day) - earlier, day);
+end;
+
 define test test-date-year ()
   //---*** Fill this in.
 end;
@@ -226,6 +244,28 @@ define test test-as-iso8601-string ()
               "2000-01-01T00:00:00+00:00");
 end;
 
+define test test-parse-date-string-time-zone ()
+  let trailing-format = "%Y-%m-%d %H:%M:%S %z";
+  for (input in #["2024-03-01 01:15:00 +0530",
+                  "2024-03-01 01:15:00 -0330",
+                  "2024-03-01 01:15:00 +0000",
+                  "2024-03-01 01:15:00 +2400"])
+    check-equal(format-to-string("Round trip date with trailing offset: %s", input),
+                input,
+                format-date(trailing-format, parse-date-string(input, trailing-format)));
+  end;
+
+  let leading-format = "%:z %Y-%m-%d %H:%M:%S";
+  let leading-input = "-00:30 2024-03-01 01:15:00";
+  check-equal("Round trip date with leading offset",
+              leading-input,
+              format-date(leading-format, parse-date-string(leading-input, leading-format)));
+
+  check-condition("Date with an out-of-range offset",
+                  <error>,
+                  parse-date-string("2024-03-01 01:15:00 +2401", trailing-format));
+end;
+
 define test test-parse-iso8601-string ()
   for (item in #[#("1997",                         #(1997, 1, 1,  0, 0, 0, 0, 0), #t),
                  #("1997-07",                      #(1997, 7, 1,  0, 0, 0, 0, 0), #t),
@@ -277,6 +317,7 @@ define suite date-test-suite ()
   test test-date-=;
   test test-date-day-of-week;
   test test-date-day;
+  test test-date-difference-at-day-boundary;
   test test-date-hours;
   test test-date-microseconds;
   test test-date-minutes;
@@ -290,5 +331,6 @@ define suite date-test-suite ()
   test test-local-daylight-savings-time?;
   test test-local-time-zone-name;
   test test-local-time-zone-offset;
+  test test-parse-date-string-time-zone;
   test test-parse-iso8601-string;
 end;

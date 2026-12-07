@@ -27,11 +27,9 @@ define constant $full-character-set
 define constant $octothorp-code = as(<integer>, '#');
 
 // * #f indicates no builder, i.e., a non-accepting state.
-// * A function with signature (lexer, source-location) => (fragment, newline-count)
-//   makes a <fragment> for the token being accepted at this state. (The newline-count
-//   return value is usually #f, indicating a token entirely on one line; no \n chars.)
-// * A symbol is used for whitespace and comments, which never make it out of
-//   the lexer.
+// * A function takes the lexer and source location and builds a <fragment>.
+//   The lexer tracks source positions while scanning.
+// * A symbol marks whitespace or a comment for the lexer to skip.
 define constant <fragment-builder>
   = type-union(singleton(#f), <symbol>, <function>);
 
@@ -64,10 +62,11 @@ end method;
 
 
 define class <conditionally-accepting-state> (<state>)
-  // Accepts a <lexer> argument and returns #t to accept, #f to not accept, and
-  // #"use-previous" to use the already seen accepting state. It is an error to return
-  // #"use-previous" unless you know an accepting state has already been seen by the time
-  // this state is entered.
+  // The action takes a <lexer>. #t accepts the state if it has a builder.
+  // #f continues scanning. #"clear-previous" discards the saved match and
+  // continues scanning. For a state that builds a token, #"accept" ends the
+  // scan at the current match and #"use-previous" ends it at the saved match.
+  // #"use-previous" requires a saved match.
   constant slot state-action :: <function>,
     required-init-keyword: action:;
 end class;
@@ -79,7 +78,7 @@ end method;
 define method do-state-action (lexer :: <lexer>, state :: <conditionally-accepting-state>)
   let res = state.state-action(lexer);
   if (instance?(res, <symbol>))
-    res                         // #"use-previous" or #"clear-previous"
+    res
   else
     state.state-fragment-builder & res
   end
@@ -341,11 +340,9 @@ end macro fragment-builder;
 
 define function get-token
     (lexer :: <lexer>) => (fragment :: <fragment>)
-  // Basically, just record where we start and keep advancing the state machine until
-  // there are no more possible advances.  We don't stop at the first accepting state we
-  // find, because the longest token is supposed to take precedence.  We just note where
-  // the last accepting state was, and when the state machine jams use that last
-  // accepting state's result.
+  // The lexer normally scans past accepting states and keeps the longest match.
+  // State actions can stop the scan at the current or saved match. Matching
+  // closing quotes end a multi-quoted string immediately.
   let contents :: <byte-vector> = lexer.lexer-source.contents;
   let source-length :: <integer> = contents.size;
 

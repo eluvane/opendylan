@@ -579,7 +579,7 @@ end method;
 define generic print-ppml
     (t :: <ppml>, pp :: <ppml-printer>,
      distance-to-break :: <nat>, btype :: <ppml-break-type>,
-     block-space :: <nat>) => (truncated? :: <boolean>);
+     block-space :: <nat>) => (continue? :: <boolean>);
 
 define generic print-ppml-block
     (t :: <ppml-block>, pp :: <ppml-printer>,
@@ -589,7 +589,7 @@ define generic print-ppml-block
 define method print-ppml
     (t :: <ppml-string>, pp :: <ppml-printer>,
      distance-to-break :: <nat>, btype :: <ppml-break-type>,
-     block-space :: <nat>) => (truncated? :: <boolean>);
+     block-space :: <nat>) => (continue? :: <boolean>);
   if (t.the-string.size <= pp.space)
     pp.ppml-output-string(t.the-string);
     pp.space := pp.space - t.the-string.size;
@@ -612,7 +612,7 @@ end method print-ppml;
 define method print-ppml
     (t :: <ppml-quote-string>, pp :: <ppml-printer>,
      distance-to-break :: <nat>, btype :: <ppml-break-type>,
-     block-space :: <nat>) => (truncated? :: <boolean>);
+     block-space :: <nat>) => (continue? :: <boolean>);
   let sz = t.the-string.size + 2;
   if (sz <= pp.space)
     pp.ppml-output-string("\"");
@@ -640,7 +640,7 @@ end method print-ppml;
 define method print-ppml
     (t :: <ppml-break>, pp :: <ppml-printer>,
      distance-to-break :: <nat>, btype :: <ppml-break-type>,
-     block-space :: <nat>) => (truncated? :: <boolean>);
+     block-space :: <nat>) => (continue? :: <boolean>);
   if (btype ~== #"consistent" & t.blank-space + distance-to-break <= pp.space)
     blanks(pp, t.blank-space); #t
   elseif (btype == #"fit")
@@ -655,7 +655,7 @@ end method print-ppml;
 define method print-ppml
     (t :: <ppml-block>, pp :: <ppml-printer>,
      distance-to-break :: <nat>, btype :: <ppml-break-type>,
-     block-space :: <nat>) => (truncated? :: <boolean>);
+     block-space :: <nat>) => (continue? :: <boolean>);
   pp.terse-depth := pp.terse-depth - 1;
   let btype =
     if (t.token-size + distance-to-break <= pp.space)
@@ -674,7 +674,7 @@ end method print-ppml;
 define method print-ppml
     (t :: <ppml-suspension>, pp :: <ppml-printer>,
      distance-to-break :: <nat>, btype :: <ppml-break-type>,
-     block-space :: <nat>) => (truncated? :: <boolean>);
+     block-space :: <nat>) => (continue? :: <boolean>);
   print-ppml(t.suspension-token, pp, distance-to-break, btype, block-space)
 end method print-ppml;
 
@@ -682,7 +682,7 @@ end method print-ppml;
 define method print-ppml
     (t :: <ppml-browser-aware-object>, pp :: <ppml-printer>,
      distance-to-break :: <nat>, btype :: <ppml-break-type>,
-     block-space :: <nat>) => (truncated? :: <boolean>);
+     block-space :: <nat>) => (continue? :: <boolean>);
   print-ppml(t.ppml-equivalent, pp, distance-to-break, btype, block-space)
 end method print-ppml;
 
@@ -693,18 +693,17 @@ define method print-ppml-block
   let ts = t.constituent-tokens;
 
   unless (ts.size = 0)
-    // Compute break distance vector
     let sz = ts.size;
-    let bdv = make(<vector>, size: sz);
-    bdv[sz - 1] := after;
+    let break-distances = make(<vector>, size: sz);
+    break-distances[sz - 1] := after;
     for (i :: <integer> from sz - 1 above 0 by -1)
       let t = ts[i];
-      bdv[i - 1] :=
-        if (instance?(t, <ppml-break>)) 0 else t.token-size + bdv[i] end;
+      break-distances[i - 1] :=
+        if (instance?(t, <ppml-break>)) 0 else t.token-size + break-distances[i] end;
     end for;
 
     for (i from 0 below ts.size,
-         while: print-ppml(ts[i], pp, bdv[i], btype, block-space))
+         while: print-ppml(ts[i], pp, break-distances[i], btype, block-space))
     end for;
   end
 end;

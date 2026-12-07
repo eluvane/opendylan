@@ -126,8 +126,8 @@ define method buffered-do-dispatch
   select (char by \==)
     ('s'), ('S') =>
       if (instance?(arg, <byte-string>))
-        // Simulate "write-message" upon the argument.  This code must be
-        // changed if the semantics of "write-message" changes.
+        // Copy the bytes unchanged into the held output buffer. This skips
+        // newline handling in write-text.
         buffered-write(stream, sb, arg)
       else
         print-message(arg, stream)
@@ -158,7 +158,7 @@ define method buffered-do-dispatch
       buffered-format-integer(arg, 8, stream, sb);
       #t;
     ('x'), ('X') =>
-      buffered-format-integer(arg, 16, stream, sb);
+      buffered-format-integer(arg, 16, stream, sb, lowercase?: (char == 'x'));
       #t;
     ('m'), ('M') =>
       apply(arg, list(stream));
@@ -171,21 +171,24 @@ define method buffered-do-dispatch
   end
 end method buffered-do-dispatch;
 
+define constant $lowercase-digits = as-lowercase($digits);
+
 ///---*** KLUDGE: Temporary method until division is implemented for <double-integer>
 ///---*** Once division is available, remove this method!
 define method buffered-format-integer
     (arg :: <double-integer>, radix :: limited(<integer>, min: 2, max: 36),
-     stream :: <buffered-stream>, sb :: <buffer>) => ()
+     stream :: <buffered-stream>, sb :: <buffer>, #key lowercase? :: <boolean>) => ()
   print(arg, stream)
 end method buffered-format-integer;
 
 define method buffered-format-integer
     (arg :: <integer>, radix :: limited(<integer>, min: 2, max: 36),
-     stream :: <buffered-stream>, sb :: <buffer>) => ()
+     stream :: <buffered-stream>, sb :: <buffer>, #key lowercase? :: <boolean>) => ()
+  let digit-characters = if (lowercase?) $lowercase-digits else $digits end;
   local method repeat (arg :: <integer>, digits :: <list>)
           let (quotient :: <integer>, remainder :: <integer>)
             = floor/(arg, radix);
-          let digits = pair($digits[remainder], digits);
+          let digits = pair(digit-characters[remainder], digits);
           if (zero?(quotient))
             for (digit in digits)
               buffered-write-element(stream, sb, digit)
@@ -205,9 +208,9 @@ define method buffered-format-integer
     let (quotient :: <integer>, remainder :: <integer>)
       = truncate/(arg, radix);
     if (~ zero?(quotient))
-      repeat(- quotient, list($digits[- remainder]))
+      repeat(- quotient, list(digit-characters[- remainder]))
     else
-      buffered-write-element(stream, sb, $digits[- remainder])
+      buffered-write-element(stream, sb, digit-characters[- remainder])
     end
   else
     repeat(arg, #())
@@ -216,7 +219,7 @@ end method buffered-format-integer;
 
 define method buffered-format-integer
     (arg :: <float>, radix :: limited(<integer>, min: 2, max: 36),
-     stream :: <buffered-stream>, buffer :: <buffer>) => ()
+     stream :: <buffered-stream>, buffer :: <buffer>, #key lowercase? :: <boolean>) => ()
   //--- Should we really be this compulsive?
   assert(radix = 10, "Can only print floats in base 10");
   print(arg, stream)

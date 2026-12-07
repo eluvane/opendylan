@@ -140,23 +140,24 @@ define sealed copy-down-method parse-path
           test :: <function> = curry(\==, $default-path-separator))
  => (path :: <simple-object-vector>, relative? :: <boolean>);
 
+define inline function path-item-name
+    (item :: type-union(<string>, <symbol>)) => (name :: <string>)
+  select (item)
+    #"self"   => ".";
+    #"parent" => "..";
+    otherwise => item;
+  end
+end function;
+
 define method path-to-string
     (path :: <sequence>,
      #key relative? :: <boolean> = #f,
           separator :: <character> = $default-path-separator,
           class :: subclass(<string>) = <byte-string>)
  => (string :: <string>)
-  local method item-name
-            (item :: type-union(<string>, <symbol>)) => (name :: <string>)
-          select (item)
-            #"self"   => ".";
-            #"parent" => "..";
-            otherwise => item;
-          end
-        end method item-name;
   let string-size :: <integer> = size(path) + if (relative?) 0 else 1 end;
   for (item in path)
-    string-size := string-size + item.item-name.size
+    string-size := string-size + path-item-name(item).size
   end;
   let string = make(class, size: string-size);
   let pos :: <integer> = 0;
@@ -165,7 +166,7 @@ define method path-to-string
     pos := pos + 1;
   end;
   for (item in path)
-    for (character :: <character> in item.item-name)
+    for (character :: <character> in path-item-name(item))
       string[pos] := character;
       pos := pos + 1;
     end;
@@ -204,28 +205,28 @@ define function simplify-path
     (path :: <simple-object-vector>,
      #key relative? :: <boolean>)
  => (simplified-path :: <simple-object-vector>)
-  let new-path :: <list> = #();
+  let reversed-path :: <list> = #();
   for (item in path)
     select (item)
       #"self"   =>
         #f;                     // drop "."
       #"parent" =>
-        if (new-path.empty? | new-path.head = #"parent")
+        if (reversed-path.empty? | reversed-path.head = #"parent")
           // TODO(cgay): this isn't quite right. Shell (realpath) and Python
           // (os.path.realpath) convert "/../.." to "/". Note it's only
           // applicable to absolute paths though.
-          new-path := pair(item, new-path)
+          reversed-path := pair(item, reversed-path)
         else
-          new-path := new-path.tail
+          reversed-path := reversed-path.tail
         end;
       otherwise =>
-        new-path := pair(item, new-path);
+        reversed-path := pair(item, reversed-path);
     end;
   end;
-  if (empty?(new-path) & relative?)
-    new-path := list(#"self")
+  if (empty?(reversed-path) & relative?)
+    reversed-path := list(#"self")
   end;
-  reverse!(as(<simple-object-vector>, new-path))
+  reverse!(as(<simple-object-vector>, reversed-path))
 end function;
 
 

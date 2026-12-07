@@ -281,13 +281,10 @@ define method relative-locator
          locator, from-locator);
     locator.locator-server ~= from-locator.locator-server =>
       locator;
-    path = from-path =>
-      make(object-class(locator),
-           path: vector(#"self"),
-           relative?: #t);
     otherwise =>
+      let new-path = relative-path(path, from-path, test: locator.locator-test);
       make(object-class(locator),
-           path: relative-path(path, from-path, test: locator.locator-test),
+           path: if (empty?(new-path)) vector(#"self") else new-path end,
            relative?: #t);
   end
 end method relative-locator;

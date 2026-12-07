@@ -14,18 +14,14 @@ define method element-type (buffer :: <buffer>) => (type :: <type>)
   <byte>
 end;
 
-// 'buffer-start' is the first valid index in a buffer, usually 0.
+// 'buffer-start' is the inclusive start of the valid byte range, usually 0.
 // 'buffer-size' is the size of the buffer's underlying vector, i.e., the
 //   maximum number of bytes it can ever hold.
-// 'buffer-end' is one more than last valid index in a buffer (that is, it's
-//   the number of bytes read in an input buffer, or the "high water mark"
-//   for an output buffer).
+// 'buffer-end' is the exclusive end of the valid byte range.
 // 'buffer-next' is where the next input byte comes from, or where the next
 //   output byte goes to.
-// 'buffer-position' is the position in the underlying stream where the
-//   first byte of the buffer goes.  In single buffered streams this will
-//   be the same as the file-position (fp) for output streams and the same
-//   as the file-position - buffer-size for input streams.
+// 'buffer-position' is the byte position in the underlying stream that
+//   corresponds to buffer index 0.
 // 'buffer-dirty?' is #f if the buffer is unmodified (no different from the
 //   similar bits in the underlying file), #t if the buffer is modified.
 

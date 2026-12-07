@@ -65,11 +65,12 @@ $nitpick_regexp = "defined but not referenced or exported";
 %summary_table = ();
 %time_table = ();
 %alloc_table = ();
-%dupe_table = ();
+%next_duplicate_suffix = ();
 
 $old_basename = "";
 $in_timings = 0;
 $prev_line = "";
+my $linked_library;
 
 @args = @ARGV;
 @ARGV = ();
@@ -102,37 +103,10 @@ while ($line = <>) {
 
     # use "Linking" line to identify the current library being compiled
 
-    if (($mmm) = ($line =~ /Linking object files of.*: (\S*) in/)) {
-	$libname = $mmm;
-
-	if ($time_table{$libname}) {
-	    if ($dupe_table{$libname}) {
-		$dupe_count = $dupe_table{$libname};
-		$dupe_table{$libname} = $dupe_count + 1;
-		$libname = "$libname#$dupe_count";
-	    } else {
-		$dupe_table{$libname} = 3;
-		$libname = "$libname#2";
-	    }
-	    print "Duplicate of $mmm, renamed to $libname\n";
-	}
-    }   # if line =~ "Linking"
-
-    if (($mmm) = ($line =~ /Linking object files for.*: (\S*) in/)) {
-	$libname = $mmm;
-
-	if ($time_table{$libname}) {
-	    if ($dupe_table{$libname}) {
-		$dupe_count = $dupe_table{$libname};
-		$dupe_table{$libname} = $dupe_count + 1;
-		$libname = "$libname#$dupe_count";
-	    } else {
-		$dupe_table{$libname} = 3;
-		$libname = "$libname#2";
-	    }
-	    print "Duplicate of $mmm, renamed to $libname\n";
-	}
-    }   # if line =~ "Linking"
+    if (my ($legacy_name, $current_name) =
+	$line =~ /Linking object files (?:(?:of|for).*: (\S*) in|for (?:library )?(\S+)\s*$)/) {
+	$linked_library = defined($legacy_name) ? $legacy_name : $current_name;
+    }
 
     ## Note that heap number is amount of memory still live after compilation (and GC)
     ## if compiling multiple libraries (update-libraries), this should grow as vestiges 
@@ -144,6 +118,14 @@ while ($line = <>) {
 	## done with this set of numbers
 
 	$in_timings = 0;
+	# The progress heading and verbose line can name the same record.
+	$libname = $linked_library;
+	if ($time_table{$libname}) {
+	    my $suffix = $next_duplicate_suffix{$libname} || 2;
+	    $next_duplicate_suffix{$libname} = $suffix + 1;
+	    $libname = "$libname#$suffix";
+	    print "Duplicate of $linked_library, renamed to $libname\n";
+	}
 
 	$newrec = {
 	    lpm => $lpm,
@@ -263,7 +245,7 @@ while ($line = <>) {
 	} elsif (($mmm, $nnn) = ($line =~ /Stripping$to_secs([\d\.]*)$to_alloc([\d\.]*)\s*/)) {
 	    $stripping_time = $mmm;
 	    $stripping_alloc = $nnn;
-	} elsif (($mmm, $nnn) = ($line =~ /Saving Database$to_secs([\d\.]*)$to_alloc([\d\.]*)\s*/)) {
+	} elsif (($mmm, $nnn) = ($line =~ /Saving [Dd]atabase$to_secs([\d\.]*)$to_alloc([\d\.]*)\s*/)) {
 	    $db_time = $mmm;
 	    $db_alloc = $nnn;
 	} elsif (($mmm, $nnn) = ($line =~ /Sum$to_secs([\d\.]*)$to_alloc([\d\.]*)\s*/)) {

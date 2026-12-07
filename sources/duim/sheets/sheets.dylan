@@ -1115,8 +1115,8 @@ define sealed method child-containing-position
            using top-down-iteration-protocol)
       when (sheet-mapped?(child)
             & begin
-                let (x, y) = untransform-position(sheet-transform(child), x, y);
-                region-contains-position?(sheet-region(child), x, y)
+                let (child-x, child-y) = untransform-position(sheet-transform(child), x, y);
+                region-contains-position?(sheet-region(child), child-x, child-y)
               end)
         return(child)
       end
@@ -1133,8 +1133,8 @@ define sealed method do-children-containing-position
          using top-down-iteration-protocol)
     when (sheet-mapped?(child)
           & begin
-              let (x, y) = untransform-position(sheet-transform(child), x, y);
-              region-contains-position?(sheet-region(child), x, y)
+              let (child-x, child-y) = untransform-position(sheet-transform(child), x, y);
+              region-contains-position?(sheet-region(child), child-x, child-y)
             end)
       function(child)
     end

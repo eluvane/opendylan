@@ -568,12 +568,17 @@ end method;
 //
 define inline function bs-bip-initial-state
     (set :: <bit-set>) => (initial-state :: <bit-set-iteration-state>)
+  let vector = set.member-vector;
+  let last-word-offset = word-size(vector) - 1;
   let current-word :: <raw-machine-word> = integer-as-raw(0);
   let word-offset :: <integer> = 0;
   let bit-offset :: <integer> = -1;
   block (return)
-    for (woff :: <integer> from word-size(set.member-vector) - 1 to 0 by -1)
-      let word :: <raw-machine-word> = bit-vector-word(set.member-vector, woff);
+    for (woff :: <integer> from last-word-offset to 0 by -1)
+      let word :: <raw-machine-word> = bit-vector-word(vector, woff);
+      if (woff = last-word-offset)
+        word := raw-mask-and-pad-word(word, compute-bit-offset(size(vector)), 0);
+      end if;
       for (boff :: <integer> from $machine-word-size - 1 to 0 by -1)
 	word := primitive-machine-word-unsigned-rotate-left(word, integer-as-raw(1));
 	if (raw-as-integer(primitive-machine-word-logand(word, integer-as-raw(1))) = 1)

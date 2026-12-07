@@ -262,9 +262,29 @@ define test test-<polyline> ()
   //---*** Fill this in...
 end test;
 
+define test rectangle-segments-test ()
+  local method rectangle-segments (rectangle :: <rectangle>)
+          let segments = make(<stretchy-vector>);
+          do-polygon-segments(method (x1, y1, x2, y2)
+                                add!(segments, vector(x1, y1, x2, y2))
+                              end,
+                              rectangle);
+          as(<simple-vector>, segments)
+        end;
+  check-equal("Non-square rectangle segments follow the rectangle's corners",
+              vector(vector(2, 7, 2, 11), vector(2, 11, 5, 11),
+                     vector(5, 11, 5, 7), vector(5, 7, 2, 7)),
+              rectangle-segments(make-rectangle(2, 7, 5, 11)));
+  check-equal("Square rectangle segments close at the first corner",
+              vector(vector(2, 2, 2, 5), vector(2, 5, 5, 5),
+                     vector(5, 5, 5, 2), vector(5, 2, 2, 2)),
+              rectangle-segments(make-rectangle(2, 2, 5, 5)));
+end test rectangle-segments-test;
+
 
 /// Install the geometry test suite
 
 define suite duim-geometry-suite ()
   test coordinates-test;
+  test rectangle-segments-test;
 end suite duim-geometry-suite;

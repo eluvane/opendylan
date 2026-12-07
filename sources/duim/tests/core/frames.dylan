@@ -97,8 +97,7 @@ define method test-frame-layout
   frame
 end method test-frame-layout;
 
-define test frame-layouts-test
-    (expected-to-fail-reason: "https://github.com/dylan-lang/opendylan/issues/1295")
+define test frame-layouts-test ()
   test-frame-layout("empty", #f);
   test-frame-layout("fixed layout",
                     make-test-pane(<spacing>, child: make-test-pane(<button>)));

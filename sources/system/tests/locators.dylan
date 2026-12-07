@@ -330,6 +330,13 @@ define test test-locator-name ()
   assert-equal("example.dylan", locator-name(as(<file-locator>, "/home/andrewa/example.dylan")));
   assert-equal("d", locator-name(as(<directory-locator>, "/a/b/c/d")));
   assert-equal(".", locator-name(as(<directory-locator>, ".")));
+  for (class in vector(<posix-directory-locator>, <microsoft-directory-locator>))
+    assert-equal("..", locator-name(as(class, "../")));
+    assert-false(locator-name(as(class, "/")));
+  end;
+  assert-equal(".", locator-name(as(<url>, "http://example.com/./")));
+  assert-equal("..", locator-name(as(<url>, "http://example.com/../")));
+  assert-false(locator-name(as(<url>, "http://example.com/")));
 end test;
 
 /// Coercion protocols
@@ -519,7 +526,13 @@ define test test-relative-locator ()
        $relative-tests)
   end;
   do(curry(test-relative-locator, <microsoft-file-system-locator>),
-     $microsoft-relative-tests)
+     $microsoft-relative-tests);
+
+  let base = as(<microsoft-directory-locator>, "C:/docs/");
+  let directory = as(<microsoft-directory-locator>, "C:/Docs/");
+  assert-equal(".\\", as(<string>, relative-locator(directory, base)));
+  let child = as(<microsoft-directory-locator>, "C:/Docs/guide/");
+  assert-equal("guide\\", as(<string>, relative-locator(child, base)));
 end test;
 
 define constant $posix-merge-tests
@@ -556,8 +569,6 @@ define constant $microsoft-merge-tests
       #["b/",     "//h/a/",          "//h/a/b/"],
       #["//h/a/b", "//i/a/",         "//h/a/b"]];
 
-// Note that merge-locators calls simplify-locator so this is effectively
-// testing simplify-locator as well.
 define test test-merge-locators ()
   local method check-merge-locator
             (class :: subclass(<locator>), path1, path2, path3)

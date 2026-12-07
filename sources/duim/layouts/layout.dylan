@@ -429,20 +429,20 @@ define function compose-space-for-items
   let n-items :: <integer> = size(items);
   let sizes :: <simple-object-vector> = make(<simple-vector>, size: n-items);
   let desired-ratios :: <simple-object-vector> = make(<simple-vector>, size: n-items);
-  let sized? :: limited(<vector>, of: <boolean>, size: n-items) = make(limited(<vector>, of: <boolean>, size: n-items));
-  let constrained-size :: <integer> = 0;
-  let ratio-denominator :: <integer> = 0;
+  let size-fixed? :: limited(<vector>, of: <boolean>, size: n-items)
+    = make(limited(<vector>, of: <boolean>, size: n-items));
+  let remaining-ratio-total :: <integer> = 0;
   // Calculate ratios and note withdrawn items
   for (item in items,
        index :: <integer> from 0)
     let child = sheet?(item) & item;
     if (child & sheet-withdrawn?(child))
       sizes[index] := 0;
-      sized?[index] := #t;
+      size-fixed?[index] := #t;
     else
       let ratio = (ratios & index < size(ratios) & ratios[index]) | 1;
       desired-ratios[index] := ratio;
-      ratio-denominator := ratio-denominator + ratio
+      remaining-ratio-total := remaining-ratio-total + ratio
     end
   end;
   let done? :: <boolean> = #f;
@@ -454,13 +454,13 @@ define function compose-space-for-items
     let constraining-mins :: <list> = #();
     let constraining-maxs :: <list> = #();
     for (item in items,
-         item-sized? in sized?,
+         item-size-fixed? in size-fixed?,
          ratio in desired-ratios,
          index :: <integer> from 0)
-      unless (item-sized?)
+      unless (item-size-fixed?)
         let child = sheet?(item) & item;
         let item-sr = item-composer(item);
-        let desired-item-size :: <integer> = truncate/(size-left * ratio, ratio-denominator);
+        let desired-item-size :: <integer> = truncate/(size-left * ratio, remaining-ratio-total);
         let item-max = max-function(child | sheet, item-sr);
         let item-min = min-function(child | sheet, item-sr);
         let constrained-item-size :: <integer> = desired-item-size;
@@ -481,15 +481,15 @@ define function compose-space-for-items
     case
       ((constrained-size < size-left) & ~empty?(constraining-maxs)) =>
         for (index in constraining-maxs)
-          ratio-denominator := ratio-denominator - desired-ratios[index];
+          remaining-ratio-total := remaining-ratio-total - desired-ratios[index];
           size-left := size-left - sizes[index];
-          sized?[index] := #t;
+          size-fixed?[index] := #t;
         end;
       ((constrained-size > size-left) & ~empty?(constraining-mins)) =>
         for (index in constraining-mins)
-          ratio-denominator := ratio-denominator - desired-ratios[index];
+          remaining-ratio-total := remaining-ratio-total - desired-ratios[index];
           size-left := size-left - sizes[index];
-          sized?[index] := #t;
+          size-fixed?[index] := #t;
         end;
       otherwise =>
         done? := #t;

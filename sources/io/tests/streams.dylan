@@ -820,6 +820,63 @@ define test test-<sequence-stream> ()
   test-stream-class(<sequence-stream>, instantiable?: #t);
 end test;
 
+define test test-sequence-stream-read-into-partial ()
+  let stream = make(<sequence-stream>, contents: #[10, 20], direction: #"input");
+  let dst = make(<vector>, size: 4, fill: 0);
+  assert-equal(#"eof",
+               read-into!(stream, 3, dst, start: 1, on-end-of-stream: #"eof"));
+  assert-equal(#[0, 10, 20, 0], dst);
+  assert-true(stream-at-end?(stream));
+end test;
+
+define test test-sequence-stream-read-into-incomplete ()
+  let stream = make(<sequence-stream>, contents: #[10, 20], direction: #"input");
+  let dst = make(<vector>, size: 4, fill: 0);
+  let partial = block ()
+                  read-into!(stream, 3, dst, start: 1);
+                  #f
+                exception (err :: <incomplete-read-error>)
+                  stream-error-sequence(err)
+                end;
+  assert-equal(#[10, 20], partial);
+  assert-equal(#[0, 10, 20, 0], dst);
+  assert-true(stream-at-end?(stream));
+end test;
+
+define test test-sequence-stream-read-into-capacity ()
+  let stream = make(<sequence-stream>, contents: #[10, 20, 30], direction: #"input");
+  let dst = make(<stretchy-vector>, size: 3, fill: 0);
+  assert-equal(0, read-into!(stream, 1, dst, start: 3));
+  assert-equal(2, read-into!(stream, 3, dst, start: 1));
+  assert-equal(#[0, 10, 20], dst);
+  assert-equal(1, read-into!(stream, 1, dst));
+  assert-equal(#[30, 10, 20], dst);
+end test;
+
+define test test-sequence-stream-read-into-empty ()
+  let stream = make(<sequence-stream>, contents: #[], direction: #"input");
+  let dst = make(<vector>, size: 1, fill: 0);
+  assert-equal(0, read-into!(stream, 0, dst));
+  let error-class = block ()
+                      read-into!(stream, 1, dst);
+                      #f
+                    exception (err :: <end-of-stream-error>)
+                      object-class(err)
+                    end;
+  assert-equal(<end-of-stream-error>, error-class);
+  assert-equal(#[0], dst);
+end test;
+
+define test test-byte-string-stream-read-into-partial ()
+  let stream = make(<byte-string-stream>, contents: "xabz",
+                    direction: #"input", start: 1, end: 3);
+  let dst = make(<byte-string>, size: 4, fill: '.');
+  assert-equal(#"eof",
+               read-into!(stream, 3, dst, start: 1, on-end-of-stream: #"eof"));
+  assert-equal(".ab.", dst);
+  assert-true(stream-at-end?(stream));
+end test;
+
 define test test-bug-1360 ()
   // https://github.com/dylan-lang/opendylan/issues/1360 -- characters were
   // being converted to integers when written to an underlying <vector>.
@@ -868,9 +925,14 @@ end test;
 
 define suite streams-test-suite ()
   test test-<sequence-stream>;
+  test test-sequence-stream-read-into-partial;
+  test test-sequence-stream-read-into-incomplete;
+  test test-sequence-stream-read-into-capacity;
+  test test-sequence-stream-read-into-empty;
   test test-bug-1360;
   test test-<string-stream>;
   test test-<byte-string-stream>;
+  test test-byte-string-stream-read-into-partial;
   test test-<wrapper-stream>;
   test test-<buffered-stream>;
   test test-<indenting-stream>;
