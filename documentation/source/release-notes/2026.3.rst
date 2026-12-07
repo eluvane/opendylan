@@ -21,6 +21,8 @@ Compiler
 
 * The LLVM compiler back-end now supports compiling code that accesses
   bitfield slots of :lib:`c-ffi` ``C-struct`` objects.
+* The compiler now reads the full source body when header lines end with a
+  carriage return (CR), including files whose body uses LF.
 
 Bundled Library Updates
 =======================
@@ -36,6 +38,20 @@ Common-Dylan
   ``type-for-copy(separator)``.  This change also fixed a bug when joining lists, with a
   list *separator*.  **This is an incompatible change that doesn't affect the common case
   of joining strings with a string separator.**
+* ``ilog2`` now returns the exact integer result for positive inputs near
+  powers of two. For example, ``ilog2(33554431)`` returns 24.
+
+Collections
+-----------
+
+* ``tabling`` evaluates an explicit table class expression once. The same
+  class is used to create the table and check its type.
+
+I/O
+---
+
+* On buffered streams, ``format`` writes lowercase hexadecimal digits for
+  ``%x`` and uppercase digits for ``%X``, as it does on string streams.
 
 System
 ------
@@ -44,6 +60,17 @@ System
   such than when attempting to rename a file to a directory that already exists the
   :class:`io:streams:<file-exists-error>` is signaled correctly, rather than causing a
   subsequent :drm:`<type-error>`.
+* Equal day/time durations now compare equal when a fractional second crosses
+  a day boundary, including when subtracting two dates.
+* ``locator-name`` returns ``".."`` for a parent directory in POSIX paths,
+  Windows paths, and directory URLs. A current-directory URL returns ``"."``.
+
+DUIM
+----
+
+* Row and column layouts reserve the requested border on all sides. Columns
+  also use the available width when sizing children whose height depends on it.
+* ``make-ihs-color`` preserves the requested opacity for black.
 
 C-FFI
 -----
