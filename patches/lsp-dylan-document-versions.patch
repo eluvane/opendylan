@@ -14,7 +14,7 @@ index 93ecfbceaf21178857876843020fa294a1671702..dbedfb1aa9c6da2138cf7f88dd6cd77c
  definition" will show a list containing the generic function and its specific
  methods, whereas "jump to declaration" will jump straight to the generic
 diff --git a/sources/handlers.dylan b/sources/handlers.dylan
-index 01579ccf5720ded50c3824318eac59bf281609e2..91c3ac26283a4ecc97a0ef38621d0d215f432d1f 100644
+index 01579ccf5720ded50c3824318eac59bf281609e2..af69b780975155b2bde35223d7cefd4b3cbf3852 100644
 --- a/sources/handlers.dylan
 +++ b/sources/handlers.dylan
 @@ -54,17 +54,24 @@ define handler initialize
@@ -95,7 +95,7 @@ index 01579ccf5720ded50c3824318eac59bf281609e2..91c3ac26283a4ecc97a0ef38621d0d21
      let file = file-uri-to-locator(uri);
      if (*project*)
        let (mod, lib) = od/file-module(*project*, file);
-@@ -234,57 +227,86 @@ define handler textDocument/didOpen
+@@ -234,57 +227,94 @@ define handler textDocument/didOpen
    end if;
  end handler;
  
@@ -130,23 +130,35 @@ index 01579ccf5720ded50c3824318eac59bf281609e2..91c3ac26283a4ecc97a0ef38621d0d21
 +      let stamp = saved-document-date(file, text);
        let warnings = make(<stretchy-vector>);
 -      od/build-project(project-object,
-+      od/build-project(project,
-                        link?: #f,
-                        warning-callback: curry(add!, warnings),
-                        error-handler: method (kind :: <symbol>, message :: <string>)
-                                         log-debug("%s: %s", kind, message);
-                                       end);
+-                       link?: #f,
+-                       warning-callback: curry(add!, warnings),
+-                       error-handler: method (kind :: <symbol>, message :: <string>)
+-                                        log-debug("%s: %s", kind, message);
+-                                      end);
 -      log-debug("textDocument/didSave: done building %=", project);
 -      show-info(session, "Build complete, %s warning%s",
 -                if (empty?(warnings)) "no" else warnings.size end,
 -                if (warnings.size == 1) "" else "s" end);
 -      publish-diagnostics(session, uri, warnings);
++      let built?
++        = od/build-project(project,
++                           link?: #f,
++                           warning-callback: curry(add!, warnings),
++                           error-handler: method (kind :: <symbol>, message :: <string>)
++                                            log-debug("%s: %s", kind, message);
++                                          end);
 +      when (generation = session.session-diagnostic-generation)
 +        let saved-version = stamp & stamp = saved-document-date(file, text) & version;
-+        publish-diagnostics(session, project, uri, generation, saved-version, warnings);
-+        show-info(session, "Build complete, %s warning%s",
-+                  if (empty?(warnings)) "no" else warnings.size end,
-+                  if (warnings.size == 1) "" else "s" end);
++        let reported-warnings = if (built?) od/project-warnings(project) else warnings end;
++        publish-diagnostics(session, project, uri, generation, saved-version,
++                            reported-warnings, complete?: built?);
++        if (built?)
++          show-info(session, "Build complete, %s warning%s",
++                    if (empty?(reported-warnings)) "no" else reported-warnings.size end,
++                    if (reported-warnings.size == 1) "" else "s" end);
++        else
++          show-error(session, "Build stopped.");
++        end;
 +      end;
      else
 -      show-error(session, "Project %s not found.", project);
@@ -203,7 +215,8 @@ index 01579ccf5720ded50c3824318eac59bf281609e2..91c3ac26283a4ecc97a0ef38621d0d21
 -  let context = server-context(*dylan-compiler*);
 -  let project = od/context-project(context);
 +    (session :: <session>, project :: od/<project-object>, saved-uri :: <string>,
-+     generation :: <integer>, version :: false-or(<integer>), warnings :: <sequence>) => ()
++     generation :: <integer>, version :: false-or(<integer>), warnings :: <sequence>,
++     #key complete? :: <boolean> = #t) => ()
    local
      method source-uri (loc)
        let sr = loc & loc.source-location-source-record;
@@ -215,7 +228,7 @@ index 01579ccf5720ded50c3824318eac59bf281609e2..91c3ac26283a4ecc97a0ef38621d0d21
        end
      end method,
      method source-range (loc)
-@@ -304,18 +326,11 @@ define function publish-diagnostics
+@@ -304,18 +334,11 @@ define function publish-diagnostics
                         make-lsp-position(end-line, end-col));
        end
      end method;
@@ -237,7 +250,7 @@ index 01579ccf5720ded50c3824318eac59bf281609e2..91c3ac26283a4ecc97a0ef38621d0d21
        // Unimplemented Diagnostic fields...
        //   "code" - probably not applicable for Open Dylan
        //   "codeDescription" - a URL with more info about the error
-@@ -328,74 +343,84 @@ define function publish-diagnostics
+@@ -328,74 +351,89 @@ define function publish-diagnostics
              $diagnostic-severity-warning
            end;
        let diagnostic
@@ -263,12 +276,14 @@ index 01579ccf5720ded50c3824318eac59bf281609e2..91c3ac26283a4ecc97a0ef38621d0d21
 -        send-notification(session, "textDocument/publishDiagnostics",
 -                          json("uri", old-uri,
 -                               "diagnostics", #[]));
-+  publish-build-diagnostics(session, saved-uri, generation, version, diagnostics-by-uri);
++  publish-build-diagnostics(session, saved-uri, generation, version, diagnostics-by-uri,
++                            complete?: complete?);
 +end function;
 +
 +define function publish-build-diagnostics
 +    (session :: <session>, saved-uri :: <string>, generation :: <integer>,
-+     version :: false-or(<integer>), diagnostics-by-uri :: <string-table>) => ()
++     version :: false-or(<integer>), diagnostics-by-uri :: <string-table>,
++     #key complete? :: <boolean> = #t) => ()
 +  let document = element(session.session-documents, saved-uri, default: #f);
 +  when (document & generation = session.session-diagnostic-generation)
 +    let open-files = make(<string-table>);
@@ -277,20 +292,23 @@ index 01579ccf5720ded50c3824318eac59bf281609e2..91c3ac26283a4ecc97a0ef38621d0d21
 +    end;
 +    when (version & version = document.document-version)
 +      let file-uri = locator-to-file-uri(file-uri-to-locator(saved-uri));
-+      send-document-diagnostics(session, saved-uri,
-+                                element(diagnostics-by-uri, file-uri, default: #[]),
-+                                version: version);
++      let diagnostics = element(diagnostics-by-uri, file-uri, default: #f);
++      when (complete? | diagnostics)
++        send-document-diagnostics(session, saved-uri, diagnostics | #[], version: version);
++      end;
 +    end;
 +    for (diagnostics keyed-by uri in diagnostics-by-uri)
 +      unless (element(open-files, uri, default: #f))
 +        send-document-diagnostics(session, uri, diagnostics);
 +      end;
 +    end;
-+    for (uri in key-sequence(session.session-published-diagnostics))
-+      unless (element(session.session-documents, uri, default: #f)
-+                | element(open-files, uri, default: #f)
-+                | element(diagnostics-by-uri, uri, default: #f))
-+        send-document-diagnostics(session, uri, #[]);
++    when (complete?)
++      for (uri in key-sequence(session.session-published-diagnostics))
++        unless (element(session.session-documents, uri, default: #f)
++                  | element(open-files, uri, default: #f)
++                  | element(diagnostics-by-uri, uri, default: #f))
++          send-document-diagnostics(session, uri, #[]);
++        end;
        end;
      end;
    end;
@@ -364,7 +382,7 @@ index 01579ccf5720ded50c3824318eac59bf281609e2..91c3ac26283a4ecc97a0ef38621d0d21
    let location = $null;
    if (~doc)
      let uri = params["textDocument"]["uri"];
-@@ -425,7 +450,7 @@ end handler;
+@@ -425,7 +463,7 @@ end handler;
  // https://microsoft.github.io/language-server-protocol/specifications/specification-3-15/#textDocument_definition
  define handler textDocument/definition
      (session :: <session>, id, params)
@@ -373,7 +391,7 @@ index 01579ccf5720ded50c3824318eac59bf281609e2..91c3ac26283a4ecc97a0ef38621d0d21
    let locations = $null;
    if (~doc)
      let uri = params["textDocument"]["uri"];
-@@ -451,7 +476,7 @@ end handler;
+@@ -451,7 +489,7 @@ end handler;
  // See https://microsoft.github.io/language-server-protocol/specifications/lsp/3.17/specification/#textDocument_references
  define handler textDocument/references
      (session :: <session>, id, params)
@@ -382,7 +400,7 @@ index 01579ccf5720ded50c3824318eac59bf281609e2..91c3ac26283a4ecc97a0ef38621d0d21
    let context = params["context"];
    let include-declaration = context["includeDeclaration"];
    let locations = $null;
-@@ -480,9 +505,6 @@ define handler textDocument/references
+@@ -480,9 +518,6 @@ define handler textDocument/references
    send-response(session, id, locations);
  end handler;
  
@@ -392,7 +410,7 @@ index 01579ccf5720ded50c3824318eac59bf281609e2..91c3ac26283a4ecc97a0ef38621d0d21
  // Represents one open file (given to us by textDocument/didOpen)
  define class <open-document> (<object>)
    // The original URI string passed to us by the client to open this document.
-@@ -490,6 +512,10 @@ define class <open-document> (<object>)
+@@ -490,6 +525,10 @@ define class <open-document> (<object>)
      required-init-keyword: uri:;
    slot %document-module :: false-or(od/<module-object>) = #f,
      init-keyword: module:;
@@ -403,7 +421,7 @@ index 01579ccf5720ded50c3824318eac59bf281609e2..91c3ac26283a4ecc97a0ef38621d0d21
    slot document-lines :: <sequence>,
      required-init-keyword: lines:;
  end class;
-@@ -513,11 +539,13 @@ define method document-module
+@@ -513,11 +552,13 @@ define method document-module
  end method;
  
  
@@ -420,7 +438,7 @@ index 01579ccf5720ded50c3824318eac59bf281609e2..91c3ac26283a4ecc97a0ef38621d0d21
  end function;
  
  // Characters that are part of the Dylan "name" BNF.
-@@ -589,12 +617,13 @@ end function;
+@@ -589,12 +630,13 @@ end function;
  // See https://microsoft.github.io/language-server-protocol/specifications/lsp/3.17/specification/#textDocumentPositionParams
  // line and column are zero-based
  define function textdocumentposition-to-position
@@ -437,10 +455,10 @@ index 01579ccf5720ded50c3824318eac59bf281609e2..91c3ac26283a4ecc97a0ef38621d0d21
  end function;
  
 diff --git a/sources/json-rpc-tests.dylan b/sources/json-rpc-tests.dylan
-index 48b419703230974e22757c298f160d89ee6ebccc..de2f50f317c3b6a906f9ffbeff1cbc376c25886f 100644
+index 48b419703230974e22757c298f160d89ee6ebccc..7ae7e95ba1bf5a65459198010bb0820083270516 100644
 --- a/sources/json-rpc-tests.dylan
 +++ b/sources/json-rpc-tests.dylan
-@@ -10,3 +10,137 @@ define test test-send-request ()
+@@ -10,3 +10,174 @@ define test test-send-request ()
    assert-true(starts-with?(output, "Content-Length: "));
    assert-true(find-substring(output, "param1"));
  end test;
@@ -566,6 +584,43 @@ index 48b419703230974e22757c298f160d89ee6ebccc..de2f50f317c3b6a906f9ffbeff1cbc37
 +  assert-equal(uri, result["uri"]);
 +  assert-false(element(result, "version", default: #f));
 +  assert-equal(0, size(result["diagnostics"]));
++  assert-false(read-element(output, on-end-of-stream: #f));
++end test;
++
++define test test-partial-build-preserves-other-diagnostics ()
++  let saved-uri = locator-to-file-uri(file-locator(test-temp-directory(), "saved.dylan"));
++  let other-uri = locator-to-file-uri(file-locator(test-temp-directory(), "other.dylan"));
++  let session = protocol-session();
++  register-file(session, saved-uri, "saved", 1);
++  let generation = session.session-diagnostic-generation;
++  let position = json("line", 0, "character", 0);
++  let range = json("start", position, "end", position);
++  let warning = vector(json("range", range, "message", "warning"));
++  let failure = vector(json("range", range, "message", "compilation error"));
++
++  publish-build-diagnostics(session, saved-uri, generation, 1,
++                            json(saved-uri, warning, other-uri, warning));
++  publish-build-diagnostics(session, saved-uri, generation, 1,
++                            json(saved-uri, failure), complete?: #f);
++  publish-build-diagnostics(session, saved-uri, generation, 1, json(), complete?: #f);
++  publish-build-diagnostics(session, saved-uri, generation, 1, json());
++
++  let output = protocol-output(session);
++  let saved-warning = read-json-message(output)["params"];
++  assert-equal(saved-uri, saved-warning["uri"]);
++  assert-equal("warning", saved-warning["diagnostics"][0]["message"]);
++  let other-warning = read-json-message(output)["params"];
++  assert-equal(other-uri, other-warning["uri"]);
++  assert-equal("warning", other-warning["diagnostics"][0]["message"]);
++  let error-diagnostic = read-json-message(output)["params"];
++  assert-equal(saved-uri, error-diagnostic["uri"]);
++  assert-equal("compilation error", error-diagnostic["diagnostics"][0]["message"]);
++  let saved-clear = read-json-message(output)["params"];
++  assert-equal(saved-uri, saved-clear["uri"]);
++  assert-true(empty?(saved-clear["diagnostics"]));
++  let other-clear = read-json-message(output)["params"];
++  assert-equal(other-uri, other-clear["uri"]);
++  assert-true(empty?(other-clear["diagnostics"]));
 +  assert-false(read-element(output, on-end-of-stream: #f));
 +end test;
 +

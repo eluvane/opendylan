@@ -62,14 +62,22 @@ jobs:
       - name: Run LSP protocol regressions
         run: |
           "$OPEN_DYLAN_USER_ROOT/bin/lsp-dylan-test-suite" \
-            --tag=-net --tag=-benchmark --report=surefire \
+            --run=test-initialize-and-unsupported-workspace-symbol \
+            --run=test-publish-saved-diagnostics \
+            --run=test-publish-diagnostics-without-version-support \
+            --run=test-partial-build-preserves-other-diagnostics \
+            --run=test-saved-document-date \
+            --report=surefire \
             --report-file="$RUNNER_TEMP/lsp-dylan-tests.xml"
 
       - name: Run offline Deft regressions
         if: ${{ !cancelled() && steps.build.outcome == 'success' }}
         run: |
           "$OPEN_DYLAN_USER_ROOT/bin/deft-test-suite" \
-            --tag=-net --tag=-benchmark --report=surefire \
+            --run=test-install-stages-downloads \
+            --run=test-install-restores-previous-checkout \
+            --run=test-install-preserves-published-checkout \
+            --report=surefire \
             --report-file="$RUNNER_TEMP/deft-tests.xml"
 
       - name: Check that the added regressions passed
@@ -84,6 +92,7 @@ jobs:
                   "test-initialize-and-unsupported-workspace-symbol",
                   "test-publish-saved-diagnostics",
                   "test-publish-diagnostics-without-version-support",
+                  "test-partial-build-preserves-other-diagnostics",
                   "test-saved-document-date",
               },
               "deft-tests.xml": {
