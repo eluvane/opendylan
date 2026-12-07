@@ -5,6 +5,8 @@ tests and documentation needed to show that the fix is correct.
 
 This guide applies throughout the checkout. Read any nearer `AGENTS.md`, subsystem README,
 and build notes first. More specific instructions govern their subtree.
+Follow the [Open Dylan coding standard](CODESTYLE.md) when writing or reviewing changes
+to Dylan code.
 
 ## Establish the scope and contract (required)
 
