@@ -1,36 +1,103 @@
-name: libraries-test-suite
+name: Bundled tool regressions
 
 on:
   push:
-    paths-ignore: ['documentation/**', '**.rst', '**.md']
-  pull_request:
     branches:
-      - master
-    paths-ignore: ['documentation/**', '**.rst', '**.md']
-
-  # This enables the Run Workflow button on the Actions tab.
+      - fix/bundled-tools-validation
   workflow_dispatch:
 
+permissions:
+  contents: read
+
+defaults:
+  run:
+    shell: bash
+
 jobs:
-  libraries-test-suite:
-    runs-on: ${{ matrix.os }}
-    strategy:
-      matrix:
-        os: [macos-latest, ubuntu-latest]
+  bundled-tools:
+    runs-on: ubuntu-latest
+    env:
+      OPEN_DYLAN_USER_ROOT: ${{ github.workspace }}/sources/_build
+      OPEN_DYLAN_USER_REGISTRIES: ${{ github.workspace }}/sources/registry
     steps:
       - uses: actions/checkout@v7
         with:
-          path: od
+          persist-credentials: false
           submodules: recursive
 
-      - uses: dylan-lang/install-opendylan@v3
-
-      - name: Build libraries-test-suite-app
+      - name: Check revisions and apply the regression patches
         run: |
-          # We want to use the registry in the sources directory...
-          cd od/sources
-          dylan-compiler -build -jobs 3 libraries-test-suite-app
+          check_revision() {
+            local directory=$1 expected=$2 actual
+            actual=$(git -C "$directory" rev-parse HEAD)
+            if [[ "$actual" != "$expected" ]]; then
+              printf '%s is at %s, expected %s\n' "$directory" "$actual" "$expected" >&2
+              return 1
+            fi
+          }
 
-      - name: Run libraries-test-suite-app
+          lsp=sources/app/lsp-dylan
+          deft=sources/app/deft
+          lsp_patch="$GITHUB_WORKSPACE/patches/lsp-dylan-document-versions.patch"
+          deft_patch="$GITHUB_WORKSPACE/patches/deft-transactional-install.patch"
+
+          check_revision "$lsp" e2d36907a0138b39026ad84380ffa1d6e51c814b
+          check_revision "$deft" bb209563370a058fcba42874391273269daafa73
+          git -C "$lsp" apply --check --index --whitespace=error "$lsp_patch"
+          git -C "$deft" apply --check --index --whitespace=error "$deft_patch"
+          git -C "$lsp" apply --index --whitespace=error "$lsp_patch"
+          git -C "$deft" apply --index --whitespace=error "$deft_patch"
+
+      - name: Install Open Dylan
+        uses: dylan-lang/install-opendylan@v3
+
+      - name: Build patched test applications
+        id: build
+        working-directory: sources
         run: |
-          od/sources/_build/bin/libraries-test-suite-app --tag=-benchmark
+          dylan-compiler -shortversion
+          dylan-compiler -build -jobs 3 deft-test-suite
+          dylan-compiler -build -jobs 3 lsp-dylan-test-suite
+
+      - name: Run LSP protocol regressions
+        run: |
+          "$OPEN_DYLAN_USER_ROOT/bin/lsp-dylan-test-suite" \
+            --tag=-net --tag=-benchmark --report=surefire \
+            --report-file="$RUNNER_TEMP/lsp-dylan-tests.xml"
+
+      - name: Run offline Deft regressions
+        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
+        run: |
+          "$OPEN_DYLAN_USER_ROOT/bin/deft-test-suite" \
+            --tag=-net --tag=-benchmark --report=surefire \
+            --report-file="$RUNNER_TEMP/deft-tests.xml"
+
+      - name: Check that the added regressions passed
+        run: |
+          python3 - "$RUNNER_TEMP" <<'PY'
+          import sys
+          from pathlib import Path
+          from xml.etree import ElementTree
+
+          reports = {
+              "lsp-dylan-tests.xml": {
+                  "test-initialize-and-unsupported-workspace-symbol",
+                  "test-publish-saved-diagnostics",
+                  "test-publish-diagnostics-without-version-support",
+                  "test-saved-document-date",
+              },
+              "deft-tests.xml": {
+                  "test-install-stages-downloads",
+                  "test-install-restores-previous-checkout",
+              },
+          }
+          for report, required in reports.items():
+              root = ElementTree.parse(Path(sys.argv[1]) / report)
+              passed = {
+                  case.get("name") for case in root.iter("testcase")
+                  if all(case.find(status) is None for status in ("failure", "error", "skipped"))
+              }
+              missing = sorted(required - passed)
+              if missing:
+                  raise SystemExit(f"Missing successful cases in {report} ({', '.join(missing)})")
+          PY

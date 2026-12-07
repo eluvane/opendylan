@@ -1,0 +1,464 @@
+diff --git a/documentation/source/pacman.rst b/documentation/source/pacman.rst
+index 9de4612da2fa9fcb3f475de1a1258178bbf506c0..b1ab4eccdce9283f9a10a5cc2e977f824cf1a1da 100644
+--- a/documentation/source/pacman.rst
++++ b/documentation/source/pacman.rst
+@@ -25,6 +25,17 @@ dependencies and other package metadata.
+    support downloading and installing arbitrary compressed file bundles so that
+    it isn't tied to a specific VCS.
+ 
++Deft downloads each release into a temporary directory. After checking that
++the checkout contains source files, it publishes the checkout and selects the
++release. A failed download leaves the existing checkout and ``current`` link
++in place. On Windows, Deft uses Windows PowerShell to check the target of an
++existing ``current`` junction before replacing it.
++
++A forced reinstall moves the previous checkout into the temporary directory
++before it publishes the replacement. Windows also uses two moves to replace
++an existing junction. If the process stops between those moves, the temporary
++directory can still hold the previous checkout or junction.
++
+ 
+ .. _package-versions:
+ 
+diff --git a/sources/library.dylan b/sources/library.dylan
+index eb9658988b963084d1800980a774b874a88f5c4b..cade9520ba8d950d901bc9ce4a3c2925efb5672a 100644
+--- a/sources/library.dylan
++++ b/sources/library.dylan
+@@ -136,6 +136,7 @@ define module %pacman
+     cached-package,
+     catalog-package-cache,
+     find-release,
++    install-release,
+     max-release,
+     string-parser,                 // #string:...
+     string-to-version, version-to-string;
+diff --git a/sources/pacman/install-test.dylan b/sources/pacman/install-test.dylan
+index 58da4fa42e6be22d95351e80527400f47c8d8af0..1c1814dc9d4e9261e2fa178027d47f875afacc16 100644
+--- a/sources/pacman/install-test.dylan
++++ b/sources/pacman/install-test.dylan
+@@ -1,5 +1,121 @@
+ Module: deft-test-suite
+ 
++define function write-install-fixture (directory :: <directory-locator>, contents :: <string>)
++  fs/ensure-directories-exist(directory);
++  write-test-file(file-locator(directory, "payload"), contents: contents);
++end function;
++
++define test test-install-stages-downloads ()
++  let directory = test-temp-directory();
++  let package = make-test-package("staging-test", versions: #("1.0.0", "2.0.0"));
++  let first-release = find-release(package, string-to-version("1.0.0"));
++  let second-release = find-release(package, string-to-version("2.0.0"));
++  dynamic-bind (*package-manager-directory* = directory)
++    let parent = package-directory(package);
++    let current-payload = file-locator(parent, "current", "src", "payload");
++    let versions = list(first-release.release-version);
++    let downloads = 0;
++    local method download-fixture (release, destination)
++            downloads := downloads + 1;
++            write-install-fixture(destination,
++                                  version-to-string(release.release-version));
++          end method;
++    assert-true(install-release(first-release, download-fixture));
++    assert-equal("1.0.0", file-content(current-payload));
++
++    let fail-after-writing
++      = method (release, destination)
++          download-fixture(release, destination);
++          assert-false(installed?(release));
++          assert-equal(versions, as(<list>, installed-versions(package.package-name)));
++          error(make(<package-error>, format-string: "Download interrupted."));
++        end method;
++    assert-signals(<package-error>, install-release(second-release, fail-after-writing));
++    let download-empty-checkout
++      = method (release, destination)
++          ignore(release);
++          fs/ensure-directories-exist(subdirectory-locator(destination, ".git"));
++        end method;
++    assert-signals(<package-error>, install-release(second-release, download-empty-checkout));
++    assert-false(installed?(second-release));
++    assert-equal("1.0.0", file-content(current-payload));
++    assert-equal(versions, as(<list>, installed-versions(package.package-name)));
++    assert-equal(2, size(fs/directory-contents(parent, resolve-links?: #f)));
++
++    assert-true(install-release(second-release, download-fixture));
++    assert-equal("2.0.0", file-content(current-payload));
++    assert-equal(3, downloads);
++    assert-false(install-release(second-release, download-fixture));
++    assert-false(install-release(first-release, download-fixture));
++    assert-equal(3, downloads);
++    assert-equal("1.0.0", file-content(current-payload));
++    assert-equal(3, size(fs/directory-contents(parent, resolve-links?: #f)));
++  end;
++end test;
++
++define test test-install-restores-previous-checkout ()
++  let directory = test-temp-directory();
++  let package = make-test-package("rollback-test", versions: #("1.0.0"));
++  let release = find-release(package, string-to-version("1.0.0"));
++  dynamic-bind (*package-manager-directory* = directory)
++    let parent = package-directory(package);
++    let current = subdirectory-locator(parent, "current");
++    let current-payload = file-locator(current, "payload");
++    let destination = source-directory(release);
++    let payload = file-locator(destination, "payload");
++    write-install-fixture(destination, "installed");
++    write-install-fixture(current, "existing current path");
++
++    let fail-after-writing
++      = method (release, destination)
++          ignore(release);
++          write-install-fixture(destination, "partial");
++          assert-equal("installed", file-content(payload));
++          error(make(<package-error>, format-string: "Download interrupted."));
++        end method;
++    assert-signals(<package-error>, install-release(release, fail-after-writing, force?: #t));
++    assert-equal("installed", file-content(payload));
++
++    let download-fixture
++      = method (release, destination)
++          ignore(release);
++          write-install-fixture(destination, "replacement");
++        end method;
++    assert-signals(<package-error>, install-release(release, download-fixture, force?: #t));
++    assert-true(installed?(release));
++    assert-equal("installed", file-content(payload));
++    assert-equal("existing current path", file-content(current-payload));
++    assert-equal(2, size(fs/directory-contents(parent, resolve-links?: #f)));
++
++    fs/delete-file(current-payload);
++    fs/delete-directory(current);
++    assert-true(install-release(release, download-fixture, force?: #t));
++    assert-equal("replacement", file-content(payload));
++  end;
++end test;
++
++define test test-install-preserves-published-checkout ()
++  let directory = test-temp-directory();
++  let package = make-test-package("concurrent-install-test", versions: #("1.0.0"));
++  let release = find-release(package, string-to-version("1.0.0"));
++  dynamic-bind (*package-manager-directory* = directory)
++    let parent = package-directory(package);
++    let current = file-locator(parent, "current");
++    let destination = source-directory(release);
++    let payload = file-locator(destination, "payload");
++    let download-fixture
++      = method (release, checkout)
++          ignore(release);
++          write-install-fixture(checkout, "staged");
++          write-install-fixture(destination, "published by another installation");
++        end method;
++    assert-signals(<package-error>, install-release(release, download-fixture));
++    assert-false(fs/file-exists?(current, follow-links?: #f));
++    assert-equal("published by another installation", file-content(payload));
++    assert-equal(1, size(fs/directory-contents(parent, resolve-links?: #f)));
++  end;
++end test;
++
+ // This test does an actual install, which requires the git command and network
+ // access.
+ define test test-install (tags: #["net"])
+diff --git a/sources/pacman/install.dylan b/sources/pacman/install.dylan
+index c814117a712eab346763cea7044c70478a1c9300..242554173debe4e39bf37a5a7b9f268b0f5ba1c9 100644
+--- a/sources/pacman/install.dylan
++++ b/sources/pacman/install.dylan
+@@ -77,30 +77,152 @@ define method %download
+   end;
+ end method;
+ 
+-// Make sure the "current" link from `release`s package directory to
+-// `target-dir` is up to date.
++define function make-install-directory
++    (parent :: <directory-locator>) => (directory :: <directory-locator>)
++  fs/ensure-directories-exist(parent);
++  let process-id = os/current-process-id();
++  iterate reserve (index = 0)
++    let name = format-to-string(".deft-install-%d-%d", process-id, index);
++    let directory = subdirectory-locator(parent, name);
++    block ()
++      fs/create-directory(parent, name);
++      directory
++    exception (err :: fs/<file-system-error>)
++      if (fs/file-exists?(directory, follow-links?: #f))
++        reserve(index + 1)
++      else
++        error(err)
++      end;
++    end;
++  end;
++end function;
++
++define function remove-install-directory
++    (directory :: <directory-locator>, #rest checkouts) => ()
++  block ()
++    for (checkout in checkouts)
++      if (fs/file-exists?(checkout, follow-links?: #f))
++        fs/delete-directory(checkout, recursive?: #t);
++      end;
++    end;
++    // A junction kept after a failed rollback can still point to a live release.
++    fs/delete-directory(directory);
++  exception (err :: fs/<file-system-error>)
++    warn("Could not remove temporary installation directory %s: %s", directory, err);
++  end;
++end function;
++
++define function windows-current-target
++    (parent :: <directory-locator>) => (target :: <string>)
++  let system-root = os/environment-variable("SystemRoot")
++    | package-error("Cannot locate Windows PowerShell. SystemRoot is unset.");
++  let powershell = file-locator(as(<directory-locator>, system-root), "System32",
++                                "WindowsPowerShell", "v1.0", "powershell.exe");
++  let command = format-to-string
++    ("\"%s\" -NoLogo -NoProfile -NonInteractive -Command "
++       "\"$ErrorActionPreference = 'Stop'; "
++       "$entry = Get-Item -LiteralPath 'current' -Force; "
++       "if ($entry.LinkType -ne 'Junction') { exit 2 }; "
++       "[Console]::WriteLine(@($entry.Target)[0])\"",
++     powershell);
++  let output = make(<string-stream>, direction: #"output");
++  let status = block ()
++                 os/run-application(command,
++                                    working-directory: parent,
++                                    outputter: method (text, #rest ignored)
++                                                 write(output, text);
++                                               end)
++               exception (err :: <error>)
++                 package-error("Could not inspect current in %s with Windows PowerShell: %s",
++                               parent, err);
++               end;
++  let target = strip(output.stream-contents);
++  if (status ~= 0 | empty?(target))
++    package-error("Cannot select a release in %s. Windows PowerShell must confirm"
++                    " the current junction and its target.", parent);
++  end;
++  target
++end function;
++
++define function remove-staged-link
++    (staging :: <directory-locator>, name :: <string>) => ()
++  let link = file-locator(staging, name);
++  block ()
++    if (fs/file-exists?(link, follow-links?: #f))
++      if (os/$os-name == #"win32")
++        fs/delete-directory(subdirectory-locator(staging, name));
++      else
++        fs/delete-file(link);
++      end;
++    end;
++  exception (err :: fs/<file-system-error>)
++    warn("Could not remove temporary link %s: %s", link, err);
++  end;
++end function;
++
++define function replace-current-junction
++    (current :: <file-locator>, replacement :: <file-locator>,
++     staging :: <directory-locator>) => ()
++  let backup = file-locator(staging, "previous-current");
++  fs/rename-file(current, backup);
++  block ()
++    fs/rename-file(replacement, current);
++  exception (problem :: fs/<file-system-error>)
++    block ()
++      fs/rename-file(backup, current);
++    exception (rollback :: fs/<file-system-error>)
++      package-error("Could not select the new release: %s. Could not restore current: %s."
++                      " The previous junction is at %s.", problem, rollback, backup);
++    end;
++    error(problem);
++  end;
++  remove-staged-link(staging, "previous-current");
++end function;
++
+ define function ensure-current-link
+-    (release :: <release>, target-dir :: <directory-locator>) => ()
+-  let link-source = file-locator(package-directory(release-package(release)), "current");
+-  let exists? = fs/file-exists?(link-source, follow-links?: #f);
+-  let target = as(<string>, release-directory(release));
++    (release :: <release>, #key staging :: false-or(<directory-locator>)) => ()
++  let parent = package-directory(release);
++  let directory = release-directory(release);
++  if (directory.locator-relative?)
++    let working-directory = fs/working-directory();
++    parent := merge-locators(parent, working-directory);
++    directory := merge-locators(directory, working-directory);
++  end;
++  let current = file-locator(parent, "current");
++  let exists? = fs/file-exists?(current, follow-links?: #f);
++  let target = as(<string>, directory);
+   if (ends-with?(target, "/") | ends-with?(target, "\\"))
+     target := copy-seq(target, end: target.size - 1);
+   end;
+-  let existing-target = exists? & fs/link-target(link-source);
+-  if (exists? & (target ~= as(<string>, existing-target)))
+-    debug("Deleting %s", link-source);
+-    fs/delete-file(link-source);
+-    exists? := #f;
+-  end;
+-  if (~exists?)
+-    debug("Creating symlink %s -> %s", link-source, target);
++  let windows? = os/$os-name == #"win32";
++  let already-current?
++    = exists? & if (windows?)
++                  let previous = as(<directory-locator>, windows-current-target(parent));
++                  previous = directory
++                else
++                  if (fs/file-type(current) ~= #"link")
++                    package-error("Cannot select %s. %s must be a symbolic link.",
++                                  release, current);
++                  end;
++                  target = as(<string>, fs/link-target(current, follow-links?: #f))
++                end;
++  unless (already-current?)
++    let link-directory = staging | make-install-directory(parent);
+     block ()
+-      // TODO: handle <file-system-error> here instead of <package-error>
+-      // once fs/create-symbolic-link exists.
+-      create-symbolic-link(target, link-source)
+-    exception (err :: <package-error>)
+-      warn("%s", err);
++      let link = file-locator(link-directory, "current");
++      create-symbolic-link(target, link);
++      if (~windows?)
++        fs/rename-file(link, current, if-exists: #"replace");
++      elseif (exists?)
++        replace-current-junction(current, link, link-directory);
++      else
++        fs/rename-file(link, current);
++      end;
++    cleanup
++      remove-staged-link(link-directory, "current");
++      unless (staging)
++        remove-install-directory(link-directory);
++      end;
+     end;
+   end;
+ end function;
+@@ -112,7 +234,7 @@ define function create-symbolic-link
+   let command
+     = if (os/$os-name == #"win32")
+         // https://github.com/dylan-lang/opendylan/issues/1504
+-        format-to-string("mklink /J %s %s", link-name, target)
++        format-to-string("mklink /J \"%s\" \"%s\"", link-name, target)
+       else
+         vector("/bin/ln", "-s",
+                as(<byte-string>, target),
+@@ -152,28 +274,79 @@ define method install
+   if (deps?)
+     install-deps(release, force?: force?, actives: actives);
+   end;
+-  if (force? & installed?(release))
+-    debug("Deleting package %s for forced install.", release);
+-    fs/delete-directory(release-directory(release), recursive?: #t);
+-  end;
+-  let dest-dir = source-directory(release);
+-  block ()
+-    if (installed?(release))
+-      debug("Package %s is already installed.", release);
+-      #f
+-    else
+-      download(release, dest-dir);
+-      #t
+-    end
+-  cleanup
+-    // Update current link even if download not needed, in case user is
+-    // updating to a previously installed version. (Might not want to update
+-    // the link for global installations, but it shouldn't hurt, and I might do
+-    // away with global installations altogether so ignoring it for now.)
+-    ensure-current-link(release, dest-dir);
+-  end block
++  install-release(release, download, force?: force?)
+ end method;
+ 
++define function install-release
++    (release :: <release>, downloader :: <function>, #key force? :: <bool>)
++ => (installed? :: <bool>)
++  if (~force? & installed?(release))
++    debug("Package %s is already installed.", release);
++    ensure-current-link(release);
++    #f
++  else
++    let directory = release-directory(release);
++    let destination = source-directory(release);
++    // Keep the checkout on the same file system as its final location.
++    let staging = make-install-directory(package-directory(release));
++    let checkout = subdirectory-locator(staging, "checkout");
++    let backup = subdirectory-locator(staging, "previous");
++    let created-directory? = #f;
++    let backed-up? = #f;
++    let published? = #f;
++    let keep-staging? = #f;
++    block ()
++      block ()
++        downloader(release, checkout);
++        if (fs/directory-empty?(checkout)
++              | every?(method (entry) locator-name(entry) = ".git" end,
++                       fs/directory-contents(checkout, resolve-links?: #f)))
++          package-error("Download for %s did not produce source files.", release);
++        end;
++        created-directory? := fs/ensure-directories-exist(directory);
++        if (fs/file-exists?(destination, follow-links?: #f))
++          if (force?)
++            fs/rename-file(destination, backup);
++            backed-up? := #t;
++          else
++            if (~fs/directory-empty?(destination))
++              package-error("Release %s was installed while downloading.", release);
++            end;
++            // A concurrent publication can make this directory nonempty.
++            fs/delete-directory(destination);
++          end;
++        end;
++        fs/rename-file(checkout, destination);
++        published? := #t;
++        ensure-current-link(release, staging: staging);
++        #t
++      exception (problem :: <error>)
++        block ()
++          if (published?)
++            fs/rename-file(destination, checkout);
++          end;
++          if (backed-up?)
++            fs/rename-file(backup, destination);
++          end;
++          if (created-directory?)
++            fs/delete-directory(directory);
++          end;
++        exception (rollback :: fs/<file-system-error>)
++          keep-staging? := #t;
++          package-error("Could not install %s: %s. Could not restore installation"
++                          " files: %s. Files are in %s.",
++                        release, problem, rollback, staging);
++        end;
++        error(problem)
++      end;
++    cleanup
++      unless (keep-staging?)
++        remove-install-directory(staging, checkout, backup);
++      end;
++    end;
++  end;
++end function;
++
+ // Install dependencies of `release`. If `force?` is true, remove and
+ // re-install all dependencies.
+ define method install-deps
+@@ -194,7 +367,7 @@ define function installed-versions
+     = subdirectory-locator(package-manager-directory(),
+                            lowercase(package-name));
+   let files = block ()
+-                fs/directory-contents(package-directory)
++                fs/directory-contents(package-directory, resolve-links?: #f)
+               exception (fs/<file-system-error>)
+                 #[]
+               end;
+@@ -203,7 +376,8 @@ define function installed-versions
+     if (instance?(file, <directory-locator>))
+       let name = locator-name(file);
+       if (lowercase(name) ~= "current"
+-            & (head? | lowercase(name) ~= $head-name))
++            & (head? | lowercase(name) ~= $head-name)
++            & ~fs/directory-empty?(subdirectory-locator(file, $source-directory-name)))
+         block ()
+           add!(versions, string-to-version(name))
+         exception (<package-error>)
