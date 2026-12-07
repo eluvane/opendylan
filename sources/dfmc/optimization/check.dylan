@@ -82,6 +82,14 @@ define method check-optimized-reference
     (c :: <function-call>, ref :: <object-reference>, f :: <&generic-function>,
      check-forward-refs? :: <boolean>) => ()
   next-method();
+  if (*trace-dfm-callback* & ref == c.function)
+    trace-optimization-decision(c, #"check-calls",
+                                if (instance?(c, <engine-node-call>))
+                                  #"generic-cache-retained"
+                                else
+                                  #"generic-call-retained"
+                                end);
+  end;
   incf-dynamic-dispatch-count();
 end method;
 

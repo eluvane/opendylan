@@ -15,4 +15,5 @@ Tony Mann, Jonathan Bachrach at Harlequin, Ltd.
    special-features
    mangling
    threads
+   garbage-collection
    startup

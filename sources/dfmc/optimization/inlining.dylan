@@ -60,6 +60,16 @@ define method try-inlining-call (c :: <function-call>, function)
 
   // Calls where the function is something other than an IEP
   // probably shouldn't ever be inlined.
+  if (*trace-dfm-callback*)
+    let reason = if (~function)
+                   #"no-inline-target"
+                 elseif (~instance?(c, <simple-call>))
+                   #"unsupported-inline-call"
+                 else
+                   #"unsupported-inline-entry-point"
+                 end;
+    trace-optimization-decision(c, #"inlining", reason);
+  end;
   #f
 end method try-inlining-call;
 
@@ -70,9 +80,18 @@ define method try-inlining-call (c :: <simple-call>, code :: <&iep>)
   // TODO: inline letrec-bound functions
   let fun = code.function;
   if (lambda-top-level?(fun))
-    if (method-inlineable?(fun)
-          & call-inlining-depth(c) < $max-inlining-depth)
-      inline-call-copied(c, code);
+    if (method-inlineable?(fun))
+      let depth = call-inlining-depth(c);
+      if (depth < $max-inlining-depth)
+        inline-call-copied(c, code);
+      else
+        trace-optimization-decision(c, #"inlining", #"inlining-depth-limit",
+                                    count: depth, budget: $max-inlining-depth);
+        #f
+      end;
+    else
+      trace-optimization-decision(c, #"inlining", #"method-not-inlineable");
+      #f
     end if;
   elseif (function-reference-used-once?(c.function) // the temporary
           & function-used-once?(code)             // the value
@@ -84,6 +103,7 @@ define method try-inlining-call (c :: <simple-call>, code :: <&iep>)
     end with-dfm-copier-environment;
     // #f
   else
+    trace-optimization-decision(c, #"inlining", #"local-inline-policy");
     #f
   end if;
 end method try-inlining-call;
@@ -259,6 +279,7 @@ define method inline-call-copied (c :: <function-call>, f :: <&iep>)
     end dynamic-bind;
   else
     lambda-inlineable?(code) := #f;
+    trace-optimization-decision(c, #"inlining", #"inline-body-unavailable");
     debug-out(#"inlining", "LOST %='s BODY FOR INLINING", code);
   end if;
 end method;

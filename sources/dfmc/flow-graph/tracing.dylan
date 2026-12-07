@@ -72,9 +72,9 @@ define inline function tracing-file?
     #t
   else
     let cr = model-compilation-record(lam);
-    let sr = compilation-record-source-record(cr);
-    let lc = source-record-location(sr);
-    as(<symbol>, locator-base(lc)) == filename
+    let sr = cr & compilation-record-source-record(cr);
+    let name = sr & source-record-name(sr);
+    name & as(<symbol>, name) == filename
   end if
 end function;
 
@@ -156,6 +156,22 @@ define inline function trace-dfm-phase
   end;
 end;
 
+define function trace-dfm-remark
+    (code :: <&lambda>, location :: false-or(<source-location>), #rest properties) => ()
+  if (tracing-dfm?(code))
+    let position
+      = if (location)
+          let record = source-location-source-record(location);
+          list(source-file: record & source-record-name(record),
+               line: source-location-start-line(location),
+               column: source-location-start-column(location))
+        else
+          #()
+        end;
+    trace(as(<list>, properties), source-properties(code), position);
+  end;
+end function;
+
 define inline function node-properties
     (c :: <real-node>) => (res :: <list>)
   concatenate(list(nodeid:, c.node-id),
@@ -167,9 +183,8 @@ define inline function source-properties
   let ld = current-library-description();
   let library = ld.language-definition.debug-name;
   let cr = model-compilation-record(lam);
-  let sr = compilation-record-source-record(cr);
-  let lc = source-record-location(sr);
-  let filename = locator-base(lc);
+  let sr = cr & compilation-record-source-record(cr);
+  let filename = sr & source-record-name(sr);
   let debug = safe-name(lam);
   list(method:, debug, file:, filename, library:, library)
 end;

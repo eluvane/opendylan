@@ -33,19 +33,19 @@ end;
 /// Machine to figure out the return value type(s) from a function type.
 ///
 
-define generic function-valtype (fntype, cache :: <type-cache>)
+define generic function-valtype (fntype, cache :: <type-cache>, call :: <call>)
  // Figure out values type for this function type.
  => (valtype :: <type-estimate>);
 
 define method function-valtype (fntype :: <type-estimate-limited-function>,
-                                cache :: <type-cache>)
+                                cache :: <type-cache>, call :: <call>)
    => (valtype :: <type-estimate>);
   // Easy to extract values type from a limited function
   type-estimate-values(fntype)
 end;
 
 define method function-valtype (fntype :: <type-estimate-limited-instance>,
-                                cache  :: <type-cache>)
+                                cache  :: <type-cache>, call :: <call>)
    => (valtype :: <type-estimate>);
   // Coerce singleton to limited function & try again.
   let fn = type-estimate-singleton(fntype);
@@ -70,7 +70,7 @@ define method function-valtype (fntype :: <type-estimate-limited-instance>,
       end;
     function-valtype(type-estimate-function-from-signature(sig, cl, cache,
                                                            body: body),
-                     cache)
+                     cache, call)
   else
     // It's not a callable thing; you'll never return.
     make(<type-estimate-bottom>)
@@ -78,20 +78,29 @@ define method function-valtype (fntype :: <type-estimate-limited-instance>,
 end;
 
 define method function-valtype (fntype :: <type-estimate-union>,
-                                cache :: <type-cache>)
+                                cache :: <type-cache>, call :: <call>)
    => (valtype :: <type-estimate>);
   // Unions of function objects get processed recursively.
   make(<type-estimate-union>,
-       unionees: map(rcurry(function-valtype, cache),
+       unionees: map(rcurry(function-valtype, cache, call),
                      type-estimate-unionees(fntype)))
 end;
 
-define method function-valtype (fntype :: <object>, cache :: <type-cache>)
+define method function-valtype (fntype :: <object>, cache :: <type-cache>, call :: <call>)
    => (valtype :: <type-estimate>);
   // Anything else just punts to the general case.  E.g., class <function>
   // goes here.  We could try to check for disjointness from <callable-object>,
   // but that happens in the rest of the compiler
   // (see optimization/dispatch.dylan).
+  if (*trace-dfm-callback*)
+    let env = call.environment;
+    let code = env & env.lambda;
+    if (code)
+      trace-dfm-remark(code, dfm-source-location(call),
+                       type: #"optimization-decision", pass: #"type-inference",
+                       reason: #"general-call-result", count: #f, budget: #f);
+    end;
+  end;
   make(<type-estimate-values>)
 end;
 
@@ -147,7 +156,7 @@ define inline function type-estimate-call-stupidly-from-fn
     => (te :: false-or(<type-estimate>))
   // Type of function-object.
   let fntype  = type-estimate-in-cache(fn, cache);
-  function-valtype(fntype, cache); // Values type or union thereof.
+  function-valtype(fntype, cache, call); // Values type or union thereof.
 end function;
 
 define method type-estimate-call-from-site(call :: <function-call>,

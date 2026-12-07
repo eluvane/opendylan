@@ -1,6 +1,7 @@
 module: dfmc-testing
 
 define suite dfmc-test-suite ()
+  test optimization-trace-test;
   suite dfmc-typist-algebra-suite;
   suite dfmc-typist-inference-suite;
   suite dfmc-execution-suite;

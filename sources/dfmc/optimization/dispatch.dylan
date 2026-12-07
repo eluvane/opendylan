@@ -743,15 +743,18 @@ define function maybe-upgrade-gf-to-method-call
         if (*colorize-dispatch*)
           color-dispatch(c, #"lambda-call")
         end;
+        trace-optimization-decision(c, #"dispatch", #"slot-offset-not-fixed");
         #f
       end
     else
       // if 1st of several effective methods is a slot access,
       // neither color nor upgrade
+      trace-optimization-decision(c, #"dispatch", #"accessor-chain-not-upgraded");
       #f
     end
   elseif (any?(rcurry(instance?, <&accessor-method>), tail(effectives)))
-      #f   // ditto if any effectives are a slot access
+    trace-optimization-decision(c, #"dispatch", #"accessor-chain-not-upgraded");
+    #f   // ditto if any effectives are a slot access
   else
     // and if no effectives are slot accesses, upgrade to method call
     let method-call
@@ -993,14 +996,17 @@ define method maybe-upgrade-call
             if (*colorize-dispatch*)
               color-dispatch(c, #"lambda-call")
             end if;
+            trace-optimization-decision(c, #"dispatch", #"slot-offset-not-fixed");
             #f
           end if
         else
           // if 1st of several effective methods is a slot access,
           // neither color nor upgrade
+          trace-optimization-decision(c, #"dispatch", #"accessor-chain-not-upgraded");
           #f
         end if
       elseif (any?(rcurry(instance?, <&accessor-method>), effectives))
+        trace-optimization-decision(c, #"dispatch", #"accessor-chain-not-upgraded");
         next-method();
       else
         let method-call
@@ -1222,6 +1228,7 @@ define method maybe-convert-box
     else
       values(#f, ref)
     end if;
+  trace-optimization-decision(boxer-c, #"boxing", #"raw-representation-box");
   values(boxer-c, boxed-ref)
 end method;
 
@@ -2171,6 +2178,7 @@ define method estimate-effective-methods-from-scratch
       = guaranteed-sorted-applicable-methods(methods, arg-te*);
 
     if (empty?(leading-sorted) & empty?(others))
+      trace-optimization-decision(call, #"dispatch", #"no-applicable-methods");
       note-when
         (call,
          <no-applicable-methods-in-call>,
@@ -2210,6 +2218,7 @@ define method estimate-effective-methods-from-scratch
 
         chain
       else
+        trace-optimization-decision(call, #"dispatch", #"method-chain-not-proven");
         if (call & *colorize-dispatch*)
           color-dispatch(call, #"failed-to-select-where-all-known")
         end;
@@ -2225,6 +2234,7 @@ define method estimate-effective-methods-from-scratch
       end;
     end;
   else
+    trace-optimization-decision(call, #"dispatch", #"applicable-methods-not-known");
     if (call & *colorize-dispatch*)
       color-dispatch(call, #"not-all-methods-known")
     end;

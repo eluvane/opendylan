@@ -407,6 +407,7 @@ define module dfmc-flow-graph
     init-flow-graph,
     tracing-dfm?,
     trace-dfm-phase,
+    trace-dfm-remark,
     trace-dfm-node,
     trace-dfm-nodes,
     node-id,

@@ -75,6 +75,46 @@ define inline function opt-trace
   end;
 end function;
 
+define inline function trace-optimization-decision
+    (c :: false-or(<computation>), pass :: <symbol>, reason :: <symbol>,
+     #key count, budget) => ()
+  if (*trace-dfm-callback* & c)
+    let env = c.environment;
+    let code = env & env.lambda;
+    if (code)
+      trace-dfm-remark(code, dfm-source-location(c),
+                       type: #"optimization-decision", pass: pass, reason: reason,
+                       count: count, budget: budget);
+    end;
+  end;
+end function;
+
+define inline function do-optimization-phase
+    (body :: <function>, code :: <&lambda>, pass :: <symbol>, description :: <string>) => ()
+  if (*trace-optimizations*)
+    opt-trace(#"start-phase-for-code", description);
+    profiling (cpu-time-seconds, cpu-time-microseconds, allocation)
+      body();
+    results
+      trace-dfm-remark(code, code.lambda-source-location,
+                       type: #"optimization-phase", pass: pass,
+                       elapsed-seconds: cpu-time-seconds,
+                       elapsed-microseconds: cpu-time-microseconds,
+                       allocated-bytes: allocation);
+    end;
+  else
+    body();
+  end;
+end function;
+
+define macro with-optimization-phase
+  { with-optimization-phase (?code:expression, ?pass:expression, ?description:expression)
+      ?:body
+    end }
+    => { do-optimization-phase(method () ?body end, ?code, ?pass, ?description) }
+end macro;
+
+// The reoptimization limit counts rounds after the first round of the loop.
 define constant $max-reoptimization-iterations = 50;
 define constant $max-optimization-iterations   = 10000;
 
@@ -92,71 +132,85 @@ define sealed method really-run-compilation-passes (code :: <&lambda>)
             ("Abort all analysis passes and continue.",
              "Restart all analysis passes.")
           with-dependent-context ($compilation of model-creator(code))
-            opt-trace(#"start-phase-for-code",
-                      "static single assignment conversion");
-            for-all-lambdas (f in code)
-              // make sure we've got some DFM to play with
-              // elaborate-top-level-definitions(f);
-              // finish pseudo-SSA conversion
-              if (f == code | ~maybe-delete-function-body(f))
-                eliminate-assignments(f);
-              end;
-            end for-all-lambdas;
-            opt-trace
-              (#"start-phase-for-code",
-               "dead code removal, constant fold, call upgrading, inlining");
-            for-all-lambdas (f in code)
-              if (f == code | lambda-used?(f))
-                // Now we're ready for some fun.
-                run-optimizations(f);
-              end;
-            end for-all-lambdas;
-            iterate loop (count = 0)
-              let something? = #f;
+            with-optimization-phase (code, #"ssa", "static single assignment conversion")
               for-all-lambdas (f in code)
-                if (f == code | lambda-used?(f))
-                  something? := something? | run-optimizations(f);
+                // make sure we've got some DFM to play with
+                // elaborate-top-level-definitions(f);
+                // finish pseudo-SSA conversion
+                if (f == code | ~maybe-delete-function-body(f))
+                  eliminate-assignments(f);
                 end;
               end for-all-lambdas;
-              if (something?)
-                if (count < $max-reoptimization-iterations)
+            end;
+            with-optimization-phase
+                (code, #"worklist", "dead code removal, constant fold, call upgrading, inlining")
+              for-all-lambdas (f in code)
+                if (f == code | lambda-used?(f))
+                  // Now we're ready for some fun.
+                  run-optimizations(f);
+                end;
+              end for-all-lambdas;
+              iterate loop (count = 0)
+                let something? = #f;
+                for-all-lambdas (f in code)
+                  if (f == code | lambda-used?(f))
+                    something? := something? | run-optimizations(f);
+                  end;
+                end for-all-lambdas;
+                if (something? & count < $max-reoptimization-iterations)
                   loop(count + 1)
                 else
-                  opt-trace(#"debug-string", "MAX REOPTIMIZATIONS REACHED");
-                end if;
-              end;
-            end iterate;
+                  if (something?)
+                    opt-trace(#"debug-string", "MAX REOPTIMIZATIONS REACHED");
+                  end;
+                  if (*trace-optimizations*)
+                    trace-dfm-remark(code, code.lambda-source-location,
+                                     type: #"optimization-budget", pass: #"reoptimization",
+                                     reason: if (something?)
+                                               #"reoptimization-budget-exhausted"
+                                             else
+                                               #"reoptimization-drained"
+                                             end,
+                                     count: count + 1,
+                                     budget: $max-reoptimization-iterations + 1);
+                  end;
+                end;
+              end iterate;
+            end;
             // now carry out the global stuff like environment analysis
-            opt-trace
-              (#"start-phase-for-code",
-               "common subexpression elimination, useless environment deletion");
-            for-all-lambdas (f in code)
-              if (f == code | lambda-used?(f) | lambda-top-level?(f))
-                share-common-subexpressions(f);
-                delete-useless-environments(f);
-              end;
-            end for-all-lambdas;
-            opt-trace(#"start-phase-for-code",
-                      "analyze dynamic-extent, check optimized computations");
-            for-all-lambdas (f in code)
-              if (f == code | lambda-used?(f) | lambda-top-level?(f))
-                analyze-dynamic-extent-for(f);
-                analyze-environments(f);
-                check-optimized-computations(f);
-              end;
-            end for-all-lambdas;
-            opt-trace(#"start-phase-for-code", "prune closures");
-            for-all-lambdas (f in code)
-              if (f == code | lambda-used?(f) | lambda-top-level?(f))
-                prune-closure(environment(f));
-              end;
-            end for-all-lambdas;
-            opt-trace(#"start-phase-for-code", "constant fold closures");
-            for-all-lambdas (f in code)
-              if (f == code | lambda-used?(f) | lambda-top-level?(f))
-                constant-fold-closure(f);
-              end;
-            end for-all-lambdas;
+            with-optimization-phase
+                (code, #"cse", "common subexpression elimination, useless environment deletion")
+              for-all-lambdas (f in code)
+                if (f == code | lambda-used?(f) | lambda-top-level?(f))
+                  share-common-subexpressions(f);
+                  delete-useless-environments(f);
+                end;
+              end for-all-lambdas;
+            end;
+            with-optimization-phase
+                (code, #"dynamic-extent", "analyze dynamic-extent, check optimized computations")
+              for-all-lambdas (f in code)
+                if (f == code | lambda-used?(f) | lambda-top-level?(f))
+                  analyze-dynamic-extent-for(f);
+                  analyze-environments(f);
+                  check-optimized-computations(f);
+                end;
+              end for-all-lambdas;
+            end;
+            with-optimization-phase (code, #"prune-closures", "prune closures")
+              for-all-lambdas (f in code)
+                if (f == code | lambda-used?(f) | lambda-top-level?(f))
+                  prune-closure(environment(f));
+                end;
+              end for-all-lambdas;
+            end;
+            with-optimization-phase (code, #"fold-closures", "constant fold closures")
+              for-all-lambdas (f in code)
+                if (f == code | lambda-used?(f) | lambda-top-level?(f))
+                  constant-fold-closure(f);
+                end;
+              end for-all-lambdas;
+            end;
             opt-trace(#"finished-phase-for-code", "finished optimizations");
           end with-dependent-context;
         end with-simple-abort-retry-restart;
@@ -196,6 +250,20 @@ define method run-optimizations (code) => (b :: <boolean>)
     if (count = $max-optimization-iterations)
       opt-trace(#"debug-string", "MAX REOPTIMIZATIONS REACHED");
     end if;
+    if (*trace-optimizations*)
+      // Reading the head can remove dead entries from the queue.
+      let exhausted? = count = $max-optimization-iterations
+                       & any?(method (entry) entry.item-status ~== $queueable-item-dead end,
+                              queue);
+      trace-dfm-remark(code, code.lambda-source-location,
+                       type: #"optimization-budget", pass: #"worklist",
+                       reason: if (exhausted?)
+                                 #"worklist-budget-exhausted"
+                               else
+                                 #"worklist-drained"
+                               end,
+                       count: count, budget: $max-optimization-iterations);
+    end;
   end;
   if (something?) #t else #f end;
 end method;

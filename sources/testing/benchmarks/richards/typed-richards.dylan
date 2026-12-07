@@ -71,10 +71,10 @@ define method run-task (tcb :: <task-control-block>)
 end method;
 
 define abstract primary class <task-state> (<object>)
-  // Default initializers put the task in the Waiting state
-  sealed slot packet-pending? :: <boolean> = #f;
-  sealed slot task-waiting?   :: <boolean> = #f;
-  sealed slot task-holding?   :: <boolean> = #t;
+  // Default flags keep a task out of the runnable set.
+  sealed slot packet-pending? :: <boolean> = #f, init-keyword: packet-pending?:;
+  sealed slot task-waiting?   :: <boolean> = #f, init-keyword: task-waiting?:;
+  sealed slot task-holding?   :: <boolean> = #t, init-keyword: task-holding?:;
 end class;
 
 /*
@@ -340,6 +340,7 @@ define method create-device (i, p, w, s) => (device :: <device-task-rec>)
 end method;
 
 define method richards ()
+  *state*.task-list := $null-task;
   *state*.queue-packet-count := 0;
   *state*.hold-count := 0;
 
@@ -364,10 +365,9 @@ define method richards ()
 
   schedule();
 
-  if (*state*.queue-packet-count == 23246 & *state*.hold-count == 9297)
-    format-out("hold count = %s, queue packet count = %s\n"
-	       "Richards results incorrect\n",
-	       *state*.hold-count, *state*.queue-packet-count);
+  if (*state*.queue-packet-count ~= 23246 | *state*.hold-count ~= 9297)
+    error("Incorrect Richards counts. Expected 23246 queued and 9297 held, got %d and %d.",
+          *state*.queue-packet-count, *state*.hold-count);
   elseif (*tracing*)
     format-out("Richards completed correctly\n");
   end;

@@ -5,6 +5,50 @@ Copyright:    Original Code is Copyright (c) 1995-2004 Functional Objects, Inc.
 License:      See License.txt in this distribution for details.
 Warranty:     Distributed WITHOUT WARRANTY OF ANY KIND
 
+define test optimization-trace-test ()
+  let events = make(<stretchy-vector>);
+  with-testing-context (#f)
+    dynamic-bind (*progress-stream* = #f,
+                  *demand-load-library-only?* = #f,
+                  *trace-dfm-outputter* = identity,
+                  *trace-dfm-file* = #"scratch-source",
+                  *trace-dfm-callback* = method (event) add!(events, event) end)
+      compile-template
+        ("define method trace-call (callback :: <function>, x)\n"
+         "  callback(x)\n"
+         "end method;\n",
+         compiler: compile-library-until-optimized);
+    end;
+  end;
+
+  assert-true(any?(method (event) get-property(event, #"type") == #"start-phase-for-code" end,
+                   events));
+  assert-true(every?(method (event) get-property(event, #"file") = "scratch-source" end,
+                     events));
+  assert-true(any?(method (event)
+                     get-property(event, #"type") == #"optimization-phase"
+                       & get-property(event, #"pass") == #"worklist"
+                       & instance?(get-property(event, #"elapsed-microseconds"), <integer>)
+                   end,
+                   events));
+  assert-true(any?(method (event)
+                     get-property(event, #"reason") == #"worklist-drained"
+                       & get-property(event, #"budget") = 10000
+                       & get-property(event, #"count") > 0
+                   end,
+                   events));
+  for (pass in #[#"inlining", #"type-inference"],
+       reason in #[#"no-inline-target", #"general-call-result"])
+    assert-true(any?(method (event)
+                       get-property(event, #"pass") == pass
+                         & get-property(event, #"reason") == reason
+                         & get-property(event, #"source-file") = "scratch-source"
+                         & instance?(get-property(event, #"line"), <integer>)
+                     end,
+                     events));
+  end;
+end test;
+
 define compiler-test reference
   = #{ i=(1, 1) & p=(#f, #f) & p=(#t, #t)
        /* & p=(\+, \+) & p=(#[1], #[1]) */ };
