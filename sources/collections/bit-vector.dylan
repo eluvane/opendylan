@@ -82,41 +82,43 @@ define inline-only function raw-mask-for-bits-strictly-below
 end function;
 
 define inline-only function raw-mask-and-pad-word
-    (word :: <raw-machine-word>, bit :: <integer>, pad :: <bit>)
+    (word :: <raw-machine-word>, end-bit-offset :: <integer>, pad :: <bit>)
  => (result :: <raw-machine-word>)
-  if (bit = 0)
+  // A zero end offset means every bit in the word belongs to the vector.
+  if (end-bit-offset = 0)
     word;
   elseif (pad = 0)
-    primitive-machine-word-logand(word, raw-mask-for-bits-strictly-below(bit));
+    primitive-machine-word-logand
+      (word, raw-mask-for-bits-strictly-below(end-bit-offset));
   else
-    primitive-machine-word-logior(word, raw-mask-for-bits-above(bit));
+    primitive-machine-word-logior
+      (word, raw-mask-for-bits-above(end-bit-offset));
   end if;
 end function;
 
 //////////
-// Copy a word from the source vector to the destination vector. The bits
-// strictly below bit-limit are taken from the source word, the rest are
-// determined by the fill value. If bit-limit is zero, the whole word is
-// copied.
+// Copy the last source word, filling any bits past the source end.
+// Copy the full word when the source ends on a word boundary.
 //
 define inline-only function copy-bit-vector-word
     (source :: <bit-vector>, destination :: <bit-vector>,
-     word :: <integer>, bit-limit :: <integer>, fill :: <bit>)
+     word-index :: <integer>, source-size :: <integer>, fill :: <bit>)
  => ()
-  let bit-limit = compute-bit-offset(bit-limit);
-  if (bit-limit = 0)
-    bit-vector-word(destination, word) := bit-vector-word(source, word);
+  let end-bit-offset = compute-bit-offset(source-size);
+  if (end-bit-offset = 0)
+    bit-vector-word(destination, word-index)
+      := bit-vector-word(source, word-index);
   else
-    let src :: <raw-machine-word> = bit-vector-word(source, word);
+    let src :: <raw-machine-word> = bit-vector-word(source, word-index);
     let dst :: <raw-machine-word>
       = if (fill = 0)
           primitive-machine-word-logand
-            (src, raw-mask-for-bits-strictly-below(bit-limit));
+            (src, raw-mask-for-bits-strictly-below(end-bit-offset));
         else
           primitive-machine-word-logior
-            (src, raw-mask-for-bits-above(bit-limit));
+            (src, raw-mask-for-bits-above(end-bit-offset));
         end if;
-    bit-vector-word(destination, word) := dst;
+    bit-vector-word(destination, word-index) := dst;
   end if;
 end function;
 /*

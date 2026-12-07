@@ -782,6 +782,20 @@ define test bit-set-iteration ()
     result := result & (i = *finite-members*[set-size - count]);
   end for;
   check-equal("Backward iteration over a finite set", result, #t);
+
+  for (count in vector(0, 1, $machine-word-size, $machine-word-size + 1))
+    let bound = max(1, count);
+    let set = set-complement(make(<bit-set>, all-members-from: bound,
+                                  members: range(from: count, below: bound)));
+    let members = collecting (as <vector>)
+                    for (i in set using backward-iteration-protocol)
+                      collect(i);
+                    end for;
+                  end;
+    check-equal(format-to-string("Backward iteration over a %d-member complement", count),
+                as(<vector>, range(from: count - 1, by: -1, size: count)),
+                members);
+  end for;
 end test;
 
 

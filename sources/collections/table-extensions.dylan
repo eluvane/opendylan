@@ -14,7 +14,10 @@ define macro tabling
 
   // Matches when optional class included.
   { tabling(?class:expression, ?contents) }
-    => { let t :: ?class = make(?class); ?contents; t; }
+    => { let table-class = ?class;
+         let t :: table-class = make(table-class);
+         ?contents;
+         t; }
 
   // Matches without optional class.
   { tabling(?more:*) } => { tabling(<table>, ?more); }

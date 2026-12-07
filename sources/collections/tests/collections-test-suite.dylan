@@ -54,4 +54,5 @@ define suite collections-test-suite ()
   test bug-4351;
   test test-tabling-macro-without-class;
   test test-tabling-macro-with-class;
+  test test-tabling-macro-evaluates-class-once;
 end suite;

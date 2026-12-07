@@ -106,6 +106,15 @@ define test test-float-to-string
 */
 end test;
 
+define test test-float-to-string-mantissa-carry ()
+  assert-equal("1.0000000d8", float-to-string(99999999.75d0));
+  assert-equal("9.9999999d7", float-to-string(99999999.25d0));
+  assert-equal("-1.0000000d8", format-to-string("%d", -99999999.75d0));
+  assert-equal("10.0", float-to-string(9.99609375s0, decimal-points: 2));
+  assert-equal("99.9", float-to-string(99.9375s0, decimal-points: 2));
+  assert-equal("1.00s2", float-to-string(99.96875s0, decimal-points: 2));
+end test;
+
 define constant $integer-string-mappings
   = #[#[0,     10,  "0"],
       #[1,     10,  "1"],
@@ -384,6 +393,7 @@ define suite common-dylan-format-test-suite ()
   test test-character-to-integer;
   test test-string-to-machine-word;
   test test-float-to-string;
+  test test-float-to-string-mantissa-carry;
   test test-integer-to-string;
   test test-number-to-string;
   test test-string-to-integer;

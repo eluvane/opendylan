@@ -222,6 +222,7 @@ end module streams-protocol;
 define module transcendentals
   use dylan;
   use dylan-primitives;
+  use common-extensions, import: { integer-length };
   export $single-pi, $double-pi, // $extended-pi,
          $single-e,  $double-e,  // $extended-e,
          sqrt,

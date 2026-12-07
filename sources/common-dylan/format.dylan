@@ -334,7 +334,7 @@ define method string-to-integer
         '-'       => start := start + 1; -1;
         otherwise => 1;
       end;
-  let value :: <integer> = 0;      // Shifting digits into here
+  let value :: <integer> = 0;
   let valid? :: <boolean> = #f;
   let next-key :: <integer>
     = block (return)
@@ -344,6 +344,8 @@ define method string-to-integer
             return(i)
           end;
           valid? := #t;
+          // Keep the sign during accumulation. The positive magnitude of
+          // $minimum-integer exceeds $maximum-integer.
           value := value * base + digit * sign
         end;
         stop
@@ -433,12 +435,9 @@ define function float-to-string
                 add!(buffer, as(<character>, as(<integer>, '0') + remainder))
               end method;
         let scale :: <integer> = truncate/(log(float), log(ten));
-        // Handle bad rounding case
+        // The logarithm ratio can underestimate the exponent at powers of ten.
         if (float >= ten ^ (1 + scale))
           scale := scale + 1;
-        end;
-        if (scale > 0 & scale <= dec-point)
-          dec-point := dec-point - scale;
         end;
         let sub-float :: <float> = float;
         // let tens :: <integer> = 1;
@@ -453,11 +452,20 @@ define function float-to-string
             tens := ten;
           end if;
         end for;
-        if (digits < scale)
-          sub-print(round/(sub-float, tens), 0);
-        else
-          sub-print(round(sub-float * tens), 0);
+        let mantissa :: <integer>
+          = if (digits < scale)
+              round/(sub-float, tens)
+            else
+              round(sub-float * tens)
+            end;
+        if (mantissa >= 10 ^ (digits + 1))
+          mantissa := truncate/(mantissa, 10);
+          scale := scale + 1;
         end;
+        if (scale > 0 & scale <= dec-point)
+          dec-point := dec-point - scale;
+        end;
+        sub-print(mantissa, 0);
         if (force-marker? | (scale ~= 0 & dec-point = digits - 1))
           add!(buffer, marker);
           if (dec-point = digits - 1)

@@ -326,96 +326,83 @@ define macro division-methods-definer
                 end method ?name }
 end macro division-methods-definer;
 
-/// The "guts" of truncate/(<double-integer>, dylan/<integer>) is split out into
-/// this function so that it can be used by the floor/, ceiling/, and round/ implementations.
-/// It does its job by treating the <double-integer> as a three digit value and doing
-/// good old fashioned long division.  (Treating the <double-integer> as a two digit value
-/// can result in intermediate divisions whose result is too large to fit in a single word
-/// which would cause the primitive to signal overflow.)
+/// Negate modulo two words so the minimum signed value can be used as a magnitude.
+define inline-only function negate-double-integer-words
+    (low :: <machine-word>, high :: <machine-word>)
+ => (negated-low :: <machine-word>, negated-high :: <machine-word>)
+  let (negated-low, carry)
+    = machine-word-unsigned-add-with-carry(machine-word-lognot(low),
+                                           coerce-integer-to-machine-word(1));
+  let negated-high
+    = machine-word-unsigned-add-with-carry(machine-word-lognot(high), carry);
+  values(negated-low, negated-high)
+end function negate-double-integer-words;
+
+/// Divide the unsigned value with carry as its high word and dividend as its low word.
+/// The carry must be less than the divisor so the quotient fits in one word.
+define inline-only function divide-word-with-carry
+    (dividend :: <machine-word>, carry :: <machine-word>,
+     divisor :: <machine-word>, max-digit-bits :: dylan/<integer>)
+ => (quotient :: <machine-word>, remainder :: <machine-word>)
+  let zero-word = coerce-integer-to-machine-word(0);
+  if (machine-word-equal?(carry, zero-word) & ~machine-word-less-than?(dividend, zero-word))
+    machine-word-truncate/(dividend, divisor)
+  else
+    let quotient = zero-word;
+    let bits-left = $machine-word-size;
+    while (bits-left > 0)
+      let digit-bits = min(bits-left, max-digit-bits);
+      let digit
+        = machine-word-unsigned-shift-right(dividend, dylan/-($machine-word-size, digit-bits));
+      let partial
+        = machine-word-logior(machine-word-unsigned-shift-left(carry, digit-bits), digit);
+      let (quotient-digit, remainder) = machine-word-truncate/(partial, divisor);
+      quotient := machine-word-logior(machine-word-unsigned-shift-left(quotient, digit-bits),
+                                      quotient-digit);
+      carry := remainder;
+      dividend := machine-word-unsigned-shift-left(dividend, digit-bits);
+      bits-left := dylan/-(bits-left, digit-bits);
+    end;
+    values(quotient, carry)
+  end
+end function divide-word-with-carry;
+
 define inline-only function double-integer-by-integer-truncate/
     (dividend :: <double-integer>, dividend-low :: <machine-word>,
      dividend-high :: <machine-word>,
      divisor :: dylan/<integer>, divisor-low :: <machine-word>)
  => (quotient-low :: <machine-word>, quotient-high :: <machine-word>,
      remainder :: dylan/<integer>)
-  let quotient-sign :: <machine-word>
-    = if (negative?(dividend) ~= negative?(divisor))
-        coerce-integer-to-machine-word(-1)
+  if (zero?(divisor))
+    integer-divide-by-0()
+  end;
+  let dividend-negative? = negative?(dividend);
+  let (magnitude-low, magnitude-high)
+    = if (dividend-negative?)
+        negate-double-integer-words(dividend-low, dividend-high)
       else
-        coerce-integer-to-machine-word(0)
+        values(dividend-low, dividend-high)
       end;
-  let (quotient-high :: <machine-word>, carry-high :: <machine-word>)
-    = machine-word-double-truncate/(dividend-high, sign-word(dividend-high), divisor-low);
-  //
-  //---*** NOTE: This code can fail if either "carry" is too large.  Is there a better way?
-  let dividend-middle :: <machine-word>
-    = machine-word-logior
-        (machine-word-shift-left-signal-overflow(carry-high, $machine-half-word-size),
-         primitive-wrap-machine-word
-           (primitive-machine-word-unsigned-double-shift-left-high
-              (primitive-unwrap-machine-word(dividend-low), integer-as-raw(0),
-               integer-as-raw($machine-half-word-size))));
-  let (quotient-middle :: <machine-word>, carry-middle :: <machine-word>)
-    = machine-word-double-truncate/(dividend-middle, sign-word(carry-high), divisor-low);
-  let dividend-low :: <machine-word>
-    = machine-word-logior
-        (machine-word-shift-left-signal-overflow(carry-middle, $machine-half-word-size),
-         machine-word-unsigned-shift-right
-           (machine-word-unsigned-shift-left(dividend-low, $machine-half-word-size),
-            $machine-half-word-size));
-  let (quotient-low :: <machine-word>, remainder :: <machine-word>)
-    = machine-word-double-truncate/(dividend-low, sign-word(carry-middle), divisor-low);
-  //
-  //---*** NOTE: I'm not certain that this adjustment is correct although I haven't
-  //---*** run into a case yet where it produces the wrong result.  (My worry is that
-  //---*** if the middle "carry" was zero but the high "carry" wasn't, we may incorrectly
-  //---*** adjust the middle of the quotient.)
-  let quotient-adjust :: <machine-word>
-    = if (machine-word-equal?(carry-high, coerce-integer-to-machine-word(0)))
-        coerce-integer-to-machine-word(0)
+  let divisor-magnitude = machine-word-abs-signal-overflow(divisor-low);
+  let zero-word = coerce-integer-to-machine-word(0);
+  // Keep the sign bit clear when appending digits to a carry smaller than the divisor.
+  let max-digit-bits = dylan/-(machine-word-count-high-zeros(divisor-magnitude), 1);
+  let (quotient-magnitude-high, carry)
+    = divide-word-with-carry(magnitude-high, zero-word, divisor-magnitude, max-digit-bits);
+  let (quotient-magnitude-low, remainder)
+    = divide-word-with-carry(magnitude-low, carry, divisor-magnitude, max-digit-bits);
+  let (quotient-low, quotient-high)
+    = if (dividend-negative? ~= negative?(divisor))
+        negate-double-integer-words(quotient-magnitude-low, quotient-magnitude-high)
       else
-        quotient-sign
+        if (machine-word-less-than?(quotient-magnitude-high, zero-word))
+          machine-word-overflow()
+        end;
+        values(quotient-magnitude-low, quotient-magnitude-high)
       end;
-  let quotient-high :: <machine-word>
-    = machine-word-add-with-overflow(quotient-high, quotient-adjust);
-  let quotient-middle :: <machine-word>
-    = machine-word-add-with-overflow(quotient-middle, quotient-adjust);
-  let quotient-low :: <machine-word>
-    = machine-word-logior
-        (machine-word-unsigned-shift-left(quotient-middle, $machine-half-word-size),
-         machine-word-unsigned-shift-right
-           (machine-word-unsigned-shift-left(quotient-low, $machine-half-word-size),
-            $machine-half-word-size));
-  let remainder :: dylan/<integer> = coerce-machine-word-to-integer(remainder);
-  //
-  // If the remainder is non-zero and the quotient is negative, the above code will
-  // produce a quotient that's off by one so we must adjust both it and the remainder...
-  let adjust-result? :: <boolean>
-    = ~zero?(remainder) & negative?(remainder) ~= negative?(dividend);
-  let quotient-low-adjust :: <machine-word>
-    = if (adjust-result?)
-        if (negative?(divisor))
-          coerce-integer-to-machine-word(-1)
-        else
-          coerce-integer-to-machine-word(1)
-        end
-      else
-        coerce-integer-to-machine-word(0)
-      end;
-  let remainder-adjust :: dylan/<integer>
-    = if (adjust-result?)
-        divisor
-      else
-        0
-      end;
-  let (quotient-low :: <machine-word>, carry :: <machine-word>)
-    = machine-word-unsigned-add-with-carry(quotient-low, quotient-low-adjust);
-  let quotient-high :: <machine-word>
-    = machine-word-add-signal-overflow(quotient-high, sign-word(quotient-low-adjust));
-  let quotient-high :: <machine-word>
-    = machine-word-add-signal-overflow(quotient-high, carry);
-  let remainder :: dylan/<integer> = dylan/-(remainder, remainder-adjust);
-  values(quotient-low, quotient-high, remainder)
+  let remainder = coerce-machine-word-to-integer(remainder);
+  values(quotient-low, quotient-high,
+         if (dividend-negative?) dylan/negative(remainder) else remainder end)
 end function double-integer-by-integer-truncate/;
 
 define division-methods floor/ (dividend, divisor)
