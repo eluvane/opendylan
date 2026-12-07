@@ -455,10 +455,10 @@ index 01579ccf5720ded50c3824318eac59bf281609e2..af69b780975155b2bde35223d7cefd4b
  end function;
  
 diff --git a/sources/json-rpc-tests.dylan b/sources/json-rpc-tests.dylan
-index 48b419703230974e22757c298f160d89ee6ebccc..7ae7e95ba1bf5a65459198010bb0820083270516 100644
+index 48b419703230974e22757c298f160d89ee6ebccc..905cfecad1fce8138437e01fb4b9ed6b6882ed6e 100644
 --- a/sources/json-rpc-tests.dylan
 +++ b/sources/json-rpc-tests.dylan
-@@ -10,3 +10,174 @@ define test test-send-request ()
+@@ -10,3 +10,172 @@ define test test-send-request ()
    assert-true(starts-with?(output, "Content-Length: "));
    assert-true(find-substring(output, "param1"));
  end test;
@@ -627,9 +627,7 @@ index 48b419703230974e22757c298f160d89ee6ebccc..7ae7e95ba1bf5a65459198010bb08200
 +define test test-saved-document-date ()
 +  let file = file-locator(test-temp-directory(), "saved-source.dylan");
 +  assert-false(saved-document-date(file, "saved"));
-+  with-open-file (stream = file, direction: #"output", element-type: <byte-character>)
-+    write(stream, "saved");
-+  end;
++  write-test-file(file, contents: "saved");
 +  assert-true(saved-document-date(file, "saved") & #t);
 +  assert-false(saved-document-date(file, "different"));
 +end test;

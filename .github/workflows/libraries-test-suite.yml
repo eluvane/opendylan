@@ -49,17 +49,26 @@ jobs:
           git -C "$deft" apply --index --whitespace=error "$deft_patch"
 
       - name: Install Open Dylan
+        id: install_opendylan
         uses: dylan-lang/install-opendylan@v3
 
-      - name: Build patched test applications
-        id: build
+      - name: Build LSP test application
+        id: build_lsp
+        if: ${{ !cancelled() && steps.install_opendylan.outcome == 'success' }}
         working-directory: sources
         run: |
           dylan-compiler -shortversion
-          dylan-compiler -build -jobs 3 deft-test-suite
           dylan-compiler -build -jobs 3 lsp-dylan-test-suite
 
+      - name: Build Deft test application
+        id: build_deft
+        if: ${{ !cancelled() && steps.install_opendylan.outcome == 'success' }}
+        working-directory: sources
+        run: dylan-compiler -build -jobs 3 deft-test-suite
+
       - name: Run LSP protocol regressions
+        id: run_lsp
+        if: ${{ !cancelled() && steps.build_lsp.outcome == 'success' }}
         run: |
           "$OPEN_DYLAN_USER_ROOT/bin/lsp-dylan-test-suite" \
             --run=test-initialize-and-unsupported-workspace-symbol \
@@ -71,7 +80,8 @@ jobs:
             --report-file="$RUNNER_TEMP/lsp-dylan-tests.xml"
 
       - name: Run offline Deft regressions
-        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
+        id: run_deft
+        if: ${{ !cancelled() && steps.build_deft.outcome == 'success' }}
         run: |
           "$OPEN_DYLAN_USER_ROOT/bin/deft-test-suite" \
             --run=test-install-stages-downloads \
@@ -81,8 +91,13 @@ jobs:
             --report-file="$RUNNER_TEMP/deft-tests.xml"
 
       - name: Check that the added regressions passed
+        if: ${{ !cancelled() && (steps.run_lsp.outcome == 'success' || steps.run_deft.outcome == 'success') }}
+        env:
+          LSP_TEST_OUTCOME: ${{ steps.run_lsp.outcome }}
+          DEFT_TEST_OUTCOME: ${{ steps.run_deft.outcome }}
         run: |
           python3 - "$RUNNER_TEMP" <<'PY'
+          import os
           import sys
           from pathlib import Path
           from xml.etree import ElementTree
@@ -101,7 +116,13 @@ jobs:
                   "test-install-preserves-published-checkout",
               },
           }
+          outcomes = {
+              "lsp-dylan-tests.xml": os.environ["LSP_TEST_OUTCOME"],
+              "deft-tests.xml": os.environ["DEFT_TEST_OUTCOME"],
+          }
           for report, required in reports.items():
+              if outcomes[report] != "success":
+                  continue
               root = ElementTree.parse(Path(sys.argv[1]) / report)
               passed = {
                   case.get("name") for case in root.iter("testcase")
