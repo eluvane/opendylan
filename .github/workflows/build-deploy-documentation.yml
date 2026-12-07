@@ -6,6 +6,7 @@ name: Build and deploy documentation
 
 on:
   push:
+    branches: [master]
     paths:
       - 'documentation/**/*.rst'
       - 'documentation/**/conf.py'

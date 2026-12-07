@@ -25,6 +25,8 @@ Files: provider-library
        layout
        body
        expansion
+       signature
+       dispatch
 LID
 cat > provider-library.dylan <<'DYLAN'
 Module: dylan-user
@@ -38,7 +40,8 @@ end library;
 define module layout-provider
   use common-dylan;
   use c-ffi;
-  export <record>, body-value, macro-value;
+  export <record>, body-value, macro-value, signature-values,
+         <dispatch-specific>, dispatch-value;
 end module;
 DYLAN
 
@@ -72,6 +75,40 @@ end macro;
 DYLAN
 }
 
+write_signature() {
+  local return_declarations='primary :: <integer>' return_expression='input'
+  if (( $# > 0 )); then
+    return_declarations+=', secondary :: <integer>'
+    return_expression="values(input, $1)"
+  fi
+  cat > signature.dylan <<DYLAN
+Module: layout-provider
+
+define function signature-values (input :: <integer>)
+ => ($return_declarations)
+  $return_expression
+end function;
+DYLAN
+}
+
+write_dispatch() {
+  cat > dispatch.dylan <<'DYLAN'
+Module: layout-provider
+
+define class <dispatch-base> (<object>) end;
+define class <dispatch-specific> (<dispatch-base>) end;
+
+define open generic dispatch-value (input :: <object>) => (result :: <integer>);
+
+define method dispatch-value (input :: <dispatch-base>) => (result :: <integer>)
+  ignore(input);
+  30
+end method;
+
+define sealed domain dispatch-value (<dispatch-base>);
+DYLAN
+}
+
 cat > layout-client.lid <<'LID'
 Library: layout-client
 Target-Type: executable
@@ -98,11 +135,24 @@ cat > client.dylan <<'DYLAN'
 Module: layout-client
 
 define constant $record-size = size-of(<record>);
-format-out("layout=%d body=%d macro=%d\n", $record-size, body-value(1), macro-value());
+
+begin
+  let (primary, secondary) = signature-values(1);
+  let input :: <dispatch-specific> = make(<dispatch-specific>);
+  format-out("layout=%d body=%d macro=%d signature=(%d,%=) dispatch=%d\n",
+             $record-size, body-value(1), macro-value(), primary, secondary,
+             dispatch-value(input));
+end;
 DYLAN
 
 build_and_check() {
-  local scenario=$1 expected=$2 actual
+  local mode=$1 edit=$2 expected actual
+  shift 2
+  printf -v expected 'layout=%s body=%s macro=%s signature=(1,%s) dispatch=%s' "$@"
+  local scenario="$mode $edit"
+  if [[ $mode == clean ]]; then
+    remove_fixture_products
+  fi
   printf 'Building %s\n' "$scenario"
   "$compiler" -build layout-client
   actual=$(LD_LIBRARY_PATH="$OPEN_DYLAN_USER_ROOT/lib${stage_root:+:$stage_root/lib}${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}" \
@@ -124,31 +174,44 @@ remove_fixture_products() {
   done
 }
 
-write_layout 3
-write_body 10
-write_expansion 100
-touch -t 200001010000 layout.dylan body.dylan expansion.dylan
+write_baseline() {
+  write_layout 3
+  write_body 10
+  write_expansion 100
+  write_signature
+  write_dispatch
+}
+
+check_edits() {
+  local mode=$1
+  write_layout 7
+  build_and_check "$mode" 'after aggregate edit' 7 11 100 '#f' 30
+
+  write_body 20
+  build_and_check "$mode" 'after function body edit' 7 21 100 '#f' 30
+
+  write_expansion 200
+  build_and_check "$mode" 'after macro edit' 7 21 200 '#f' 30
+
+  write_signature 42
+  build_and_check "$mode" 'after result signature edit' 7 21 200 42 30
+
+  cat >> dispatch.dylan <<'DYLAN'
+
+define method dispatch-value (input :: <dispatch-specific>) => (result :: <integer>)
+  ignore(input);
+  40
+end method;
+DYLAN
+  build_and_check "$mode" 'after sealed domain method edit' 7 21 200 42 40
+}
+
+write_baseline
+# File revision IDs use second-resolution timestamps.
+touch -t 200001010000 layout.dylan body.dylan expansion.dylan signature.dylan dispatch.dylan
 "$compiler" -build layout-provider
-build_and_check 'baseline' 'layout=3 body=11 macro=100'
+build_and_check 'baseline' 'without edits' 3 11 100 '#f' 30
 
-write_layout 7
-build_and_check 'incremental after aggregate edit' 'layout=7 body=11 macro=100'
-
-write_body 20
-build_and_check 'incremental after function body edit' 'layout=7 body=21 macro=100'
-
-write_expansion 200
-build_and_check 'incremental after macro edit' 'layout=7 body=21 macro=200'
-
-write_body 10
-write_expansion 100
-remove_fixture_products
-build_and_check 'clean after aggregate edit' 'layout=7 body=11 macro=100'
-
-write_body 20
-remove_fixture_products
-build_and_check 'clean after function body edit' 'layout=7 body=21 macro=100'
-
-write_expansion 200
-remove_fixture_products
-build_and_check 'clean after macro edit' 'layout=7 body=21 macro=200'
+check_edits incremental
+write_baseline
+check_edits clean

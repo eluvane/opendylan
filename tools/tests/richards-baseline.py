@@ -51,8 +51,9 @@ def report_gc_run(executable, runtime_env, log_path):
     capture = b""
     with tempfile.TemporaryDirectory() as temporary:
         raw_log = Path(temporary) / "bdwgc.log"
-        gc_env = dict(runtime_env, GC_PRINT_STATS="1", GC_LOG_FILE=str(raw_log),
-                      GC_ONLY_LOG_TO_FILE="1")
+        gc_env = dict(
+            runtime_env, GC_PRINT_STATS="1", GC_LOG_FILE=str(raw_log), GC_ONLY_LOG_TO_FILE="1",
+        )
         try:
             elapsed, allocated = read_sample(command_output([executable], env=gc_env))
         finally:
@@ -64,9 +65,10 @@ def report_gc_run(executable, runtime_env, log_path):
     print(f"- Instrumented workload elapsed {elapsed} µs, reported allocated {allocated} bytes")
     print("- Collector records cover the full process, including startup and warmup")
     if not capture:
-        print("- No BDWGC collector records were emitted")
+        print("- No BDWGC collector records were captured")
         return
 
+    print(f"- Raw collector log `{log_path.name}` contains {min(len(capture), GC_LOG_LIMIT)} bytes")
     log = capture[:GC_LOG_LIMIT].decode("utf-8", errors="replace")
     if len(capture) > GC_LOG_LIMIT:
         print(f"- Raw collector log capped at {GC_LOG_LIMIT} bytes")
