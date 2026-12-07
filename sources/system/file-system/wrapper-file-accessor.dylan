@@ -53,7 +53,13 @@ define method accessor-read-into!
  => (nread :: <integer>)
   let buffer :: <buffer> = buffer | stream-output-buffer(stream);
   let accessor-stream = wrapper-file-accessor-stream(x);
-  read-into!(accessor-stream, count, buffer, start: offset, on-end-of-stream: #f);
+  block ()
+    read-into!(accessor-stream, count, buffer, start: offset)
+  exception (err :: <incomplete-read-error>)
+    stream-error-count(err)
+  exception (<end-of-stream-error>)
+    0
+  end
 end method;
 
 define method accessor-write-from

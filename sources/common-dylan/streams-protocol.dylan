@@ -127,11 +127,16 @@ define method read (stream :: <stream>, n :: <integer>,
  => (elements)
   let elements = make(<vector>, size: n);
   if (supplied?(on-end-of-stream))
-    read-into!(stream, n, elements, on-end-of-stream: on-end-of-stream);
+    // The caller's EOF value can equal a successful read count.
+    if (read-into!(stream, n, elements, on-end-of-stream: #f))
+      elements
+    else
+      on-end-of-stream
+    end
   else
     read-into!(stream, n, elements);
-  end;
-  elements
+    elements
+  end
 end method read;
 
 
@@ -153,7 +158,9 @@ define method read-into!
         sequence[i] := elt;
         loop(i + 1);
       elseif (supplied?(on-end-of-stream))
-        i - start
+        on-end-of-stream
+      elseif (i = start)
+        signal(make(<end-of-stream-error>, stream: stream))
       else
         signal(make(<incomplete-read-error>,
                     stream: stream,
