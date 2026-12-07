@@ -27,14 +27,20 @@ Compiler
 * Constant folding now truncates floating-point values toward zero when
   converting them to integers. For example, ``truncate/(7.0, 4.0)`` returns
   a quotient of 1 and a remainder of 3.0.
-* The LLVM back end preserves negative values when reading a mutable
-  limited integer from a local variable or closure.
+* Mutable limited integers in local variables and closures compile
+  successfully and preserve their signed values across writes and reads.
 * The LLVM build on x86-64 Linux disables SLP vectorization for Dylan
   library bitcode. This avoids a false arithmetic trap when LLVM combines
   independent floating-point divisions. Code that benefits from SLP may
   run more slowly. Rebuild affected Dylan libraries to apply the change.
+* The LLVM back end on x86-64 Linux signals ``<division-by-zero-error>``
+  through the normal unwind path when a finite nonzero float is divided by
+  either signed zero. This lets intervening cleanup clauses run.
 * Incremental builds on file systems with subsecond timestamps now rebuild
   object files when a dependency changes within the same second.
+* A ``block`` runs intervening cleanup clauses before running the selected
+  ``exception`` clause. Exception handlers from that block are inactive
+  while the selected clause runs. Rebuild affected code to apply the change.
 
 Bundled Library Updates
 =======================

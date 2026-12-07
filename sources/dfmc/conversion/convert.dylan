@@ -3282,13 +3282,6 @@ local-method:
     => method-form;
 end &converter;
 
-// Block is build in terms of the primitive converters:
-//
-//   %with-exit (?name) ?body end
-//   %with-cleanup ?body cleanup ?cleanup-body end
-//   %with-afterwards ?body afterwards ?afterwards-body end
-//   %with-exception (?stuff) ?body exception ?afterwards-body end
-
 define &macro block
 
   { block (?:name) ?ebody end }
@@ -3296,15 +3289,46 @@ define &macro block
   { block () ?ebody end }
      => #{ ?ebody }
 
- ebody: // Left-recursive so leftmost clause is innermost
-  {   ...
-    \exception (?excp:*, /* #rest */ ?options:*) // TODO: Use #rest.
+ ebody:
+  { ?exception-body
+    \exception (?excp:*, ?options:*)
       ?:body }
-   => #{ %with-exception (?excp, ?options)
-          ...
-        exception
-          ?body
-        end }
+    // The shared exit runs cleanups and removes this block's handlers
+    // before the selected clause runs.
+    => #{ begin
+           let _result_
+             = %with-exit (_unwind_exception_)
+                 let (#rest _body_values_)
+                   = %with-exception (_unwind_exception_, ?excp, ?options)
+                       ?exception-body
+                     exception
+                       ?body
+                     end;
+                 _body_values_
+               end;
+           if (instance?(_result_, <function>))
+             _result_()
+           else
+             apply(values, _result_)
+           end
+         end }
+  { ?protected-body }
+    => #{ ?protected-body }
+
+ exception-body:
+  { ...
+    \exception (?excp:*, ?options:*)
+      ?:body }
+    => #{ %with-exception (_unwind_exception_, ?excp, ?options)
+            ...
+          exception
+            ?body
+          end }
+
+  { ?protected-body }
+    => #{ ?protected-body }
+
+ protected-body:
   { ?abody \cleanup ?cleanup-body:body}
     => #{ %with-cleanup
            ?abody
@@ -3323,12 +3347,6 @@ define &macro block
          end }
   { ?main:body }
     => #{ ?main }
-
-/*
- excp:
-  { ?type:expression }           => #{ ?type }
-  { ?:name :: ?type:expression } => #{ ?type, condition: ?name }
-*/
 
 end &macro;
 
@@ -3350,35 +3368,20 @@ end &converter;
 // TODO: Use #rest ?options again.
 
 define &macro %with-exception
-  { %with-exception (?type:expression, /* #rest */ ?options:*) ?stuff:* end }
-    => #{ %with-exception (_dummy_ :: ?type, ?options) ?stuff end }
-  { %with-exception (?:name :: ?type:expression, #rest ?options:*)
+  { %with-exception (?unwind:name, ?type:expression, ?options:*)
+      ?stuff:* end }
+    => #{ %with-exception (?unwind, _dummy_ :: ?type, ?options) ?stuff end }
+  { %with-exception (?unwind:name, ?:name :: ?type:expression, #rest ?options:*)
       ?protected:body
     \exception
       ?handling:body
     end }
-    // TODO: URGENT: Much of this expansion is screwed. Get it right!
-    // The handler really does have to take a non-local exit to
-    // unwind things before it executes the handler body.
-    => #{ block (_unwind-exception_)
-           let _original-handlers_ = *current-handlers*;
-           local method _handler-function_ (?name :: ?type, _next-handler_)
-             %dynamic-extent(_handler-function_);
-             *current-handlers* := _original-handlers_;
-             let (#rest all-values) = begin ?handling end;
-             apply(_unwind-exception_, all-values);
-             // let _value_ = begin ?handling end;
-             // _unwind-exception_(_value_);
-           end method;
-           *current-handlers*
-             := pair(make-handler(?type, _handler-function_, ?options),
-                     *current-handlers*);
-           block ()
-             ?protected
-           cleanup
-             *current-handlers* := _original-handlers_;
-           end;
-         end };
+    => #{ local method _handler-function_ (?name :: ?type, _next-handler_)
+            %dynamic-extent(_handler-function_);
+            ?unwind(method () ?handling end);
+          end method;
+          let handler (?type, ?options) = _handler-function_;
+          ?protected };
 end &macro;
 
 define method convert-dynamic-extent

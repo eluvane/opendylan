@@ -39,6 +39,37 @@ define method op--call-libm
 	options)
 end method;
 
+define function op--float-divide
+    (be :: <llvm-back-end>, dividend :: <llvm-value>, divisor :: <llvm-value>,
+     magnitude-mask :: <llvm-integer-constant>, infinity :: <llvm-integer-constant>)
+ => (ratio :: <llvm-value>)
+  if (instance?(be, <llvm-x86_64-linux-back-end>))
+    let raw-type = magnitude-mask.llvm-value-type;
+    let zero = make(<llvm-integer-constant>, type: raw-type, integer: 0);
+    let zero-divisor-bb = make(<llvm-basic-block>);
+    let error-bb = make(<llvm-basic-block>);
+    let divide-bb = make(<llvm-basic-block>);
+    let divisor-bits = ins--bitcast(be, divisor, raw-type);
+    let divisor-magnitude = ins--and(be, divisor-bits, magnitude-mask);
+    let zero-divisor? = ins--icmp-eq(be, divisor-magnitude, zero);
+    ins--br(be, zero-divisor?, zero-divisor-bb, divide-bb);
+
+    ins--block(be, zero-divisor-bb);
+    let dividend-bits = ins--bitcast(be, dividend, raw-type);
+    let dividend-magnitude = ins--and(be, dividend-bits, magnitude-mask);
+    let nonzero? = ins--icmp-ne(be, dividend-magnitude, zero);
+    let finite? = ins--icmp-ult(be, dividend-magnitude, infinity);
+    ins--br(be, ins--and(be, nonzero?, finite?), error-bb, divide-bb);
+
+    ins--block(be, error-bb);
+    // The error call supplies an unwind edge inside a protected body.
+    op--call-error-iep(be, #"float-divide-by-0");
+
+    ins--block(be, divide-bb);
+  end if;
+  ins--fdiv(be, dividend, divisor)
+end function;
+
 define side-effect-free stateless dynamic-extent mapped &primitive-descriptor primitive-single-float-as-raw
     (x :: <single-float>) => (r :: <raw-single-float>);
   let ptr
@@ -124,9 +155,9 @@ define side-effect-free stateless dynamic-extent &primitive-descriptor primitive
   ins--fmul(be, x, y)
 end;
 
-define side-effect-free stateless dynamic-extent &primitive-descriptor primitive-single-float-divide
+define side-effecting stateful dynamic-extent can-unwind &primitive-descriptor primitive-single-float-divide
     (x :: <raw-single-float>, y :: <raw-single-float>) => (ratio :: <raw-single-float>);
-  ins--fdiv(be, x, y)
+  op--float-divide(be, x, y, i32(#x7fffffff), i32(#x7f800000))
 end;
 
 define side-effect-free stateless dynamic-extent &primitive-descriptor primitive-single-float-equals?
@@ -302,10 +333,10 @@ define side-effect-free stateless dynamic-extent &primitive-descriptor primitive
   ins--fmul(be, x, y)
 end;
 
-define side-effect-free stateless dynamic-extent &primitive-descriptor primitive-double-float-divide
+define side-effecting stateful dynamic-extent can-unwind &primitive-descriptor primitive-double-float-divide
     (x :: <raw-double-float>, y :: <raw-double-float>)
  => (ratio :: <raw-double-float>);
-  ins--fdiv(be, x, y)
+  op--float-divide(be, x, y, i64(#x7fffffffffffffff), i64(#x7ff0000000000000))
 end;
 
 define side-effect-free stateless dynamic-extent &primitive-descriptor primitive-double-float-equals?

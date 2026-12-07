@@ -165,28 +165,6 @@ define test test-float-division-quiet-nan ()
   assert-equal(#"nan", classify-float(divide-double-float-twice(double, 2.0d0)));
 end test;
 
-define not-inline function record-float-division (divisor :: <double-float>)
- => (events :: <stretchy-vector>)
-  let events = make(<stretchy-vector>);
-  block ()
-    block ()
-      add!(events, 1.0d0 / divisor);
-    cleanup
-      add!(events, #"cleanup");
-    end block;
-  exception (<division-by-zero-error>)
-    add!(events, #"caught");
-  end block;
-  events
-end function;
-
-// Hardware FP traps are optional on AArch64.
-define test test-float-division-cleanup
-    (when: method () $platform-name == #"x86_64-linux" end)
-  assert-equal(#[2.0d0, #"cleanup"], record-float-division(0.5d0));
-  assert-equal(#[#"cleanup", #"caught"], record-float-division(0.0d0));
-end test;
-
 define test test-integer-length ()
   for (i from 0 below 27)
     let v1 = ash(1, i) - 1;
@@ -438,7 +416,6 @@ define suite common-dylan-numerics-test-suite ()
   test test-decode-double-float-subnormal;
   test test-decode-double-float-negative-subnormal;
   test test-float-digits;
-  test test-float-division-cleanup;
   test test-float-division-quiet-nan;
   test test-float-division-signed-zero;
   test test-float-precision;

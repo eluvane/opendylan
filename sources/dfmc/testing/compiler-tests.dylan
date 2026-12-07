@@ -82,6 +82,33 @@ define test test-single-float-vector-division (tags: #["float-vector-division"])
   assert-equal(0.00125s0, v[2]);
 end test;
 
+define not-inline function record-float-division (divisor :: <double-float>)
+ => (events :: <stretchy-vector>)
+  let events = make(<stretchy-vector>);
+  block ()
+    block ()
+      add!(events, 1.0d0 / divisor);
+    cleanup
+      add!(events, #"cleanup");
+    end block;
+  exception (<division-by-zero-error>)
+    add!(events, #"caught");
+  end block;
+  events
+end function;
+
+define not-inline function discard-float-division (divisor :: <single-float>) => ()
+  1.0s0 / divisor;
+end function;
+
+define test test-float-division-cleanup
+    (tags: #["float-division-cleanup"], when: method () $platform-name == #"x86_64-linux" end)
+  assert-equal(#[2.0d0, #"cleanup"], record-float-division(0.5d0));
+  assert-equal(#[#"cleanup", #"caught"], record-float-division(0.0d0));
+  assert-signals(<division-by-zero-error>, discard-float-division(-0.0s0));
+  assert-signals(<division-by-zero-error>, 1.0d0 / 0.0d0);
+end test;
+
 define constant <closure-integer> = limited(<integer>, min: -2, max: 2);
 
 define not-inline function make-limited-integer-closures

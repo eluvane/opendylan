@@ -4,8 +4,10 @@ define suite dfmc-test-suite ()
   test optimization-trace-test;
   test test-float-primitive-folding;
   test test-single-float-vector-division;
+  test test-float-division-cleanup;
   test test-limited-integer-closures;
   test test-limited-integer-locals;
+  suite block-exception-suite;
   suite dfmc-typist-algebra-suite;
   suite dfmc-typist-inference-suite;
   suite dfmc-execution-suite;

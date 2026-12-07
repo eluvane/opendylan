@@ -3,6 +3,7 @@ files:   library
          testing-support
          test-harness
          compiler-tests
+         block-tests
          typist-algebra-tests
          typist-inference-tests
          execution-tests

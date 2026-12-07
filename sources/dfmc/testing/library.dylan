@@ -21,6 +21,7 @@ define library dfmc-testing
   use dfmc-back-end-implementations;
   use dfmc-execution;
   use io;
+  use system, import: { operating-system };
   use testworks;
 end library;
 
@@ -73,6 +74,7 @@ define module dfmc-testing
   use dfmc-testing-support;
   use streams;
   use standard-io;
+  use operating-system, import: { $platform-name };
   use testworks;
 
   use dfmc-flow-graph-environment-testing;

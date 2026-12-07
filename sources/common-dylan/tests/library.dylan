@@ -45,7 +45,7 @@ define module common-dylan-test-suite
   use file-system,
     import: { file-exists? };
   use operating-system,
-    import: { $os-name, $platform-name };
+    import: { $os-name };
   use transcendentals;
   use byte-vector;
   use machine-words;
