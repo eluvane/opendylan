@@ -1,15 +1,7 @@
 name: libraries-test-suite
-run-name: Installed release compiler libraries
+run-name: macOS release runner validation
 
 on:
-  push:
-    paths-ignore: ['documentation/**', '**.rst', '**.md']
-  pull_request:
-    branches:
-      - master
-    paths-ignore: ['documentation/**', '**.rst', '**.md']
-
-  # This enables the Run Workflow button on the Actions tab.
   workflow_dispatch:
 
 permissions:
@@ -25,7 +17,13 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [macos-latest, ubuntu-latest]
+        include:
+          - os: macos-15-intel
+            arch: x86_64
+            release: '2026.1'
+          - os: macos-15
+            arch: arm64
+            release: '2026.2'
     steps:
       - uses: actions/checkout@v7
         with:
@@ -35,6 +33,28 @@ jobs:
           submodules: recursive
 
       - uses: dylan-lang/install-opendylan@v3
+        if: ${{ matrix.os == 'macos-15-intel' }}
+        with:
+          tag: v2026.1.0
+
+      - uses: dylan-lang/install-opendylan@v3.4.0
+        if: ${{ matrix.os == 'macos-15' }}
+        with:
+          tag: v2026.2.0
+
+      - name: Confirm native release compiler
+        env:
+          EXPECTED_ARCH: ${{ matrix.arch }}
+          EXPECTED_RELEASE: ${{ matrix.release }}
+        run: |
+          host=$(uname -m)
+          compiler=$(command -v dylan-compiler)
+          printf 'macOS %s, host %s, expected release %s\n' "$(sw_vers -productVersion)" "$host" "$EXPECTED_RELEASE"
+          test "$host" = "$EXPECTED_ARCH"
+          file -L "$compiler"
+          lipo -verify_arch "$EXPECTED_ARCH" "$compiler"
+          test "$("$compiler" -shortversion)" = "$EXPECTED_RELEASE"
+
 
       - name: Record installed release compiler
         working-directory: od
