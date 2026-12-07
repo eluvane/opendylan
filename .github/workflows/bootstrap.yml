@@ -12,6 +12,14 @@ on:
         description: Measure the candidate Richards baseline on x86-64
         type: boolean
         default: false
+      measure_lexer:
+        description: Compare the old and new reader on x86-64
+        type: boolean
+        default: false
+      check_environment:
+        description: Run the compiler environment suite on x86-64
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -80,7 +88,12 @@ jobs:
       - name: Generate configure
         run: ./autogen.sh
       - name: Configure
-        run: ./configure
+        run: |
+          if [ "$BOOTSTRAP_TARGET" = x86_64-linux ]; then
+            CFLAGS=-O2 ./configure
+          else
+            ./configure
+          fi
       - name: Build three-stage candidate
         id: bootstrap
         run: make
@@ -169,6 +182,20 @@ jobs:
           grep -Eq '^[[:space:]]*Test test-limited-integer-closures: PASSED( |$)' "$report"
           grep -Eq '^[[:space:]]*Test test-limited-integer-locals: PASSED( |$)' "$report"
 
+      - name: Run compiler single-float vector division test
+        id: float_vector_division
+        if: ${{ !cancelled() && steps.dfmc_testing.outcome == 'success' }}
+        working-directory: sources
+        run: |
+          test "$CANDIDATE_BACKEND" = llvm
+          config="${CANDIDATE_COMPILER%/bin/dylan-compiler}/share/opendylan/build-scripts/config.jam"
+          grep -Eq '^CCFLAGS[[:space:]]+\?=.*[[:space:]]-O2[[:space:]]' "$config"
+          report="$RUNNER_TEMP/float-vector-division.log"
+          "$OPEN_DYLAN_USER_ROOT/bin/dfmc-testing" \
+            --run=test-single-float-vector-division --progress=minimal --report=full | tee "$report"
+          test "$(grep -Ec '^[[:space:]]*Test ' "$report")" -eq 1
+          grep -Eq '^[[:space:]]*Test test-single-float-vector-division: PASSED( |$)' "$report"
+
       - name: Build candidate djam
         id: djam
         if: ${{ !cancelled() && steps.candidate.outcome == 'success' && matrix.target == 'x86_64-linux' }}
@@ -230,6 +257,26 @@ jobs:
           retention-days: 3
           if-no-files-found: ignore
 
+      - name: Compare reader implementations
+        id: lexer_measurement
+        timeout-minutes: 8
+        if: >-
+          ${{ !cancelled() && steps.candidate.outcome == 'success' && matrix.target == 'x86_64-linux' &&
+              ((github.event_name == 'workflow_dispatch' && inputs.measure_lexer) ||
+               (github.event_name == 'push' && contains(github.event.head_commit.message, '[measure]'))) }}
+        run: |
+          base=15e2088a78d7deb3cf6fc7b88a0856fa1d7b497a
+          git fetch --no-tags --depth=1 origin "$base"
+          python3 tools/tests/lexer-ab.py "$CANDIDATE_COMPILER" --base "$base" | tee -a "$GITHUB_STEP_SUMMARY"
+
+      - name: Run compiler environment tests
+        id: environment_suite
+        if: >-
+          ${{ !cancelled() && steps.candidate.outcome == 'success' && matrix.target == 'x86_64-linux' &&
+              ((github.event_name == 'workflow_dispatch' && inputs.check_environment) ||
+               (github.event_name == 'push' && contains(github.event.head_commit.message, '[environment]'))) }}
+        run: make check-environment
+
       - name: Summarize candidate coverage
         if: always()
         env:
@@ -240,6 +287,7 @@ jobs:
           OPTIMIZATION_TRACE: ${{ steps.optimization_trace.outcome }}
           PRIMITIVE_FOLDING: ${{ steps.primitive_folding.outcome }}
           INTEGER_REPRESENTATION: ${{ steps.integer_representation.outcome }}
+          FLOAT_VECTOR_DIVISION: ${{ steps.float_vector_division.outcome }}
           DJAM: ${{ steps.djam.outcome }}
           JAM_PKG_CONFIG: ${{ steps.jam_pkg_config.outcome }}
           JAM_C_HEADERS: ${{ steps.jam_c_headers.outcome }}
@@ -247,6 +295,8 @@ jobs:
           LLDB_LOOKUP: ${{ steps.lldb_lookup.outcome }}
           LLDB_PYTHON: ${{ steps.lldb_python.outcome }}
           RICHARDS: ${{ steps.richards.outcome }}
+          LEXER_MEASUREMENT: ${{ steps.lexer_measurement.outcome }}
+          ENVIRONMENT_SUITE: ${{ steps.environment_suite.outcome }}
         run: |
           {
             printf '### Candidate checks on %s\n\n' "$BOOTSTRAP_TARGET"
@@ -258,6 +308,7 @@ jobs:
             printf '| Compiler optimization trace | %s |\n' "$OPTIMIZATION_TRACE"
             printf '| Compiler primitive folding | %s |\n' "$PRIMITIVE_FOLDING"
             printf '| Compiler integer representation | %s |\n' "$INTEGER_REPRESENTATION"
+            printf '| Compiler single-float vector division | %s |\n' "$FLOAT_VECTOR_DIVISION"
             printf '| Build djam | %s |\n' "$DJAM"
             printf '| Jam pkg-config | %s |\n' "$JAM_PKG_CONFIG"
             printf '| Jam C header dependencies | %s |\n' "$JAM_C_HEADERS"
@@ -265,4 +316,6 @@ jobs:
             printf '| Live LLDB Dylan lookup | %s |\n' "$LLDB_LOOKUP"
             printf '| LLDB Python tests | %s |\n' "$LLDB_PYTHON"
             printf '| Richards baseline (opt-in) | %s |\n' "$RICHARDS"
+            printf '| Reader comparison (opt-in) | %s |\n' "$LEXER_MEASUREMENT"
+            printf '| Compiler environment tests (opt-in) | %s |\n' "$ENVIRONMENT_SUITE"
           } >> "$GITHUB_STEP_SUMMARY"
