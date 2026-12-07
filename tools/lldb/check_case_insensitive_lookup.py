@@ -4,48 +4,57 @@ import subprocess
 from pathlib import Path
 
 
-def method_locations(debugger, target, binding):
+FIRST_BINDING = "probe-value:lldb-lookup-fixture:lldb-lookup-fixture"
+SECOND_BINDING = "PROBE-VALUE:LLDB-LOOKUP-FIXTURE:Lldb-Lookup-Fixture"
+first_lookup = None
+
+
+def method_locations(target, known_breakpoints):
     import lldb
 
-    before = {breakpoint.GetID() for breakpoint in target.breakpoint_iter()}
-    result = lldb.SBCommandReturnObject()
-    debugger.GetCommandInterpreter().HandleCommand(f"dylan-break-gf {binding}", result)
-    if not result.Succeeded():
-        raise ValueError(f"{binding}: {result.GetError()}")
-
+    created = set()
     addresses = set()
     for breakpoint in target.breakpoint_iter():
-        if breakpoint.GetID() in before:
+        number = breakpoint.GetID()
+        if number in known_breakpoints:
             continue
-        if not breakpoint.GetNumResolvedLocations():
-            raise ValueError(f"{binding}: unresolved breakpoint {breakpoint.GetID()}")
-        for location in breakpoint:
-            if location.IsResolved():
-                addresses.add(location.GetAddress().GetLoadAddress(target))
-    if not addresses or lldb.LLDB_INVALID_ADDRESS in addresses:
-        raise ValueError(f"{binding}: no valid method breakpoint locations")
-    return addresses
+        if breakpoint.GetNumLocations() != 1 or breakpoint.GetNumResolvedLocations() != 1:
+            raise ValueError(f"Breakpoint {number} should have one resolved location.")
+        address = breakpoint.GetLocationAtIndex(0).GetAddress().GetLoadAddress(target)
+        if address == lldb.LLDB_INVALID_ADDRESS:
+            raise ValueError(f"Breakpoint {number} should have a valid load address.")
+        created.add(number)
+        addresses.add(address)
+    if len(created) != 2 or len(addresses) != 2:
+        raise ValueError("Expected two distinct method breakpoint locations.")
+    return created, addresses
 
 
-def check_case_insensitive_lookup(debugger, _command, result, _internal_dict):
+def check_case_insensitive_lookup(debugger, command, result, _internal_dict):
     import lldb
 
+    global first_lookup
     target = debugger.GetSelectedTarget()
     startup = target.GetBreakpointAtIndex(0)
     if (target.GetProcess().GetState() != lldb.eStateStopped
             or not startup.GetHitCount()):
-        result.SetError("The candidate compiler did not stop at its Dylan main function.")
+        result.SetError("The lookup fixture did not stop at its Dylan main function.")
         return
 
     try:
-        lowercase = method_locations(debugger, target, "size:dylan:dylan")
-        uppercase = method_locations(debugger, target, "SIZE:DYLAN:DYLAN")
-        if lowercase != uppercase:
-            raise ValueError("The two spellings returned different method locations.")
+        if command.strip() == "first":
+            first_lookup = method_locations(target, {startup.GetID()})
+            result.AppendMessage("First spelling reached two method locations.")
+        elif command.strip() == "second" and first_lookup is not None:
+            known_breakpoints, first_addresses = first_lookup
+            _, second_addresses = method_locations(target, known_breakpoints | {startup.GetID()})
+            if first_addresses != second_addresses:
+                raise ValueError("The two spellings returned different method locations.")
+            result.AppendMessage("Both spellings reached the same two method locations.")
+        else:
+            raise ValueError("Check the first spelling before the second spelling.")
     except ValueError as error:
         result.SetError(str(error))
-    else:
-        result.AppendMessage(f"Both spellings reached {len(lowercase)} method locations.")
 
 
 def __lldb_init_module(debugger, _internal_dict):
@@ -57,8 +66,8 @@ def __lldb_init_module(debugger, _internal_dict):
 
 def main():
     parser = argparse.ArgumentParser(description="Check Dylan name lookup in LLDB.")
-    parser.add_argument("compiler", type=Path)
-    compiler = parser.parse_args().compiler.resolve(strict=True)
+    parser.add_argument("fixture", type=Path)
+    fixture = parser.parse_args().fixture.resolve(strict=True)
     probe = Path(__file__).resolve()
     helper = probe.with_name("dylan")
     subprocess.run(
@@ -67,10 +76,13 @@ def main():
             "-o", "settings set target.disable-aslr false",
             "-o", f"command script import {json.dumps(str(helper))}",
             "-o", f"command script import {json.dumps(str(probe))}",
-            "-o", "breakpoint set --name KmainYconsole_environmentVdylan_compilerI",
-            "-o", "run -version",
-            "-o", "check-case-insensitive-lookup",
-            "--", str(compiler),
+            "-o", "breakpoint set --name KmainVlldb_lookup_fixtureI",
+            "-o", "run",
+            "-o", f"dylan-break-gf {FIRST_BINDING}",
+            "-o", "check-case-insensitive-lookup first",
+            "-o", f"dylan-break-gf {SECOND_BINDING}",
+            "-o", "check-case-insensitive-lookup second",
+            "--", str(fixture),
         ],
         check=True,
         timeout=60,

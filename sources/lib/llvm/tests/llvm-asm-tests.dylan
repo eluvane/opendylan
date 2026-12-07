@@ -56,7 +56,6 @@ define function llvm-asm-suite-components
                            let test
                              = make(<test>,
                                     name: name,
-                                    tags: #["llvm-asm"],
                                     function: test-function);
                            add!(tests, test);
                          end if;

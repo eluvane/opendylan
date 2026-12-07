@@ -8,6 +8,11 @@ dylan_mangle_binding = runpy.run_path(str(mangling_path))['dylan_mangle_binding'
 
 
 class DylanManglingTests(unittest.TestCase):
+    def test_size_lookup_is_case_insensitive(self):
+        for spelling in ("size:dylan:dylan", "SIZE:DYLAN:DYLAN"):
+            with self.subTest(spelling=spelling):
+                self.assertEqual(dylan_mangle_binding(*spelling.split(":")), "KsizeVKd")
+
     def test_dylan_module_abbreviation_is_case_insensitive(self):
         for module, library in (
             ('DYLAN', 'dylan'),

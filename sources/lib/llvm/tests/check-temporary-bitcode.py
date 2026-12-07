@@ -69,10 +69,10 @@ def main():
         first = create_case(root, "first", 11)
         second = create_case(root, "second", 22)
 
-        def run_case(tag, source, ready, peer="", *, fail=False):
+        def run_case(test, source, ready, peer="", *, fail=False):
             marker = root / ready
             result = subprocess.run(
-                [str(application), f"--tag={tag}"],
+                [str(application), f"--run={test}"],
                 cwd=work_directory,
                 env=env | {
                     "LLVM_TEST": str(source),
@@ -90,7 +90,7 @@ def main():
             )
             passed = expected_failed_disassembly if fail else result.returncode == 0
             if not marker.is_file() or not passed:
-                raise RuntimeError(f"{source.name}/{tag} (status {result.returncode}):\n{result.stdout}")
+                raise RuntimeError(f"{test} (status {result.returncode}):\n{result.stdout}")
 
         def check_files():
             if not sentinel.is_file() or sentinel.read_bytes() != SENTINEL:
@@ -99,16 +99,16 @@ def main():
                 raise RuntimeError(f"Temporary bitcode files or directories remain: {leftovers}")
 
         with ThreadPoolExecutor(max_workers=2) as pool:
-            run_first = pool.submit(run_case, "llvm-asm", first, "first-ready", "second-ready")
-            run_second = pool.submit(run_case, "llvm-asm", second, "second-ready", "first-ready")
+            run_first = pool.submit(run_case, "first.ll", first, "first-ready", "second-ready")
+            run_second = pool.submit(run_case, "second.ll", second, "second-ready", "first-ready")
             run_first.result()
             run_second.result()
         check_files()
 
-        run_case("llvm-builder-bitcode", first, "builder-ready")
+        run_case("test-ins--add", first, "builder-ready")
         check_files()
 
-        run_case("llvm-asm", first, "failure-ready", fail=True)
+        run_case("first.ll", first, "failure-ready", fail=True)
         check_files()
         print("LLVM bitcode isolation and cleanup checks passed.")
 

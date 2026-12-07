@@ -43,7 +43,8 @@ define function make-builder-with-test-function
     (#key entry-block? = #t,
           return-type = $llvm-void-type,
           arg-type = #f,
-          varargs? = #f)
+          varargs? = #f,
+          personality = #f)
  => (builder :: <llvm-builder>)
   let builder = make-test-instance(<llvm-builder>);
   let module = make-test-instance(<llvm-module>);
@@ -72,7 +73,8 @@ define function make-builder-with-test-function
            name: "test",
            type: test-function-pointer-type,
            arguments: arguments,
-           linkage: #"external");
+           linkage: #"external",
+           personality: personality);
   llvm-builder-define-global(builder, "test", test-function);
   builder.llvm-builder-function := test-function;
 
@@ -251,7 +253,7 @@ define test test-ins--dbg ()
               builder-test-function-disassembly(builder));
 end test;
 
-define test test-ins--add (tags: #["llvm-builder-bitcode"])
+define test test-ins--add ()
   let builder = make-builder-with-test-function();
   ins--add(builder, 1111, 2222);
   ins--ret(builder);
@@ -1779,8 +1781,8 @@ define suite llvm-builder-test-suite ()
   test test-ins--phi*-invalid;
   test test-ins--call;
   test test-ins--tail-call;
-  test test-ins--call-intrinsic-@llvm-prefetch
-  test test-ins--call-intrinsic-float-@llvm-sqrt
+  test test-ins--call-intrinsic-@llvm-prefetch;
+  test test-ins--call-intrinsic-float-@llvm-sqrt;
   test test-ins--call-intrinsic-i8-@llvm-memcpy;
   test test-ins--alloca;
   test test-ins--load;
