@@ -136,6 +136,7 @@ define function box-pane-allocate-space
      compose :: <function>, alignment-function :: <function>, set-child-edges :: <function>,
      #key major-size-override, minor-size-override) => ()
   let border = layout-border(box-pane);
+  let inner-minor-size = max(0, box-minor-size - border * 2);
   let major-spacing  :: <integer> = box-pane-major-spacing(box-pane);
   let major-position :: <integer> = border;
   for (sheet in sheet-children(box-pane),
@@ -145,10 +146,10 @@ define function box-pane-allocate-space
       unless (sheet-withdrawn?(sheet))
         let (major-size :: <integer>, minor-size :: <integer>)
           = compose(sheet,
-                    minor: box-minor-size,
+                    minor: inner-minor-size,
                     major: suggested-major-size);
         let minor-position :: <integer>
-          = alignment-function(box-pane, sheet, 0, box-minor-size - minor-size) + border;
+          = alignment-function(box-pane, sheet, 0, inner-minor-size - minor-size) + border;
         let major-size :: <integer> = major-size-override | major-size;
         let minor-size :: <integer> = minor-size-override | minor-size;
         set-child-edges(sheet,
@@ -175,9 +176,10 @@ end method box-pane-major-spacing;
 define method do-compose-space
     (box-pane :: <row-layout>, #key width, height)
  => (space-req :: <space-requirement>)
+  let child-height = height & max(0, height - layout-border(box-pane) * 2);
   local method space-composer
             (child) => (sr :: <space-requirement>)
-          compose-space(child, height: height)
+          compose-space(child, height: child-height)
         end method,
         method space-req-creator
             (width, min-width, max-width, height, min-height, max-height)
@@ -205,16 +207,18 @@ end method do-compose-space;
 define method do-allocate-space
     (box-pane :: <row-layout>, width :: <integer>, height :: <integer>) => ()
   let space-requirement = compose-space(box-pane, width: width, height: height);
+  let border*2 = layout-border(box-pane) * 2;
+  let child-height = max(0, height - border*2);
   let children = sheet-children(box-pane);
   let n-children :: <integer> = size(children) - count(sheet-withdrawn?, children);
   let total-spacing = (n-children - 1) * box-pane-major-spacing(box-pane);
   let sizes
     = compose-space-for-items
         (box-pane,
-         width - total-spacing, space-requirement, children,
+         max(0, width - total-spacing - border*2), space-requirement, children,
          space-requirement-width, space-requirement-min-width, space-requirement-max-width,
          method (child)
-           compose-space(child, height: height)
+           compose-space(child, height: child-height)
          end,
          ratios: layout-x-ratios(box-pane));
   box-pane-allocate-space
@@ -276,9 +280,10 @@ end method box-pane-major-spacing;
 define method do-compose-space
     (box-pane :: <column-layout>, #key width, height)
  => (space-req :: <space-requirement>)
+  let child-width = width & max(0, width - layout-border(box-pane) * 2);
   local method space-composer
             (child) => (space-req :: <space-requirement>)
-          compose-space(child, width: width)
+          compose-space(child, width: child-width)
         end method,
         method space-req-creator
             (height, min-height, max-height, width, min-width, max-width)
@@ -306,22 +311,24 @@ end method do-compose-space;
 define method do-allocate-space
     (box-pane :: <column-layout>, width :: <integer>, height :: <integer>) => ()
   let space-requirement = compose-space(box-pane, width: width, height: height);
+  let border*2 = layout-border(box-pane) * 2;
+  let child-width = max(0, width - border*2);
   let children = sheet-children(box-pane);
   let n-children :: <integer> = size(children) - count(sheet-withdrawn?, children);
   let total-spacing = (n-children - 1) * box-pane-major-spacing(box-pane);
   let sizes
     = compose-space-for-items
         (box-pane,
-         height - total-spacing, space-requirement, children,
+         max(0, height - total-spacing - border*2), space-requirement, children,
          space-requirement-height, space-requirement-min-height, space-requirement-max-height,
          method (sheet)
-           compose-space(sheet, width: width)
+           compose-space(sheet, width: child-width)
          end,
          ratios: layout-y-ratios(box-pane));
   box-pane-allocate-space
     (box-pane, sizes, height, width,
      method (child, #key major, minor)
-       let space-req = compose-space(child, width: major, height: minor);
+       let space-req = compose-space(child, width: minor, height: major);
        let (w, w-, w+, h, h-, h+) = space-requirement-components(child, space-req);
        values(constrain-size(major | h, h-, h+),
               constrain-size(minor | w, w-, w+))

@@ -1413,6 +1413,54 @@ define test test-<row-layout> ()
   test-layout-child-resizing(<row-layout>);
 end test;
 
+define method check-box-layout-border
+    (layout-class :: <class>, width :: <integer>, height :: <integer>,
+     border :: <integer>, expected-edges :: <sequence>) => ()
+  let children = vector(make-test-pane(<null-pane>, max-width: 200, max-height: 200),
+                        make-test-pane(<null-pane>, max-width: 200, max-height: 200));
+  let layout = make-test-pane(layout-class, children: children, border: border, spacing: 4);
+  set-sheet-size(layout, width, height);
+  for (child in children,
+       expected in expected-edges,
+       index from 1)
+    let (left, top, right, bottom) = sheet-edges(child);
+    check-equal(format-to-string("%= with border %d, child %d", layout-class, border, index),
+                expected, vector(left, top, right, bottom))
+  end
+end method check-box-layout-border;
+
+define test row-layout-border-test ()
+  check-box-layout-border(<row-layout>, 100, 60, 10, #[#[10, 10, 48, 50], #[52, 10, 90, 50]]);
+  check-box-layout-border(<row-layout>, 100, 60, 0, #[#[0, 0, 48, 60], #[52, 0, 100, 60]]);
+end test row-layout-border-test;
+
+define test column-layout-border-test ()
+  check-box-layout-border(<column-layout>, 60, 100, 10, #[#[10, 10, 50, 48], #[10, 52, 50, 90]]);
+  check-box-layout-border(<column-layout>, 60, 100, 0, #[#[0, 0, 60, 48], #[0, 52, 60, 100]]);
+end test column-layout-border-test;
+
+define class <width-dependent-height-pane> (<leaf-pane>)
+end class <width-dependent-height-pane>;
+
+define method do-compose-space
+    (pane :: <width-dependent-height-pane>, #key width, height)
+ => (space-req :: <space-requirement>)
+  let width = width | 100;
+  let max-height = floor/(width, 2);
+  make(<space-requirement>,
+       width: width, min-width: 0, max-width: $fill,
+       height: min(height | max-height, max-height), min-height: 0, max-height: max-height)
+end method do-compose-space;
+
+define test column-layout-child-width-test ()
+  let child = make-test-pane(<width-dependent-height-pane>);
+  let layout = make-test-pane(<column-layout>, children: vector(child));
+  set-sheet-size(layout, 100, 200);
+  let (left, top, right, bottom) = sheet-edges(child);
+  check-equal("Child edges at the column's width",
+              #[0, 0, 100, 50], vector(left, top, right, bottom))
+end test column-layout-child-width-test;
+
 
 /// Button box layout tests
 
@@ -1524,6 +1572,9 @@ end test layout-resizing-test;
 define suite duim-layouts-suite ()
   test button-box-layouts-test;
   test top-level-sheet-layouts-test;
+  test row-layout-border-test;
+  test column-layout-border-test;
+  test column-layout-child-width-test;
   test layout-manipulation-test;
   test layout-resizing-test;
 end suite duim-layouts-suite;

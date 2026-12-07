@@ -139,9 +139,9 @@ end method do-polygon-coordinates;
 define method do-polygon-segments
     (function :: <function>, rectangle :: <standard-rectangle>) => ()
   let min-x = rectangle.%min-x;
-  let min-y = rectangle.%min-x;
+  let min-y = rectangle.%min-y;
   let max-x = rectangle.%max-x;
-  let max-y = rectangle.%max-x;
+  let max-y = rectangle.%max-y;
   function(min-x, min-y, min-x, max-y);
   function(min-x, max-y, max-x, max-y);
   function(max-x, max-y, max-x, min-y);

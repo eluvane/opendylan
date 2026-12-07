@@ -148,7 +148,7 @@ define function make-ihs-color
          "The saturation value %= is not a number between 0 and 1", saturation);
   case
     intensity = 0 =>
-      $black;
+      make-gray-color(0, opacity: opacity);
     otherwise =>
       let (red, green, blue)
         = ihs->rgb(as(<single-float>, intensity),

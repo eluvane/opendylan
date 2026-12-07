@@ -185,6 +185,14 @@ define test color-equality-test ()
   check-equal("make-rgb-color = $blue", color, $blue);
 end test color-equality-test;
 
+define test ihs-black-opacity-test ()
+  check-equal("zero-intensity IHS color preserves opacity",
+              make-rgb-color(0, 0, 0, opacity: 0.5),
+              make-ihs-color(0, 0.25, 0.75, opacity: 0.5));
+  check-equal("zero-intensity IHS color is opaque by default",
+              $black, make-ihs-color(0, 0.25, 0.75));
+end test ihs-black-opacity-test;
+
 define test default-colors-test ()
   let foreground = $red;
   let background = $green;
@@ -219,5 +227,6 @@ end test default-colors-test;
 define suite duim-colors-suite ()
   test default-text-styles-test;
   test color-equality-test;
+  test ihs-black-opacity-test;
   test default-colors-test;
 end suite duim-colors-suite;
