@@ -87,37 +87,30 @@ $file2 = shift;
 %tables1 = ();
 file_to_tables($file1, \%tables1);
 
+my @comparison_rows;
+
 ## if we're comparing two data sets
 if ($file2)
 {
     %tables2 = ();
     file_to_tables($file2, \%tables2);
 
+    my @libraries1 = grep { $_ ne "Totals" && $_ ne "Averages" }
+	keys %{$tables1{SUMMARY}};
+    my @libraries2 = grep { $_ ne "Totals" && $_ ne "Averages" }
+	keys %{$tables2{SUMMARY}};
     print "\nComparing data from $file1 (",
-      scalar(keys(%{$tables1{SUMMARY}})), " libraries)\n";
+      scalar(@libraries1), " libraries)\n";
     print "     with data from $file2 (",
-      scalar(keys(%{$tables2{SUMMARY}})), " libraries)\n";
+      scalar(@libraries2), " libraries)\n";
 
     %change_tables = ();
 
-    # find libraries in both logs, 
-
-    $count_both = 0;
-    @common_libs = ();
-    ($table1, $table2) = ($tables1{SUMMARY},
-			  $tables2{SUMMARY});
-    foreach $libname (sort keys %{$table1})
-    {
-	if (exists($$table2{$libname}))
-	{
-	    $count_both++;
-	    push @common_libs, ($libname);
-	} else {
-	    ## print "Library $libname in $file1 but not in $file2.\n";
-	};
-    }
-
+    # find libraries in both logs
+    my @common_libs = sort grep { exists $tables2{SUMMARY}{$_} } @libraries1;
+    $count_both = scalar @common_libs;
     print "Number of libraries in common: $count_both\n";
+    exit if $count_both == 0;
 
     # for table1 and table2, calculate the Totals and Averages numbers
     # common libraries
@@ -127,7 +120,7 @@ if ($file2)
 	$sum_lines = sum_over(\@common_libs, $tables->{SUMMARY}, lines);
 	$sum_secs = sum_over(\@common_libs, $tables->{SUMMARY}, secs);
 	$newrec = {
-	    lpm => ($lpm = $sum_lines / ($sum_secs / 60)),
+	    lpm => ($sum_secs > 0 ? $sum_lines / ($sum_secs / 60) : 0),
 	    lines => $sum_lines,
 	    secs => $sum_secs,
 	    mem => ($mem = sum_over(\@common_libs, $tables->{SUMMARY}, mem)),
@@ -140,22 +133,19 @@ if ($file2)
 	};
 	$tables->{SUMMARY}->{"CommonTotals"} = $newrec;
 
-	if ($count_both > 0)
-	{
-	    $newrec = {
-		lpm => sum_over(\@common_libs, $tables->{SUMMARY}, lpm) / $count_both,
-		lines => $lines / $count_both,
-		secs => $secs / $count_both,
-		mem => $mem / $count_both,
-		dbsize => $dbsize / $count_both,
-		datasize => $datasize / $count_both,
-		codesize => $codesize / $count_both,
-		warnings => $warnings / $count_both,
-		serious => $serious / $count_both,
-		nits => $nits / $count_both,
-	    };
-	    $tables->{SUMMARY}->{"CommonAverages"} = $newrec;
-	}
+	$newrec = {
+	    lpm => sum_over(\@common_libs, $tables->{SUMMARY}, lpm) / $count_both,
+	    lines => $sum_lines / $count_both,
+	    secs => $sum_secs / $count_both,
+	    mem => $mem / $count_both,
+	    dbsize => $dbsize / $count_both,
+	    datasize => $datasize / $count_both,
+	    codesize => $codesize / $count_both,
+	    warnings => $warnings / $count_both,
+	    serious => $serious / $count_both,
+	    nits => $nits / $count_both,
+	};
+	$tables->{SUMMARY}->{"CommonAverages"} = $newrec;
 
 	foreach $stuff (TIME, MEM)
 	{
@@ -182,36 +172,37 @@ if ($file2)
 
 	    $tables->{$stuff}->{"CommonTotals"} = $newrec;
 
-	    if ($count_both > 0)
-	    {
-		$newrec = {
-		    sources => $sources / $count_both,
-		    definitions => $definitions / $count_both,
-		    models => $models / $count_both,
-		    finishing => $finishing / $count_both,
-		    checking => $checking / $count_both,
-		    dfmc => $dfmc / $count_both,
-		    bindings => $bindings / $count_both,
-		    typing => $typing / $count_both,
-		    optimization => $optimization / $count_both,
-		    coloring => $coloring / $count_both,
-		    visibility => $visibility / $count_both,
-		    preheaping => $preheaping / $count_both,
-		    heaping => $heaping / $count_both,
-		    emitting => $emitting / $count_both,
-		    linking => $linking / $count_both,
-		    glue => $glue / $count_both,
-		    stripping => $stripping / $count_both,
-		    db => $db / $count_both,
-		};
-		$tables->{$stuff}->{"CommonAverages"} = $newrec;
-	    }
+	    $newrec = {
+		sources => $sources / $count_both,
+		definitions => $definitions / $count_both,
+		models => $models / $count_both,
+		finishing => $finishing / $count_both,
+		checking => $checking / $count_both,
+		dfmc => $dfmc / $count_both,
+		bindings => $bindings / $count_both,
+		typing => $typing / $count_both,
+		optimization => $optimization / $count_both,
+		coloring => $coloring / $count_both,
+		visibility => $visibility / $count_both,
+		preheaping => $preheaping / $count_both,
+		heaping => $heaping / $count_both,
+		emitting => $emitting / $count_both,
+		linking => $linking / $count_both,
+		glue => $glue / $count_both,
+		stripping => $stripping / $count_both,
+		db => $db / $count_both,
+	    };
+	    $tables->{$stuff}->{"CommonAverages"} = $newrec;
 	}
     }
     
     # fill change_tables
 
-    push @common_libs, ("CommonTotals", "CommonAverages");
+    @comparison_rows = @common_libs;
+    push @comparison_rows, grep {
+	exists $tables1{SUMMARY}{$_} && exists $tables2{SUMMARY}{$_}
+    } ("Totals", "Averages");
+    push @comparison_rows, ("CommonTotals", "CommonAverages");
 
     # -- do per library summary info
 
@@ -220,7 +211,7 @@ if ($file2)
 					 $tables1{SUMMARY},
 					 $tables2{SUMMARY});
 
-    foreach $libname (@common_libs)
+    foreach $libname (@comparison_rows)
     {
 	$newrec = {
 	    lpm => calc_change($table1->{$libname}{lpm}, $table2->{$libname}{lpm}),
@@ -245,7 +236,7 @@ if ($file2)
 	($change_table, $table1, $table2) = ($change_tables{$stuff},
 					     $tables1{$stuff},
 					     $tables2{$stuff});
-	foreach $libname (@common_libs) {
+	foreach $libname (@comparison_rows) {
 	    $newrec = {
 		sources => calc_change($table1->{$libname}{sources}, $table2->{$libname}{sources}),
 		definitions => calc_change($table1->{$libname}{definitions}, $table2->{$libname}{definitions}),
@@ -354,7 +345,7 @@ if ($file2 && $opt_e) {
     $~ = "body_warnings";
     $- = 0;                  ## force header
 
-    foreach $libname (@common_libs) {
+    foreach $libname (@comparison_rows) {
 	if ($libname ne "Averages" && $libname ne "Totals" &&
 	    $libname ne "CommonAverages" && $libname ne "CommonTotals") {
 	    $serious1 = $tables1{SUMMARY}->{$libname}->{serious};
@@ -534,9 +525,7 @@ sub sum_over {
     $sum = 0;
     foreach $libname (@{$libs_ref})
     {
-	if (($libname !~ "Totals") && ($libname !~ "Averages")) {
-	    $sum += $table_ref->{$libname}{$key}
-	}
+	$sum += $table_ref->{$libname}{$key};
     }
     $sum;
 }
