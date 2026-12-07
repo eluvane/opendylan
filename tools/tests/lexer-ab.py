@@ -53,6 +53,8 @@ def build(compiler, workspace, stage, target):
         OPEN_DYLAN_RELEASE_REGISTRIES=str(workspace / "installed-registries"),
     )
     env.pop("OPEN_DYLAN_USER_PROJECTS", None)
+    # Jam uses the isolated user directory for its native link search path.
+    env["LIBRARY_PATH"] = os.pathsep.join(filter(None, (str(stage / "lib"), env.get("LIBRARY_PATH"))))
     subprocess.run(
         [compiler, "-build", "-jobs", "1", "-back-end", "llvm", target],
         cwd=workspace, env=env, stdout=sys.stderr, check=True, timeout=120,
