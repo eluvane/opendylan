@@ -389,63 +389,63 @@ define function get-token
           end;
           vector-element(table, char-code)
         end
-      end method,
-      method advance (state :: <state>, pos :: <integer>) => (epos :: <integer>)
-        let new-state = (pos < source-length) & next-state(state, pos);
-        if (new-state)
-          repeat(new-state, pos + 1)
-        else
-          pos
-        end if
-      end method,
-      method start-over (pos :: <integer>) => (epos :: <integer>)
-        start-pos := pos;
-        start-line-number := current-line-number;
-        start-line-start-pos := current-line-start-pos;
-        builder := #f;
-        end-pos := #f;
-        end-line-number := #f;
-        end-line-start-pos := #f;
-        repeat($initial-state, pos)
-      end method,
-      method repeat (state :: <state>, pos :: <integer>) => (epos :: <integer>)
-        let bldr = state.state-fragment-builder;
-        let acceptable = do-state-action(lexer, state);
-        if (acceptable == #"clear-previous")
-          builder := #f;
-          end-pos := #f;
-          end-line-number := current-line-number;
-          end-line-start-pos := current-line-start-pos;
-          advance(state, pos)
-        elseif (~acceptable | ~bldr)
-          advance(state, pos)
-        elseif (bldr == #"whitespace")
-          start-over(pos)
-        elseif (bldr == #"comment")
-          lexer.delimited-comment-start-count := 0;
-          lexer.delimited-comment-end-count := 0;
-          // TODO: Optionally attach comments to the AST. For now drop them.
-          start-over(pos)
-        else
-          select (acceptable)
-            #t =>
-              save-accepting-state(pos, bldr);
-              advance(state, pos);
-            #"use-previous" =>
-              if (builder)
-                end-pos
-              else
-                error("the lexer expected a previous accepting state but there is none");
-              end;
-            #"accept" =>
-              save-accepting-state(pos, bldr);
-              end-pos;
-            otherwise =>
-              error("unexpected lexer accept action: %=", acceptable);
-          end select
-        end if
       end method;
-    let epos = repeat($initial-state, start-pos);
+    let epos
+      = block (finish)
+          let state :: <state> = $initial-state;
+          let pos :: <integer> = start-pos;
+          while (#t)
+            block (restart)
+              let bldr = state.state-fragment-builder;
+              let acceptable = do-state-action(lexer, state);
+              if (acceptable == #"clear-previous")
+                builder := #f;
+                end-pos := #f;
+                end-line-number := current-line-number;
+                end-line-start-pos := current-line-start-pos;
+              elseif (acceptable & bldr)
+                if (bldr == #"whitespace" | bldr == #"comment")
+                  if (bldr == #"comment")
+                    lexer.delimited-comment-start-count := 0;
+                    lexer.delimited-comment-end-count := 0;
+                    // TODO: Optionally attach comments to the AST. For now drop them.
+                  end;
+                  start-pos := pos;
+                  start-line-number := current-line-number;
+                  start-line-start-pos := current-line-start-pos;
+                  builder := #f;
+                  end-pos := #f;
+                  end-line-number := #f;
+                  end-line-start-pos := #f;
+                  state := $initial-state;
+                  restart();
+                end;
+                select (acceptable)
+                  #t =>
+                    save-accepting-state(pos, bldr);
+                  #"use-previous" =>
+                    if (builder)
+                      finish(end-pos);
+                    else
+                      error("the lexer expected a previous accepting state but there is none");
+                    end;
+                  #"accept" =>
+                    save-accepting-state(pos, bldr);
+                    finish(pos);
+                  otherwise =>
+                    error("unexpected lexer accept action: %=", acceptable);
+                end select;
+              end;
+              let new-state = (pos < source-length) & next-state(state, pos);
+              if (new-state)
+                state := new-state;
+                pos := pos + 1;
+              else
+                finish(pos);
+              end;
+            end;
+          end;
+        end;
     if (~builder)
       if (start-pos >= source-length)
         save-accepting-state(start-pos, fragment-builder(<eof-marker>))

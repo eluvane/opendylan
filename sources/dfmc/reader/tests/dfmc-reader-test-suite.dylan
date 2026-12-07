@@ -61,6 +61,19 @@ define test test-token-line-boundaries ()
                      <small-source-offset>, <big-source-offset>);
 end test;
 
+define test test-token-after-comments-and-whitespace ()
+  let lexer = make-lexer("x\n // first\n /* second\n    */\n  y");
+  assert-equal("x", get-source(get-token(lexer)));
+  let fragment = get-token(lexer);
+  let location = fragment.fragment-source-location;
+  assert-equal(5, location.source-location-start-line);
+  assert-equal(2, location.source-location-start-column);
+  assert-equal(5, location.source-location-end-line);
+  assert-equal(3, location.source-location-end-column);
+  assert-equal("y", location.source-location-string);
+  assert-instance?(<eof-marker>, get-token(lexer));
+end test;
+
 define test test-otherwise-transition ()
   expect-condition(<error>,
                    make-transition-table(vector(#(#"otherwise" . #"bar"),
@@ -122,6 +135,7 @@ define suite dfmc-reader-test-suite ()
   test lex-multi-line-string-test;
   test test-token-column-boundaries;
   test test-token-line-boundaries;
+  test test-token-after-comments-and-whitespace;
   test test-otherwise-transition;
   test test-end-of-file-handling;
   test test-name-with-leading-numeric;
