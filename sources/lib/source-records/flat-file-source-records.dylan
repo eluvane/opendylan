@@ -244,7 +244,7 @@ define function check-flat-file-source-record-date
 end function;
 
 define function flat-file-source-record-modified-error
-    (sr :: <flat-file-source-record>, location :: <locator>) => ()
+    (sr :: <flat-file-source-record>, location :: <locator>) => (never-returns :: <bottom>)
   error(make(<source-record-missing>,
              source-record: sr,
              format-string: "%s was unexpectedly modified during compilation.",

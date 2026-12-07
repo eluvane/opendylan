@@ -6,6 +6,7 @@ License:      See License.txt in this distribution for details.
 Warranty:     Distributed WITHOUT WARRANTY OF ANY KIND
 
 define library file-source-records
+  use dylan, import: { dylan-extensions };
   use common-dylan;
   use collections;
   use io;
@@ -32,6 +33,7 @@ end module;
 
 define module file-source-records-implementation
   use common-dylan;
+  use dylan-extensions, import: { element-type };
   use threads;
   use locators;
   // Probably don't need all this, sort it out later

@@ -85,6 +85,7 @@ define test test-source-record-checked-snapshot-with-same-modification-date ()
   let record = id-as-source-record(<file-source-record>, #f, directory, id);
   call-with-source-record-input-stream
     (method (stream)
+       assert-equal(<byte>, stream-element-type(stream));
        assert-equal(old-header.size, stream-position(stream));
        assert-equal(#"one", source-record-module-name(record));
      end,
