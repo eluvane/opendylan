@@ -90,27 +90,18 @@ end function;
 define function builder-test-function-disassembly
     (builder :: <llvm-builder>)
  => (lines :: <sequence>);
-  let bc-pathname = "out.bc";   // FIXME
-  block ()
-    llvm-save-bitcode-file(builder.llvm-builder-module, bc-pathname);
-    with-application-output (stream = "llvm-dis", input: bc-pathname)
-      iterate loop (lines = #())
-        let line = read-line(stream, on-end-of-stream: #f);
-        if (line)
-          let disassembly = recognize-line(line);
-          if (disassembly)
-            loop(add(lines, disassembly))
-          else
-            loop(lines)
-          end;
-        else
-          reverse!(lines)
-        end if
-      end iterate
-    end with-application-output
-  cleanup
-    delete-file(bc-pathname);
-  end block
+  call-with-temporary-bitcode-file
+    (method (pathname)
+       llvm-save-bitcode-file(builder.llvm-builder-module, pathname);
+       let lines = #();
+       for (line in read-llvm-output("llvm-dis", pathname))
+         let disassembly = recognize-line(line);
+         if (disassembly)
+           lines := add(lines, disassembly);
+         end if;
+       end for;
+       reverse!(lines)
+     end method)
 end function;
 
 define function recognize-line
@@ -260,7 +251,7 @@ define test test-ins--dbg ()
               builder-test-function-disassembly(builder));
 end test;
 
-define test test-ins--add ()
+define test test-ins--add (tags: #["llvm-builder-bitcode"])
   let builder = make-builder-with-test-function();
   ins--add(builder, 1111, 2222);
   ins--ret(builder);

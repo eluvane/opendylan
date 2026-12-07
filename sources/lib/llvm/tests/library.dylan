@@ -27,6 +27,7 @@ define module llvm-test-suite
   use file-system;
   use locators;
   use operating-system;
+  use threads, import: { \atomic-increment! };
   use llvm;
   use llvm-builder;
   use llvm-debug;

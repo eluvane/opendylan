@@ -56,6 +56,7 @@ define function llvm-asm-suite-components
                            let test
                              = make(<test>,
                                     name: name,
+                                    tags: #["llvm-asm"],
                                     function: test-function);
                            add!(tests, test);
                          end if;
@@ -110,18 +111,8 @@ define function make-llvm-test-function
   else
     method ()
       let reference-lines
-        = with-application-output (stream = "llvm-as | llvm-dis",
-                                   under-shell?: #t,
-                                   input: merged-file-locator,
-                                   error: #"null")
-            let lines = make(<stretchy-vector>);
-            for (line = read-line(stream, on-end-of-stream: #f)
-                   then read-line(stream, on-end-of-stream: #f),
-                 while: line)
-              add!(lines, line);
-            end for;
-            lines
-          end;
+        = read-llvm-output("llvm-as | llvm-dis", merged-file-locator,
+                           error-output: #"null");
 
       let module
         = make(<llvm-module>, name: as(<string>, merged-file-locator));
@@ -135,33 +126,24 @@ define function make-llvm-test-function
                         end);
       end with-open-file;
 
-      let saved? = #f;
-      let bc-pathname = "out.bc"; // FIXME
       if (parsed?)
-        check-no-errors(format-to-string("Write .bc for %s", file-locator),
-                        begin
-                          llvm-save-bitcode-file(module, bc-pathname);
-                          saved? := #t;
-                        end);
-      end if;
-
-      if (saved?)
-        let result-lines
-          = with-application-output (stream = "llvm-dis",
-                                     input: bc-pathname,
-                                     error: #"null")
-              let lines = make(<stretchy-vector>);
-              for (line = read-line(stream, on-end-of-stream: #f)
-                     then read-line(stream, on-end-of-stream: #f),
-                   while: line)
-                add!(lines, line);
-              end for;
-              lines
-            end;
-        let script = sequence-diff(reference-lines, result-lines);
-        check-equal(format-to-string("Disassembly of .bc for %s"
-                                       " matches reference", file-locator),
-                    "", script-string(script, reference-lines, result-lines));
+        call-with-temporary-bitcode-file
+          (method (pathname)
+             let saved? = #f;
+             check-no-errors(format-to-string("Write .bc for %s", file-locator),
+                             begin
+                               llvm-save-bitcode-file(module, pathname);
+                               saved? := #t;
+                             end);
+             if (saved?)
+               let result-lines
+                 = read-llvm-output("llvm-dis", pathname, error-output: #"null");
+               let script = sequence-diff(reference-lines, result-lines);
+               check-equal(format-to-string("Disassembly of .bc for %s"
+                                              " matches reference", file-locator),
+                           "", script-string(script, reference-lines, result-lines));
+             end if;
+           end method);
       end if;
     end method
   end if

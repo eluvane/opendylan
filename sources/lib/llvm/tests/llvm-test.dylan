@@ -5,6 +5,71 @@ Copyright:    Original Code is Copyright 2009 Gwydion Dylan Maintainers
 License:      See License.txt in this distribution for details.
 Warranty:     Distributed WITHOUT WARRANTY OF ANY KIND
 
+define locked variable *llvm-temp-directory-counter* :: <integer> = 0;
+
+define function call-with-temporary-bitcode-file
+    (function :: <function>)
+ => (#rest results);
+  let parent = temp-directory();
+  let pid = current-process-id();
+  // Creating the directory reserves the pathname before the writer opens it.
+  let directory
+    = iterate reserve-directory ()
+        let name = format-to-string("dylan-llvm-test-%d-%d", pid,
+                                    atomic-increment!(*llvm-temp-directory-counter*));
+        block ()
+          create-directory(parent, name)
+        exception (condition :: <file-system-error>)
+          if (file-exists?(file-locator(parent, name), follow-links?: #f))
+            reserve-directory()
+          else
+            error(condition)
+          end if
+        end block
+      end iterate;
+  let pathname = file-locator(directory, "test.bc");
+  block ()
+    function(pathname)
+  cleanup
+    if (file-exists?(pathname, follow-links?: #f))
+      delete-file(pathname);
+    end if;
+    delete-directory(directory);
+  end block
+end function;
+
+define function read-llvm-output
+    (command :: <string>, input :: <pathname>, #key error-output = #"inherit")
+ => (lines :: <vector>);
+  let (_status, _signal, child, stream)
+    = run-application(command, under-shell?: #t, input: input,
+                      error: error-output, asynchronous?: #t, output: #"stream");
+  let lines = make(<stretchy-vector>);
+  let exit-code = 0;
+  let termination-signal = #f;
+  block ()
+    for (line = read-line(stream, on-end-of-stream: #f)
+           then read-line(stream, on-end-of-stream: #f),
+         while: line)
+      add!(lines, line);
+    end for;
+  cleanup
+    block ()
+      close(stream);
+    cleanup
+      let (status, signal) = wait-for-application-process(child);
+      exit-code := status;
+      termination-signal := signal;
+    end block;
+  end block;
+  if (termination-signal)
+    error("%s terminated with signal %d", command, termination-signal);
+  elseif (~zero?(exit-code))
+    error("%s exited with status %d", command, exit-code);
+  end if;
+  lines
+end function;
+
 define sideways method make-test-instance
     (class :: subclass(<llvm-module>))
  => (module :: <llvm-module>)
