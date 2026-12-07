@@ -26,7 +26,7 @@ end;
 /// NOTE: The Dylan library expects this primitive to round towards zero (i.e., truncate)
 define side-effect-free stateless dynamic-extent &primitive-and-override primitive-single-float-as-integer
     (f :: <raw-single-float>) => (i :: <raw-integer>)
-  make-raw-literal(round(^raw-object-value(f)))
+  make-raw-literal(truncate(^raw-object-value(f)))
 end;
 define side-effect-free stateless dynamic-extent &primitive-and-override primitive-integer-as-single-float
     (x :: <raw-integer>) => (z :: <raw-single-float>)
@@ -116,7 +116,7 @@ end;
 /// NOTE: The Dylan library expects this primitive to round towards zero (i.e., truncate)
 define side-effect-free stateless dynamic-extent &primitive-and-override primitive-double-float-as-integer
     (f :: <raw-double-float>) => (i :: <raw-integer>)
-  make-raw-literal(round(^raw-object-value(f)))
+  make-raw-literal(truncate(^raw-object-value(f)))
 end;
 define side-effect-free stateless dynamic-extent &primitive-and-override primitive-integer-as-double-float
     (x :: <raw-integer>) => (z :: <raw-double-float>)

@@ -255,6 +255,31 @@ define test test-closures ()
 	      ((method (x) (method () x := x + 1 end) end)(0))(), 1);
 end test;
 
+define constant <closure-integer> = limited(<integer>, min: -2, max: 2);
+
+define not-inline function make-limited-integer-closures
+    (state :: <closure-integer>) => (read-state :: <function>, write-state :: <function>)
+  values(method () => (value :: <closure-integer>, opposite :: <closure-integer>)
+           values(state, -state)
+         end method,
+         method (value :: <closure-integer>) => (new-value :: <closure-integer>)
+           state := value
+         end method)
+end function;
+
+define test test-limited-integer-closures ()
+  let (read-first, write-first) = make-limited-integer-closures(-2);
+  let read-second = make-limited-integer-closures(2);
+  let (#rest initial) = read-first();
+  assert-equal(#[-2, 2], initial);
+
+  write-first(1);
+  let (#rest updated) = read-first();
+  assert-equal(#[1, -1], updated);
+  let (#rest unchanged) = read-second();
+  assert-equal(#[2, -2], unchanged);
+end test;
+
 define test test-bind-exits ()
   check-equal("simple bind-exit",
 	      block (return) return(1) end, 1);
@@ -392,6 +417,7 @@ define suite dylan-control-test-suite ()
   test test-apply;
   test test-labels;
   test test-closures;
+  test test-limited-integer-closures;
   test test-bind-exits;
   test test-unwind-protects;
   test test-afterwards;
