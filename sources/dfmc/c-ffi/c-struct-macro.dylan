@@ -104,13 +104,25 @@ define method ^initialize-class
     end if;
   end unless;
 
-// Need to do this lazily
-//  let raw-info = compute-raw-type-info(designator, slots);
-//  designator.^raw-type-info := raw-info;
-//  designator.^alignment-of := raw-info.raw-type-info-alignment;
-//  designator.^size-of := raw-info.raw-type-info-size;
   designator
 end method;
+
+
+define method ^size-of (designator :: <&C-struct/union-designator-class>)
+ => (size :: <integer>);
+  assure-raw-type-info(designator);
+  next-method()
+end method;
+
+
+define method ^alignment-of (designator :: <&C-struct/union-designator-class>)
+ => (alignment :: <integer>);
+  assure-raw-type-info(designator);
+  next-method()
+end method;
+
+
+define thread variable *c-aggregate-layouts-in-progress* :: <list> = #();
 
 
 define method assure-raw-type-info
@@ -122,12 +134,28 @@ end method;
 define method assure-raw-type-info
     (designator :: <&C-struct/union-designator-class>)
  => ();
-  unless (designator.^raw-type-info)
-    let slots = designator.struct-fields;
-    let raw-info = compute-raw-type-info(designator, slots);
-    designator.^raw-type-info := raw-info;
-    designator.^alignment-of := raw-info.raw-type-info-alignment;
-    designator.^size-of := raw-info.raw-type-info-size;
+  let raw-info = designator.^raw-type-info;
+  unless (raw-info & raw-info.initialized?
+            & raw-info.back-end == current-back-end())
+    let definition = model-definition(designator);
+    // A query in another form must record field dependencies on the aggregate.
+    with-dependent-context ($compilation of definition)
+      if (member?(designator, *c-aggregate-layouts-in-progress*))
+        raise(<recursive-c-aggregate-layout>,
+              source-location: model-source-location(designator),
+              definition-name: form-variable-name(definition));
+      end;
+      dynamic-bind (*c-aggregate-layouts-in-progress*
+                      = pair(designator, *c-aggregate-layouts-in-progress*))
+        let raw-info = compute-raw-type-info(designator, designator.struct-fields);
+        let alignment = raw-type-info-alignment(raw-info);
+        let size = raw-type-info-size(raw-info);
+        designator.^alignment-of := alignment;
+        designator.^size-of := size;
+        // A published descriptor means both metadata slots are ready.
+        designator.^raw-type-info := raw-info;
+      end;
+    end;
   end;
   values()
 end;
