@@ -975,13 +975,17 @@ end method;
 
 define method convert-if
     (env :: <environment>, context :: <value-context>,
-     test-clause, then-clause, else-clause)
+     test-clause, then-clause, else-clause, #key else-value)
  => (first :: <computation>, last :: <computation>, ref :: false-or(<value-reference>))
   let (test-first, test-last, test-t) = convert-1(env, test-clause);
   let (then-first, then-last, then-t)
     = do-convert(env, context, then-clause);
   let (else-first, else-last, else-t)
-    = do-convert(env, context, else-clause);
+    = if (else-value)
+        values(#f, #f, else-value)
+      else
+        do-convert(env, context, else-clause)
+      end;
   let merge-t-class = context-temporary-class(context);
   let if-c = make-in-environment
                (env, <if>,
@@ -1090,7 +1094,8 @@ define method make-exit-name (name)
 end method make-exit-name;
 
 define method convert-bind-exit
-    (env :: <environment>, context :: <value-context>, name, body)
+    (env :: <environment>, context :: <value-context>, name, body,
+     #key body-context = $all-rest)
 
   // TODO: tighten up temporaries based on context
 
@@ -1098,7 +1103,7 @@ define method convert-bind-exit
   //  = as-name(#{ "%exit-" ## ?name }); // TODO: hidden hygiene context
   let (block-c, block-t, body-first, body-last, body-t, es)
     = convert-block
-        (env, $all-rest, <bind-exit>, exit-name,
+        (env, body-context, <bind-exit>, exit-name,
          #{ begin
               local method ?name (#rest exit-values)
                       %inlineable();
@@ -3293,23 +3298,14 @@ define &macro block
   { ?exception-body
     \exception (?excp:*, ?options:*)
       ?:body }
-    // The shared exit runs cleanups and removes this block's handlers
-    // before the selected clause runs.
     => #{ begin
-           let _result_
-             = %with-exit (_unwind_exception_)
-                 let (#rest _body_values_)
-                   = %with-exception (_unwind_exception_, ?excp, ?options)
-                       ?exception-body
-                     exception
-                       ?body
-                     end;
-                 _body_values_
-               end;
-           if (instance?(_result_, <function>))
-             _result_()
-           else
-             apply(values, _result_)
+           let _selected_handler_ = #f;
+           %with-exit (_unwind_exception_, _selected_handler_)
+             %with-exception (_unwind_exception_, _selected_handler_, ?excp, ?options)
+               ?exception-body
+             exception
+               ?body
+             end
            end
          end }
   { ?protected-body }
@@ -3319,7 +3315,7 @@ define &macro block
   { ...
     \exception (?excp:*, ?options:*)
       ?:body }
-    => #{ %with-exception (_unwind_exception_, ?excp, ?options)
+    => #{ %with-exception (_unwind_exception_, _selected_handler_, ?excp, ?options)
             ...
           exception
             ?body
@@ -3363,22 +3359,39 @@ end &converter;
 define &converter %with-exit
   { %with-exit (?:name) ?:body end }
     => convert-bind-exit(env, context, name, body);
+  { %with-exit (?unwind:name, ?selected:name) ?:body end }
+    => begin
+         // The shared exit runs cleanups and removes this block's handlers.
+         // A normal return keeps the protected body's values.
+         let body-context
+           = make(<multiple-value-context>,
+                  mvc-num-values: context-num-values(context),
+                  mvc-rest?: context-rest?(context));
+         let (body-first, body-last, body-value)
+           = convert-bind-exit(env, context, unwind, body, body-context: body-context);
+         let (result-first, result-last, result-value)
+           = convert-if(env, context, selected, #{ ?selected() }, #{ #f },
+                        else-value: body-value);
+         join-2x2-t!(body-first, body-last, result-first, result-last, result-value);
+       end;
 end &converter;
 
 // TODO: Use #rest ?options again.
 
 define &macro %with-exception
-  { %with-exception (?unwind:name, ?type:expression, ?options:*)
+  { %with-exception (?unwind:name, ?selected:name, ?type:expression, ?options:*)
       ?stuff:* end }
-    => #{ %with-exception (?unwind, _dummy_ :: ?type, ?options) ?stuff end }
-  { %with-exception (?unwind:name, ?:name :: ?type:expression, #rest ?options:*)
+    => #{ %with-exception (?unwind, ?selected, _dummy_ :: ?type, ?options) ?stuff end }
+  { %with-exception (?unwind:name, ?selected:name, ?:name :: ?type:expression,
+                     #rest ?options:*)
       ?protected:body
     \exception
       ?handling:body
     end }
     => #{ local method _handler-function_ (?name :: ?type, _next-handler_)
             %dynamic-extent(_handler-function_);
-            ?unwind(method () ?handling end);
+            ?selected := method () ?handling end;
+            ?unwind();
           end method;
           let handler (?type, ?options) = _handler-function_;
           ?protected };

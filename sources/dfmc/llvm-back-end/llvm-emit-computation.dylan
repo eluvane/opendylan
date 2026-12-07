@@ -444,7 +444,8 @@ define method emit-global-merge-assignment
     if (instance?(mv, <llvm-local-mv>))
       with-insert-before-terminator (back-end, results[i + 1])
         let value = op--mv-extract(back-end, mv, 0);
-        phi-operands[i] := op--global-mv-struct(back-end, value, i8(1));
+        let count = if (mv.llvm-mv-fixed.empty? & ~mv.llvm-mv-rest) 0 else 1 end;
+        phi-operands[i] := op--global-mv-struct(back-end, value, i8(count));
         phi-operands[i + 1] := back-end.llvm-builder-basic-block;
       end;
     else

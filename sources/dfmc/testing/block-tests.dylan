@@ -74,6 +74,13 @@ define test test-block-exception-parallel-handlers ()
   assert-equal(#"outer", result);
 end test;
 
+define not-inline function maybe-exit-test-block
+    (exit-block :: <function>, exit? :: <boolean>)
+  if (exit?)
+    exit-block(#"exited");
+  end;
+end function;
+
 define test test-block-exception-values ()
   let condition = make(<division-by-zero-error>);
   let (#rest normal)
@@ -83,6 +90,28 @@ define test test-block-exception-values ()
         #"caught"
       end;
   assert-equal(#[#f, 17], normal);
+
+  let (#rest no-values)
+    = block ()
+        values()
+      exception (<division-by-zero-error>)
+        #"caught"
+      end;
+  assert-equal(#[], no-values);
+
+  let (#rest empty-return)
+    = block (exit)
+        maybe-exit-test-block(exit, #f);
+        values()
+      end;
+  assert-equal(#[], empty-return);
+
+  let (#rest false-return)
+    = block (exit)
+        maybe-exit-test-block(exit, #f);
+        #f
+      end;
+  assert-equal(#[#f], false-return);
 
   let (#rest returned)
     = block ()
