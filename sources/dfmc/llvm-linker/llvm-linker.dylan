@@ -383,7 +383,9 @@ define constant $code-extern-names
       #"type-check-error",
       #"argument-count-error",
       #"machine-word-overflow",
-      #"float-divide-by-0"];
+      #"float-divide-by-0",
+      #"float-overflow",
+      #"float-underflow"];
 
 define method emit-code-externs
     (back-end :: <llvm-back-end>, m :: <llvm-module>)

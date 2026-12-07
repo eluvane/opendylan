@@ -36,6 +36,11 @@ Compiler
 * The LLVM back end on x86-64 Linux signals ``<division-by-zero-error>``
   through the normal unwind path when a finite nonzero float is divided by
   either signed zero. This lets intervening cleanup clauses run.
+* On AArch64 Linux, multiplying finite single- or double-floats now signals
+  an error on overflow or inexact underflow under the default rounding
+  mode. This also works on processors without hardware floating-point
+  traps. Exact subnormal products are returned normally. Rebuild affected
+  code to use the checks.
 * Incremental builds on file systems with subsecond timestamps now rebuild
   object files when a dependency changes within the same second.
 * A ``block`` runs intervening cleanup clauses before running the selected
