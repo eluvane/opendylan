@@ -417,7 +417,7 @@ define method emit-local-merge-assignment
   let rest-operands = rest? & make(<simple-object-vector>, size: results.size);
   for (i :: <integer> from 0 below results.size by 2)
     let mv = temporary-value(results[i]);
-    // Extract every value before recording the final predecessor for this edge.
+    // Extracting a value from a rest vector can split the incoming edge.
     with-insert-before-terminator (back-end, results[i + 1])
       for (operands in fixed-operands, m from 0)
         operands[i] := op--mv-extract(back-end, mv, m);

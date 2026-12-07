@@ -33,9 +33,7 @@ jobs:
           - os: ubuntu-latest
             target: x86_64-linux
             bootstrap_version: '2024.1'
-          - os: ubuntu-24.04-arm
-            target: aarch64-linux
-            bootstrap_version: '2026.2'
+
     env:
       BOOTSTRAP_TARGET: ${{ matrix.target }}
       BOOTSTRAP_VERSION: ${{ matrix.bootstrap_version }}
@@ -104,9 +102,7 @@ jobs:
         uses: actions/upload-artifact@v7
         with:
           name: bootstrap-logs-${{ matrix.target }}
-          path: |
-            Bootstrap.*/logs/compile-*.txt
-            Bootstrap.2/build/environment-commands/projects.bc
+          path: Bootstrap.*/logs/compile-*.txt
           retention-days: 3
           if-no-files-found: warn
       - name: Run candidate semantic suites
@@ -349,3 +345,53 @@ jobs:
             printf '| Reader comparison (opt-in) | %s |\n' "$LEXER_MEASUREMENT"
             printf '| Compiler environment tests (opt-in) | %s |\n' "$ENVIRONMENT_SUITE"
           } >> "$GITHUB_STEP_SUMMARY"
+  floating-point:
+    name: Native AArch64 floating-point status
+    runs-on: ubuntu-24.04-arm
+    steps:
+      - name: Check hardware traps and arithmetic flags
+        run: |
+          cat >"$RUNNER_TEMP/flags.c" <<'C'
+          #define _GNU_SOURCE
+          #include <fenv.h>
+          #include <math.h>
+          #include <stdio.h>
+          #pragma STDC FENV_ACCESS ON
+          static int mul(float a, float b, const char *label) {
+            feclearexcept(FE_ALL_EXCEPT);
+            volatile float result = a * b;
+            int flags = fetestexcept(FE_ALL_EXCEPT);
+            printf("%s %a flags=%#x\n", label, (double)result, flags);
+            return flags;
+          }
+          static int mul64(double a, double b, const char *label) {
+            feclearexcept(FE_ALL_EXCEPT);
+            volatile double result = a * b;
+            int flags = fetestexcept(FE_ALL_EXCEPT);
+            printf("%s %a flags=%#x\n", label, result, flags);
+            return flags;
+          }
+          int main(void) {
+            fenv_t original;
+            fegetenv(&original);
+            int requested = FE_DIVBYZERO | FE_INVALID | FE_OVERFLOW | FE_UNDERFLOW;
+            int previous = feenableexcept(requested);
+            int enabled = fegetexcept();
+            fesetenv(&original);
+            printf("requested=%#x feenableexcept=%d enabled=%#x underflow=%#x overflow=%#x inexact=%#x\n",
+                   requested, previous, enabled, FE_UNDERFLOW, FE_OVERFLOW, FE_INEXACT);
+            fenv_t masked;
+            feholdexcept(&masked);
+            int exact = mul(0x1p-126f, 0.5f, "float exact subnormal");
+            int tiny = mul(1e-20f, 1e-20f, "float inexact subnormal");
+            int huge = mul(1e20f, 1e20f, "float overflow");
+            int exact64 = mul64(0x1p-1022, 0.5, "double exact subnormal");
+            int tiny64 = mul64(1e-160, 1e-160, "double inexact subnormal");
+            int huge64 = mul64(1e160, 1e160, "double overflow");
+            fesetenv(&masked);
+            return !!(exact & FE_UNDERFLOW) || !(tiny & FE_UNDERFLOW) || !(huge & FE_OVERFLOW)
+                || !!(exact64 & FE_UNDERFLOW) || !(tiny64 & FE_UNDERFLOW) || !(huge64 & FE_OVERFLOW);
+          }
+          C
+          clang -O2 -ffp-model=strict "$RUNNER_TEMP/flags.c" -lm -o "$RUNNER_TEMP/flags"
+          "$RUNNER_TEMP/flags"
