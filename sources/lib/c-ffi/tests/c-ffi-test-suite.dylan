@@ -260,6 +260,11 @@ define suite c-ffi-module-test-suite ()
   test c-type-import;
   test variable-address-test;
   test c-struct-test;
+  test c-aggregate-metadata-test;
+  test c-nested-structure-layout-test;
+  test c-recursive-structure-layout-test;
+  test c-packed-structure-layout-test;
+  test c-abstract-designator-size-test;
   test bug-134;
   test bug-213;
   test bug-414;
