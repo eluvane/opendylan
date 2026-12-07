@@ -174,7 +174,12 @@ edit, check paths and links without starting a compiler build.
 ### Review the diff and report results
 
 Inspect `git diff`, `git diff --cached`, new files, and `git status --short`. Run
-`git diff --check`. Account for each hunk, including tests and documentation. Report
-what changed and why, the exact checks and their outcomes, and any relevant platform,
-back end, or bootstrap stage left untested. Distinguish failed, blocked, and unrun
-checks. Report only conventions, support claims, and results backed by evidence.
+`git diff --check`. Account for each hunk, including tests and documentation. In your
+handoff to the requester, report what changed, the exact checks and their outcomes, and
+any relevant platform, back end, or bootstrap stage left untested. Distinguish failed,
+blocked, and unrun checks. Report only conventions, support claims, and results backed
+by evidence.
+
+When writing a pull request, follow [the contributor guide](CONTRIBUTING.rst). Explain
+what reviewers need to know about the change. Keep local setup, commands, test logs, and
+lists of builds run or skipped in the handoff to the requester.

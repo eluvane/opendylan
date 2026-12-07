@@ -16,8 +16,7 @@ Start the description with ``## Summary``. Explain what changes for users,
 callers, or contributors and why. For a bug fix, give the smallest example that
 shows the problem and describe its behavior before and after the fix.
 
-Report the check that demonstrates the result. Name the platform or compiler
-backend when it affects the outcome. Link to CI for detailed logs and mention
-any relevant check that could not run and why. Call out compatibility changes,
-required rebuilds, or release implications when they affect users. Omit empty
-sections and routine checklists.
+Point reviewers to a regression test or CI check when it helps them verify the
+change. Keep local setup details, command logs, and lists of builds run or
+skipped out of the description. Mention a platform constraint, compatibility
+change, or required rebuild when it affects users.
