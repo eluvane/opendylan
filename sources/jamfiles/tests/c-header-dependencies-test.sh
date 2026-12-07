@@ -71,13 +71,17 @@ touch -t 200001010000 source/fixture.c source/include/value.h source/legacy.h
 run_jam
 check_value 31
 
-touch -t 200101010000 build/fixture.o
+touch -d 2001-01-01T00:00:00Z build/fixture.o
 cp -p build/fixture.o original.o
 run_jam
 test ! build/fixture.o -nt original.o
 
 printf '#define VALUE 12\n' > source/include/value.h
-touch -t 200201010000 source/include/value.h
+touch -d 2001-01-01T00:00:00.500000Z source/include/value.h
+if [ ! source/include/value.h -nt build/fixture.o ]; then
+  printf 'The fixture requires subsecond file timestamps\n' >&2
+  exit 1
+fi
 run_jam
 check_value 32
 
