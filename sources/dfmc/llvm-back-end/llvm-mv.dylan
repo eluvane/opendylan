@@ -139,6 +139,7 @@ define method op--mv-extract-rest
                      llvm-back-end-value-function(back-end, index),
                      ins--zext(back-end, count, raw-integer-type));
   if (index = 0)
+    // An entry scratch slot keeps the merge edge intact for an empty result.
     let word-size = back-end-word-size(back-end);
     let entry = back-end.llvm-builder-function.llvm-function-basic-blocks.first;
     let scratch
@@ -155,8 +156,8 @@ define method op--mv-extract-rest
     let has-primary? = ins--icmp-ne(back-end, count, i8(0));
     let destination = ins--select(back-end, has-primary?, slot, scratch);
     let primary = ins--extractvalue(back-end, mv.llvm-mv-struct, 0);
-    let value = ins--select(back-end, has-primary?, primary,
-                            emit-reference(back-end, back-end.llvm-builder-module, &false));
+    let false-value = emit-reference(back-end, back-end.llvm-builder-module, &false);
+    let value = ins--select(back-end, has-primary?, primary, false-value);
     ins--store(back-end, value, destination, alignment: word-size);
   end if;
   rest-vector

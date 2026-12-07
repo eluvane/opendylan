@@ -154,17 +154,8 @@ end macro;
 
 // Descriptors for as-yet unimplemented primitives
 define macro &unimplemented-primitive-descriptor-definer
-  { define ?adj:* &unimplemented-primitive-descriptor ?:name
-        (?parameters:*) => (?values:*);
-      // Empty
-    end }
-    => { define ?adj &unimplemented-primitive-descriptor ?name
-             (?parameters) => (?values)
-         end }
   { define ?adjectives:* &unimplemented-primitive-descriptor ?:name
-        (?parameters:*) => (?values:*)
-      // Empty
-    end }
+        (?parameters:*) => ?results end }
     => { define constant ?name ## "-descriptor"
            = begin
                local
@@ -177,8 +168,7 @@ define macro &unimplemented-primitive-descriptor-definer
                             primitive-parameter-names(?parameters),
                           parameter-types-spec:
                             primitive-parameter-types(?parameters),
-                          value-types-spec:
-                            primitive-parameter-types(?values));
+                          value-types-spec: ?results);
                make(<llvm-primitive-descriptor>,
                     emitter: emitter,
                     mapped-emitter: emitter,
@@ -186,6 +176,9 @@ define macro &unimplemented-primitive-descriptor-definer
                     attributes: #[?adjectives]);
              end;
          do-define-llvm-primitive-descriptor(?#"name", ?name ## "-descriptor") }
+results:
+    { (?values:*) ; } => { primitive-parameter-types(?values) }
+    { (?values:*) } => { primitive-parameter-types(?values) }
 adjectives:
     { } => { }
     { ?adjective:name ...} => { ?#"adjective", ... }
