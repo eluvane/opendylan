@@ -410,34 +410,33 @@ define method emit-local-merge-assignment
       end;
   let rest? = temp.rest-values? & (variable-count? | minimum-count < maximum-count);
 
-  // Create phi instructions for fixed values
-  let fixed = make(<stretchy-object-vector>);
+  let fixed-operands = make(<simple-object-vector>, size: count);
   for (m from 0 below count)
-    let phi-operands = make(<simple-object-vector>, size: results.size);
-    for (i :: <integer> from 0 below results.size by 2)
-      let mv = temporary-value(results[i]);
-      with-insert-before-terminator (back-end, results[i + 1])
-        phi-operands[i] := op--mv-extract(back-end, mv, m);
-        phi-operands[i + 1] := back-end.llvm-builder-basic-block;
-      end;
-    end for;
-    add!(fixed, ins--phi(back-end, phi-operands));
+    fixed-operands[m] := make(<simple-object-vector>, size: results.size);
+  end for;
+  let rest-operands = rest? & make(<simple-object-vector>, size: results.size);
+  for (i :: <integer> from 0 below results.size by 2)
+    let mv = temporary-value(results[i]);
+    // Extracting a value from a rest vector can split the incoming edge.
+    with-insert-before-terminator (back-end, results[i + 1])
+      for (operands in fixed-operands, m from 0)
+        operands[i] := op--mv-extract(back-end, mv, m);
+      end for;
+      if (rest-operands)
+        rest-operands[i] := op--mv-extract-rest(back-end, mv, count);
+      end if;
+      let predecessor = back-end.llvm-builder-basic-block;
+      for (operands in fixed-operands)
+        operands[i + 1] := predecessor;
+      end for;
+      if (rest-operands)
+        rest-operands[i + 1] := predecessor;
+      end if;
+    end;
   end for;
 
-  // Create a phi instruction for rest values if needed
-  let rest
-    = if (rest?)
-        let phi-operands = make(<simple-object-vector>, size: results.size);
-        for (i :: <integer> from 0 below results.size by 2)
-          let mv = temporary-value(results[i]);
-          with-insert-before-terminator (back-end, results[i + 1])
-            phi-operands[i] := op--mv-extract-rest(back-end, mv, count);
-            phi-operands[i + 1] := back-end.llvm-builder-basic-block;
-          end;
-        end for;
-        ins--phi(back-end, phi-operands);
-      end if;
-
+  let fixed = map(curry(ins--phi, back-end), fixed-operands);
+  let rest = rest-operands & ins--phi(back-end, rest-operands);
   let mv = make(<llvm-local-mv>, fixed: fixed, rest: rest);
   emit-result-assignment(back-end, c, temp, mv);
 end method;

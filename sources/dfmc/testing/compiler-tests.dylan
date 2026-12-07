@@ -173,6 +173,18 @@ define not-inline function remaining-applied-values
   result
 end function;
 
+define not-inline function gather-first-two-values
+    (use-fixed? :: <boolean>, arguments :: <simple-object-vector>)
+ => (result :: <simple-object-vector>)
+  let (first, second)
+    = if (use-fixed?)
+        values(1, 2)
+      else
+        apply(values, arguments)
+      end if;
+  vector(first, second)
+end function;
+
 define test test-local-rest-values (tags: #["llvm-local-rest-values"])
   let zero-values = method () values() end;
   let one-value = method () values(#"only") end;
@@ -186,6 +198,10 @@ define test test-local-rest-values (tags: #["llvm-local-rest-values"])
   assert-equal(#[2, 3], remaining-applied-values(#[1, 2, 3]));
   assert-equal(#[], remaining-applied-values(#[1]));
   assert-equal(#[], remaining-applied-values(#[]));
+  assert-equal(#[1, 2], gather-first-two-values(#t, #[]));
+  assert-equal(#[3, 4], gather-first-two-values(#f, #[3, 4, 5]));
+  assert-equal(#[3, #f], gather-first-two-values(#f, #[3]));
+  assert-equal(#[#f, #f], gather-first-two-values(#f, #[]));
 end test;
 
 define open generic dispatch-with-marker (a, b, c, #key marker) => (value);
