@@ -76,8 +76,7 @@ jobs:
             --run=test-publish-diagnostics-without-version-support \
             --run=test-partial-build-preserves-other-diagnostics \
             --run=test-saved-document-date \
-            --report=surefire \
-            --report-file="$RUNNER_TEMP/lsp-dylan-tests.xml"
+            --progress=all --report=full 2>&1 | tee "$RUNNER_TEMP/lsp-dylan-tests.log"
 
       - name: Run offline Deft regressions
         id: run_deft
@@ -87,48 +86,58 @@ jobs:
             --run=test-install-stages-downloads \
             --run=test-install-restores-previous-checkout \
             --run=test-install-preserves-published-checkout \
-            --report=surefire \
-            --report-file="$RUNNER_TEMP/deft-tests.xml"
+            --progress=all --report=full 2>&1 | tee "$RUNNER_TEMP/deft-tests.log"
 
       - name: Check that the added regressions passed
-        if: ${{ !cancelled() && (steps.run_lsp.outcome == 'success' || steps.run_deft.outcome == 'success') }}
+        if: ${{ !cancelled() && (steps.build_lsp.outcome == 'success' || steps.build_deft.outcome == 'success') }}
         env:
           LSP_TEST_OUTCOME: ${{ steps.run_lsp.outcome }}
           DEFT_TEST_OUTCOME: ${{ steps.run_deft.outcome }}
         run: |
           python3 - "$RUNNER_TEMP" <<'PY'
           import os
+          import re
           import sys
           from pathlib import Path
-          from xml.etree import ElementTree
 
           reports = {
-              "lsp-dylan-tests.xml": {
+              "lsp-dylan-tests.log": {
                   "test-initialize-and-unsupported-workspace-symbol",
                   "test-publish-saved-diagnostics",
                   "test-publish-diagnostics-without-version-support",
                   "test-partial-build-preserves-other-diagnostics",
                   "test-saved-document-date",
               },
-              "deft-tests.xml": {
+              "deft-tests.log": {
                   "test-install-stages-downloads",
                   "test-install-restores-previous-checkout",
                   "test-install-preserves-published-checkout",
               },
           }
           outcomes = {
-              "lsp-dylan-tests.xml": os.environ["LSP_TEST_OUTCOME"],
-              "deft-tests.xml": os.environ["DEFT_TEST_OUTCOME"],
+              "lsp-dylan-tests.log": os.environ["LSP_TEST_OUTCOME"],
+              "deft-tests.log": os.environ["DEFT_TEST_OUTCOME"],
           }
+          passed_line = re.compile(r"[ \t]*Test ([A-Za-z0-9-]+): PASSED(?: in .+)?")
+          problems = []
           for report, required in reports.items():
-              if outcomes[report] != "success":
+              if outcomes[report] not in {"success", "failure"}:
                   continue
-              root = ElementTree.parse(Path(sys.argv[1]) / report)
+              try:
+                  lines = (Path(sys.argv[1]) / report).read_text(errors="replace").splitlines()
+              except OSError as err:
+                  problems.append(f"Could not read {report}: {err}")
+                  continue
               passed = {
-                  case.get("name") for case in root.iter("testcase")
-                  if all(case.find(status) is None for status in ("failure", "error", "skipped"))
+                  match[1] for line in lines if (match := passed_line.fullmatch(line))
               }
               missing = sorted(required - passed)
+              unexpected = sorted(passed - required)
+              print(f"{report}: {len(required & passed)}/{len(required)} selected tests passed.")
               if missing:
-                  raise SystemExit(f"Missing successful cases in {report} ({', '.join(missing)})")
+                  problems.append(f"Missing PASSED results in {report}: {', '.join(missing)}")
+              if unexpected:
+                  problems.append(f"Unexpected PASSED results in {report}: {', '.join(unexpected)}")
+          if problems:
+              raise SystemExit("\n".join(problems))
           PY

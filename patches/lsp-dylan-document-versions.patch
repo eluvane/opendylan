@@ -455,10 +455,10 @@ index 01579ccf5720ded50c3824318eac59bf281609e2..af69b780975155b2bde35223d7cefd4b
  end function;
  
 diff --git a/sources/json-rpc-tests.dylan b/sources/json-rpc-tests.dylan
-index 48b419703230974e22757c298f160d89ee6ebccc..905cfecad1fce8138437e01fb4b9ed6b6882ed6e 100644
+index 48b419703230974e22757c298f160d89ee6ebccc..cb61d42a601f8f8478c33524f994be5d39b551ba 100644
 --- a/sources/json-rpc-tests.dylan
 +++ b/sources/json-rpc-tests.dylan
-@@ -10,3 +10,172 @@ define test test-send-request ()
+@@ -10,3 +10,178 @@ define test test-send-request ()
    assert-true(starts-with?(output, "Content-Length: "));
    assert-true(find-substring(output, "param1"));
  end test;
@@ -466,7 +466,12 @@ index 48b419703230974e22757c298f160d89ee6ebccc..905cfecad1fce8138437e01fb4b9ed6b
 +define function protocol-session (#rest messages)
 +  let input = with-output-to-string (stream)
 +                for (message in messages)
-+                  write-json-message(stream, print-json-to-string(message));
++                  let payload = if (instance?(message, <string>))
++                                  message
++                                else
++                                  print-json-to-string(message)
++                                end;
++                  write-json-message(stream, payload);
 +                end;
 +              end;
 +  make(<stdio-session>,
@@ -484,9 +489,10 @@ index 48b419703230974e22757c298f160d89ee6ebccc..905cfecad1fce8138437e01fb4b9ed6b
 +end function;
 +
 +define test test-initialize-and-unsupported-workspace-symbol ()
-+  let session = protocol-session(json("jsonrpc", "2.0", "id", 1,
-+                                      "method", "initialize",
-+                                      "params", json("processId", 1, "capabilities", json())),
++  let initialize
++    = concatenate("{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"initialize\",",
++                  "\"params\":{\"processId\":1,\"rootUri\":null,\"capabilities\":{}}}");
++  let session = protocol-session(initialize,
 +                                 json("jsonrpc", "2.0", "id", 2,
 +                                      "method", "workspace/symbol",
 +                                      "params", json("query", "test")));
@@ -494,9 +500,9 @@ index 48b419703230974e22757c298f160d89ee6ebccc..905cfecad1fce8138437e01fb4b9ed6b
 +  dispatch-next-message(session);
 +  let output = protocol-output(session);
 +  let initialized = read-json-message(output);
++  assert-equal(1, element(initialized, "id", default: #f), "initialize response ID");
 +  let capabilities = initialized["result"]["capabilities"];
 +  let sync = capabilities["textDocumentSync"];
-+  assert-equal(1, initialized["id"]);
 +  assert-false(element(capabilities, "workspaceSymbolProvider", default: #f));
 +  assert-true(sync["openClose"]);
 +  assert-equal(1, sync["change"]);
@@ -547,7 +553,7 @@ index 48b419703230974e22757c298f160d89ee6ebccc..905cfecad1fce8138437e01fb4b9ed6b
 +
 +  let output = protocol-output(session);
 +  let initialized = read-json-message(output);
-+  assert-equal(1, initialized["id"]);
++  assert-equal(1, element(initialized, "id", default: #f), "initialize response ID");
 +  let first-result = read-json-message(output)["params"];
 +  assert-equal(saved-uri, first-result["uri"]);
 +  assert-equal(1, first-result["version"]);
@@ -670,6 +676,27 @@ index ed01759aa67a74639619e5571aa32412f311bb27..87a19be7967314d7cc4952af35403fef
      <stdio-session>,
        session-output-stream;
  end module;
+diff --git a/sources/misc.dylan b/sources/misc.dylan
+index 6b709f2a328bee59dd02de45cb9babf2c42f8652..eaf4985a87ceffa35c709495a089b6fc87dc21e4 100644
+--- a/sources/misc.dylan
++++ b/sources/misc.dylan
+@@ -57,12 +57,13 @@ end function;
+ define function find-workspace-root
+     (root-uri, root-path) => (root :: false-or(<directory-locator>))
+   let directory
+-    = if (root-uri)
++    = if (root-uri & root-uri ~== $null)
+         file-uri-to-locator(ensure-trailing-slash(root-uri))
+-      elseif (root-path)
++      elseif (root-path & root-path ~== $null)
+         as(<directory-locator>, root-path)
+       end;
+-  let workspace = ws/find-workspace-file(directory)
++  let workspace = directory
++                    & ws/find-workspace-file(directory)
+                     & ws/load-workspace(directory: directory);
+   if (workspace)
+     ws/workspace-directory(workspace)
 diff --git a/sources/test-suite-library.dylan b/sources/test-suite-library.dylan
 index 3e0a953b7f5786d56faf4cda4016611b18733f26..47365670795314d89e4e0fce3e4cc96b44d8dcd6 100644
 --- a/sources/test-suite-library.dylan
