@@ -126,23 +126,23 @@ define function safe-name (x :: <&lambda>) => (res :: <symbol>)
         *trace-dfm-method-printer*(x.signature-spec)
       end;
   let debug-name = as(<symbol>, format-to-string("%s%s", debug-str, uniquify | ""));
+  let name-string = as(<string>, debug-name);
   let unique-name = element(*lambda-string-table*, debug-name, default: #f);
   if (unique-name)
-    let debug-string = as(<string>, debug-name);
     let name-suffix = find-key(unique-name, curry(\=, x));
     if (name-suffix)
       if (name-suffix == 0)
-        as(<symbol>, output(debug-string))
+        as(<symbol>, output(name-string))
       else
-        as(<symbol>, output(concatenate(debug-string, "-", name-suffix.integer-to-string)))
+        as(<symbol>, output(concatenate(name-string, "-", name-suffix.integer-to-string)))
       end
     else
       *lambda-string-table*[debug-name] := pair(x, unique-name);
-      as(<symbol>, output(concatenate(debug-string, "-", unique-name.size.integer-to-string)))
+      as(<symbol>, output(concatenate(name-string, "-", unique-name.size.integer-to-string)))
     end
   else
     *lambda-string-table*[debug-name] := list(x);
-    as(<symbol>, output(debug-string))
+    as(<symbol>, output(name-string))
   end;
 end;
 
