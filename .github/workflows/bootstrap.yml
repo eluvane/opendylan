@@ -96,7 +96,23 @@ jobs:
           fi
       - name: Build three-stage candidate
         id: bootstrap
-        run: make
+        run: |
+          make || {
+            status=$?
+            shopt -s nullglob
+            for log in Bootstrap.*/logs/compile-*.txt; do
+              grep -HnEm 15 '^(Internal error:|emit .+: Error:)' "$log" || true
+            done
+            exit "$status"
+          }
+      - name: Retain compiler logs after bootstrap failure
+        if: ${{ failure() && steps.bootstrap.outcome == 'failure' }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: bootstrap-logs-${{ matrix.target }}
+          path: Bootstrap.*/logs/compile-*.txt
+          retention-days: 3
+          if-no-files-found: warn
       - name: Run candidate semantic suites
         id: semantic
         run: make check
@@ -192,7 +208,7 @@ jobs:
           bash ../tools/tests/run-dfmc-tests.sh "$OPEN_DYLAN_USER_ROOT/bin/dfmc-testing" \
             "$RUNNER_TEMP/float-vector-division.log" test-single-float-vector-division
 
-      - name: Run compiler block exception tests
+      - name: Run compiler block and multiple value tests
         id: block_exception
         if: ${{ !cancelled() && steps.dfmc_testing.outcome == 'success' }}
         working-directory: sources
@@ -200,7 +216,7 @@ jobs:
           bash ../tools/tests/run-dfmc-tests.sh "$OPEN_DYLAN_USER_ROOT/bin/dfmc-testing" \
             "$RUNNER_TEMP/block-exception.log" \
             test-block-exception-cleanup-order test-block-exception-parallel-handlers \
-            test-block-exception-values
+            test-block-exception-values test-local-rest-values
 
       - name: Run compiler float division cleanup test
         id: float_division_cleanup
@@ -325,7 +341,7 @@ jobs:
             printf '| Compiler primitive folding | %s |\n' "$PRIMITIVE_FOLDING"
             printf '| Compiler integer representation | %s |\n' "$INTEGER_REPRESENTATION"
             printf '| Compiler single-float vector division (x86-64, -O2) | %s |\n' "$FLOAT_VECTOR_DIVISION"
-            printf '| Compiler block exception tests | %s |\n' "$BLOCK_EXCEPTION"
+            printf '| Compiler block and multiple value tests | %s |\n' "$BLOCK_EXCEPTION"
             printf '| Compiler float division cleanup (x86-64) | %s |\n' "$FLOAT_DIVISION_CLEANUP"
             printf '| Build djam | %s |\n' "$DJAM"
             printf '| Jam pkg-config | %s |\n' "$JAM_PKG_CONFIG"

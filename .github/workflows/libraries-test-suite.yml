@@ -3,6 +3,8 @@ run-name: Installed release compiler libraries
 
 on:
   push:
+    branches:
+      - master
     paths-ignore: ['documentation/**', '**.rst', '**.md']
   pull_request:
     branches:
@@ -25,7 +27,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [macos-latest, ubuntu-latest]
+        os: [macos-15-intel, ubuntu-latest]
     steps:
       - uses: actions/checkout@v7
         with:
@@ -46,9 +48,12 @@ jobs:
           source_sha=$(git rev-parse --verify "refs/tags/$tag^{commit}" 2>/dev/null || echo unavailable)
           executable_sha=$(shasum -a 256 "$compiler" | awk '{print $1}')
           suite_sha=$(git rev-parse HEAD)
-          arch=$(uname -m)
-          arch=${arch/#arm64/aarch64}
           os=$(uname -s | tr '[:upper:]' '[:lower:]')
+          arch=$(uname -m)
+          if [ "$os" = darwin ]; then
+            arch=$(lipo -archs "$compiler")
+          fi
+          arch=${arch/#arm64/aarch64}
           target=${OPEN_DYLAN_TARGET_PLATFORM:-$arch-$os}
           config="${OPEN_DYLAN_RELEASE_INSTALL:-$(dirname "$compiler")/..}/share/opendylan/build-scripts/config.jam"
           backend=$(awk '$1 == "SUPPORTED_COMPILER_BACK_ENDS" {print $3}' "$config")
