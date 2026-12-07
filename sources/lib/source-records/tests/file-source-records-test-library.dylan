@@ -13,6 +13,7 @@ define module file-source-records-test-suite
   use common-dylan;
   use file-source-records;
   use streams;
+  use streams-internals, import: { <file-stream> };
   use testworks;
 
   export file-source-records-test-suite;

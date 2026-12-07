@@ -30,6 +30,37 @@ define test lex-multi-line-string-test ()
   //              "embedded double quotes on different lines");
 end test lex-multi-line-string-test;
 
+define function verify-token-range
+    (token :: <byte-string>, start-line :: <integer>, start-column :: <integer>,
+     end-line :: <integer>, end-column :: <integer>,
+     start-type :: <type>, end-type :: <type>)
+  let newlines = make(<byte-string>, size: start-line - 1, fill: '\n');
+  let padding = make(<byte-string>, size: start-column, fill: ' ');
+  let source = concatenate(newlines, padding, token, ",");
+  let fragment = get-token(make-lexer(source));
+  let location = fragment.fragment-source-location;
+  assert-instance?(start-type, location.source-location-start-offset);
+  assert-instance?(end-type, location.source-location-end-offset);
+  assert-equal(vector(start-line, start-column),
+               vector(location.source-location-start-line, location.source-location-start-column));
+  assert-equal(vector(end-line, end-column),
+               vector(location.source-location-end-line, location.source-location-end-column));
+  assert-equal(token, location.source-location-string);
+end function;
+
+define test test-token-column-boundaries ()
+  verify-token-range("x", 1, 4094, 1, 4095, <small-source-offset>, <small-source-offset>);
+  verify-token-range("x", 1, 4095, 1, 4096, <small-source-offset>, <big-source-offset>);
+  verify-token-range("x", 1, 4096, 1, 4097, <big-source-offset>, <big-source-offset>);
+end test;
+
+define test test-token-line-boundaries ()
+  verify-token-range("x", 65535, 0, 65535, 1, <small-source-offset>, <small-source-offset>);
+  verify-token-range("x", 65536, 0, 65536, 1, <big-source-offset>, <big-source-offset>);
+  verify-token-range("\"\"\"a\nb\"\"\"", 65535, 0, 65536, 4,
+                     <small-source-offset>, <big-source-offset>);
+end test;
+
 define test test-otherwise-transition ()
   expect-condition(<error>,
                    make-transition-table(vector(#(#"otherwise" . #"bar"),
@@ -89,6 +120,8 @@ define suite dfmc-reader-test-suite ()
   test lex-integer-test;
   test lex-string-test;
   test lex-multi-line-string-test;
+  test test-token-column-boundaries;
+  test test-token-line-boundaries;
   test test-otherwise-transition;
   test test-end-of-file-handling;
   test test-name-with-leading-numeric;

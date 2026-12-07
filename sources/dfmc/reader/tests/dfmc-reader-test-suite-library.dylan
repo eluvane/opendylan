@@ -25,9 +25,15 @@ define module dfmc-reader-test-suite
   use simple-format;
   use source-records,
     import: { <interactive-source-record>,
+              <small-source-offset>,
+              <big-source-offset>,
               source-location-string,
+              source-location-start-offset,
               source-location-start-line,
-              source-location-end-line };
+              source-location-start-column,
+              source-location-end-offset,
+              source-location-end-line,
+              source-location-end-column };
   use streams,
     import: { <string-stream>,
               stream-contents };

@@ -8,6 +8,7 @@ define class <flat-file-source-record> (<file-source-record>)
   slot cached-source-record-module-name :: false-or(<symbol>) = #f;
   slot cached-source-record-language :: false-or(<symbol>) = #f;
   slot cached-source-record-start-line :: false-or(<integer>) = #f;
+  slot cached-source-record-start-char :: false-or(<integer>) = #f;
   slot cached-source-record-contents :: false-or(<byte-vector>) = #f;
   slot source-record-removed :: <boolean> = #f;
   slot source-record-modified :: <boolean> = #f;
@@ -177,20 +178,34 @@ define method file-source-record-ids (c  == <flat-file-source-record>,
 
 end method;
 
+define function check-flat-file-source-record-date
+    (sr :: <flat-file-source-record>, location :: <locator>) => ();
+  if (source-record-modified?(sr))
+    signal(make(<source-record-missing>,
+                source-record: sr,
+                format-string: "%s was unexpectedly modified during compilation.",
+                format-arguments: list(location)));
+  end;
+end function;
+
 define method call-with-source-record-input-stream
     (fn :: <function>, sr :: <flat-file-source-record>,
      #key check-date? = *check-source-record-date?*) => (#rest fn-values);
   let location =
     // If we are not checking the date we have to check if file exists.
     source-record-location(sr, check-if-exists?: ~check-date?);
-  unless (~check-date? | ~source-record-modified?(sr))
-    signal(make(<source-record-missing>,
-                source-record: sr,
-                format-string: "%s was unexpectedly modified during compilation.",
-                format-arguments: list(location)));
+  if (check-date?)
+    check-flat-file-source-record-date(sr, location);
   end;
+  let start-line = sr.source-record-start-line;
   with-open-source-file (stream = location)
-    stream-skip-lines (stream, sr.source-record-start-line);
+    if (check-date?)
+      let start-char = source-char-offset(sr);
+      check-flat-file-source-record-date(sr, location);
+      stream-position(stream) := start-char;
+    else
+      stream-skip-lines(stream, start-line);
+    end;
     fn(stream);
   end;
 end method;
@@ -221,8 +236,7 @@ end method;
 
 define function cache-file-header-data (sr :: <flat-file-source-record>)
   let location = source-record-location(sr, check-if-exists?: #t);
-  let (headers, lines) = read-file-header(location);
-  sr.cached-source-record-start-line := lines;
+  let (headers, lines, chars) = read-file-header(location);
   let module-strings = element(headers, #"module", default: #f);
   unless (module-strings)
     signal(make(<badly-formed-file-header>,
@@ -237,7 +251,6 @@ define function cache-file-header-data (sr :: <flat-file-source-record>)
                   "module name, which is mandatory",
                 format-arguments: vector(as(<string>, location))))
   end;
-  sr.cached-source-record-module-name := as(<symbol>, module-name);
   let language-strings = element(headers, #"language", default: #f);
   let language-name =
     if (language-strings)
@@ -257,7 +270,10 @@ define function cache-file-header-data (sr :: <flat-file-source-record>)
     else
       "infix-dylan"
     end if;
+  sr.cached-source-record-module-name := as(<symbol>, module-name);
   sr.cached-source-record-language := as(<symbol>, language-name);
+  sr.cached-source-record-start-line := lines;
+  sr.cached-source-record-start-char := chars;
 end function;
 
 define method source-record-name (sr :: <flat-file-source-record>)
@@ -275,12 +291,22 @@ define method source-record-contents
   cached-source-record-contents(sr)
     | (cached-source-record-contents(sr)
          := with-input-from-source-record (stream = sr)
-              read-to-end(stream);
+              let start-char = stream-position(stream);
+              let contents = read-to-end(stream);
+              if (*check-source-record-date?*)
+                check-flat-file-source-record-date(sr, source-record-location(sr));
+                sr.cached-source-record-start-char := start-char;
+              end;
+              contents
             end)
 end method;
 
 define method print-object (sr :: <flat-file-source-record>, stream :: <stream>) => ()
   format(stream, "{flat file %=}", sr.source-record-name);
+end method;
+
+define method source-char-offset (sr :: <flat-file-source-record>) => (offset);
+  sr.cached-source-record-start-char | next-method()
 end method;
 
 define method source-char-offset (sr :: <file-source-record>) => (offset);
