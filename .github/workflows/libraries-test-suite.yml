@@ -1,90 +1,114 @@
-name: libraries-test-suite
-run-name: Installed release compiler libraries
-
-on:
-  push:
-    paths-ignore: ['documentation/**', '**.rst', '**.md']
-  pull_request:
-    branches:
-      - master
-    paths-ignore: ['documentation/**', '**.rst', '**.md']
-
-  # This enables the Run Workflow button on the Actions tab.
-  workflow_dispatch:
-
+name: Stage two diagnostics
+on: workflow_dispatch
 permissions:
   contents: read
-
 defaults:
   run:
     shell: bash
-
 jobs:
-  libraries-test-suite:
+  compare:
+    name: ${{ matrix.target }} (${{ matrix.variant }})
     runs-on: ${{ matrix.os }}
     strategy:
       fail-fast: false
       matrix:
-        os: [macos-latest, ubuntu-latest]
+        include:
+          - {os: ubuntu-latest, target: x86_64-linux, bootstrap_version: '2024.1', variant: current}
+          - {os: ubuntu-latest, target: x86_64-linux, bootstrap_version: '2024.1', variant: previous-block}
+          - {os: ubuntu-latest, target: x86_64-linux, bootstrap_version: '2024.1', variant: previous-float}
+          - {os: ubuntu-24.04-arm, target: aarch64-linux, bootstrap_version: '2026.2', variant: current}
+          - {os: ubuntu-24.04-arm, target: aarch64-linux, bootstrap_version: '2026.2', variant: previous-block}
+    env:
+      BOOTSTRAP_TARGET: ${{ matrix.target }}
+      BOOTSTRAP_VERSION: ${{ matrix.bootstrap_version }}
+      VARIANT: ${{ matrix.variant }}
     steps:
       - uses: actions/checkout@v7
         with:
-          path: od
           fetch-tags: true
           persist-credentials: false
           submodules: recursive
-
-      - uses: dylan-lang/install-opendylan@v3
-
-      - name: Record installed release compiler
-        working-directory: od
+      - name: Install dependencies
         run: |
-          compiler=$(command -v dylan-compiler)
-          compiler=$(python3 -c 'from pathlib import Path; import sys; print(Path(sys.argv[1]).resolve())' "$compiler")
-          version=$("$compiler" -shortversion)
-          tag="v$version.0"
-          source_sha=$(git rev-parse --verify "refs/tags/$tag^{commit}" 2>/dev/null || echo unavailable)
-          executable_sha=$(shasum -a 256 "$compiler" | awk '{print $1}')
-          suite_sha=$(git rev-parse HEAD)
-          arch=$(uname -m)
-          arch=${arch/#arm64/aarch64}
-          os=$(uname -s | tr '[:upper:]' '[:lower:]')
-          target=${OPEN_DYLAN_TARGET_PLATFORM:-$arch-$os}
-          config="${OPEN_DYLAN_RELEASE_INSTALL:-$(dirname "$compiler")/..}/share/opendylan/build-scripts/config.jam"
-          backend=$(awk '$1 == "SUPPORTED_COMPILER_BACK_ENDS" {print $3}' "$config")
-          collector=$(awk -v key="$(printf '%s' "$backend" | tr '[:lower:]' '[:upper:]')_COLLECTOR" '$1 == key {print $3}' "$config")
-          test -n "$backend"
-          test -n "$collector"
-          {
-            printf '### Installed release compiler\n\n'
-            printf -- '- Release %s, source SHA %s at tag %s\n' "$version" "$source_sha" "$tag"
-            printf -- '- Executable SHA-256 %s\n' "$executable_sha"
-            printf -- '- Backend %s, target %s, collector %s, default compilation mode tight\n' "$backend" "$target" "$collector"
-            printf -- '- Library suite (excluding benchmarks) from source SHA %s\n' "$suite_sha"
-          } | tee -a "$GITHUB_STEP_SUMMARY"
-
-      - name: Build libraries-test-suite-app
-        id: build
+          packages=(clang libgc-dev pkg-config)
+          if [ "$BOOTSTRAP_TARGET" = x86_64-linux ]; then
+            packages+=(lldb llvm)
+          fi
+          sudo apt-get update
+          sudo apt-get install -y "${packages[@]}"
+      - name: Check BDWGC finalization queue
+        timeout-minutes: 1
         run: |
-          # We want to use the registry in the sources directory...
-          cd od/sources
-          dylan-compiler -build -jobs 3 libraries-test-suite-app
-
-      - name: Run libraries-test-suite-app
-        id: test
+          source=sources/lib/run-time/tests/boehm-finalization-test.c
+          gc_flags=$(pkg-config --cflags --libs bdw-gc)
+          read -r -a flags <<< "$gc_flags"
+          for mode in atomic lock; do
+            options=()
+            if [ "$mode" = lock ]; then
+              options+=(-DOPEN_DYLAN_TEST_FINALIZATION_LOCK)
+            fi
+            executable="$RUNNER_TEMP/boehm-finalization-$mode"
+            clang -O2 -DGC_THREADS "${options[@]}" "$source" "${flags[@]}" -o "$executable"
+            "$executable"
+          done
+      - name: Install bootstrap seed
         run: |
-          # The pinned Testworks version applies tags only with an explicit run or skip.
-          od/sources/_build/bin/libraries-test-suite-app --run=libraries-test-suite --tag=-benchmark
-
-      - name: Summarize installed release checks
-        if: always()
-        env:
-          BUILD: ${{ steps.build.outcome }}
-          TEST: ${{ steps.test.outcome }}
+          tag="v$BOOTSTRAP_VERSION.0"
+          archive="opendylan-$BOOTSTRAP_VERSION-$BOOTSTRAP_TARGET.tar.bz2"
+          curl --fail --location --retry 3 --output "$RUNNER_TEMP/$archive" \
+            "https://github.com/dylan-lang/opendylan/releases/download/$tag/$archive"
+          tar -xjf "$RUNNER_TEMP/$archive"
+          sha256sum "$RUNNER_TEMP/$archive"
+          seed_commit=$(git rev-parse --verify "refs/tags/$tag^{commit}" 2>/dev/null || echo unavailable)
+          printf 'Bootstrap seed %s, release source SHA %s\n' "$tag" "$seed_commit"
+          printf '%s\n' "$PWD/opendylan-$BOOTSTRAP_VERSION/bin" >> "$GITHUB_PATH"
+      - name: Generate configure
+        run: ./autogen.sh
+      - name: Configure
         run: |
-          {
-            printf '\n### Installed release checks\n\n'
-            printf '| Check | Result |\n| --- | --- |\n'
-            printf '| Build library suite | %s |\n' "$BUILD"
-            printf '| Run library suite | %s |\n' "$TEST"
-          } >> "$GITHUB_STEP_SUMMARY"
+          if [ "$BOOTSTRAP_TARGET" = x86_64-linux ]; then
+            CFLAGS=-O2 ./configure
+          else
+            ./configure
+          fi
+      - name: Select comparison sources
+        run: |
+          before=104fd2152
+          if [[ "$VARIANT" != current ]]; then
+            git fetch --no-tags --depth=6 origin 985861645fc371befcd60747e85d3a42a6ced61d
+            case "$VARIANT" in
+              previous-block) git restore --source="$before" -- sources/dfmc/conversion/convert.dylan ;;
+              previous-float) git restore --source="$before" -- sources/dfmc/{modeling/float-primitives,llvm-back-end/llvm-primitives-float}.dylan ;;
+            esac
+          fi
+          git diff --stat
+      - name: Build first two stages
+        id: stages
+        run: make bootstrap-stage-1 bootstrap-stage-2
+      - name: Show compiler diagnostics
+        if: failure()
+        run: |
+          shopt -s nullglob
+          for log in Bootstrap.2/logs/compile-*.txt; do
+            echo "::group::$log"
+            grep -Ei 'Internal error|No applicable method|Backtrace|emit .*: Error|Serious warning|Error -|Error:|unbound|undefined' "$log" | tail -80 || true
+            tail -90 "$log"
+            echo "::endgroup::"
+          done
+          if [[ -x Bootstrap.2/bin/llvm-runtime-generator ]]; then
+            ldd Bootstrap.2/bin/llvm-runtime-generator
+            Bootstrap.2/bin/dylan-compiler -shortversion || true
+            if command -v strace > /dev/null; then
+              binary="$PWD/Bootstrap.2/bin/llvm-runtime-generator"
+              (cd sources/lib/run-time && strace -e trace=write,writev,exit_group "$binary" ../../dylan/dylan.lid "$BOOTSTRAP_TARGET") || true
+            fi
+          fi
+      - uses: actions/upload-artifact@v7
+        if: failure()
+        with:
+          name: stage-two-${{ matrix.target }}-${{ matrix.variant }}
+          path: |
+            Bootstrap.1/logs/compile-*.txt
+            Bootstrap.2/logs/compile-*.txt
+          retention-days: 2
+          if-no-files-found: warn
