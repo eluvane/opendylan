@@ -59,6 +59,8 @@ def mangle_name_into(buf, name):
     buf.extend(MANGLE_SYMBOLS.get(c, c.lower()))
 
 def mangle_namespace_into(buf, module, library):
+  module = module.lower()
+  library = library.lower()
   if library == 'dylan' and module in MANGLE_DYLAN_MODULE:
     mangle_raw_into(buf, LIBRARY_SEPARATOR)
     mangle_raw_into(buf, DYLAN_MODULE_SEPARATOR)

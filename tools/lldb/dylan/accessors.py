@@ -137,7 +137,11 @@ def dylan_implementation_class_repeated_slot_descriptor(iclass):
 
 def dylan_integer_value(value):
   """Return value as an integer"""
-  return value.GetValueAsUnsigned() >> 2
+  tagged_value = value.GetValueAsUnsigned()
+  word_bits = value.GetTarget().GetAddressByteSize() * 8
+  if tagged_value & (1 << (word_bits - 1)):
+    tagged_value -= 1 << word_bits
+  return tagged_value >> 2
 
 def dylan_is_boolean(value):
   """Return True if this value is a <boolean>"""
