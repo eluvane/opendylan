@@ -19,8 +19,8 @@ define function do-with-open-source-file (f :: <function>, path)
   end;
 end function;
 
-define constant $newline-code = as(<integer>, '\n');
-
 define function stream-skip-lines (stream, nlines)
-  for (i from 0 below nlines) skip-through(stream, $newline-code) end;
+  for (i from 0 below nlines)
+    read-line(stream, on-end-of-stream: #f);
+  end;
 end function;
