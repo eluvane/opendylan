@@ -3,6 +3,7 @@ module: dfmc-testing
 define suite dfmc-test-suite ()
   test optimization-trace-test;
   test test-float-primitive-folding;
+  test test-single-float-vector-division;
   test test-limited-integer-closures;
   test test-limited-integer-locals;
   suite dfmc-typist-algebra-suite;

@@ -29,6 +29,10 @@ Compiler
   a quotient of 1 and a remainder of 3.0.
 * The LLVM back end preserves negative values when reading a mutable
   limited integer from a local variable or closure.
+* The LLVM build on x86-64 Linux disables SLP vectorization for Dylan
+  library bitcode. This avoids a false arithmetic trap when LLVM combines
+  independent floating-point divisions. Code that benefits from SLP may
+  run more slowly. Rebuild affected Dylan libraries to apply the change.
 * Incremental builds on file systems with subsecond timestamps now rebuild
   object files when a dependency changes within the same second.
 

@@ -21,7 +21,9 @@ end library;
 define module common-dylan-test-suite
   use dylan;
   use dylan-extensions,
-    import: { encode-single-float,
+    import: { decode-single-float,
+              decode-double-float,
+              encode-single-float,
               encode-double-float,
               <abstract-integer> };
   use common-dylan-internals;
@@ -43,7 +45,7 @@ define module common-dylan-test-suite
   use file-system,
     import: { file-exists? };
   use operating-system,
-    import: { $os-name };
+    import: { $os-name, $platform-name };
   use transcendentals;
   use byte-vector;
   use machine-words;

@@ -144,23 +144,47 @@ define test test-sequential-float-division ()
   end for;
 end test;
 
-define constant <single-float-triple> = limited(<vector>, of: <single-float>, size: 3);
+define test test-float-division-signed-zero ()
+  let low = as(<machine-word>, 0);
+  for (bits in #[#x00000000, #x80000000])
+    let high = as(<machine-word>, bits);
+    let single = divide-single-float-twice(encode-single-float(high), 2.0s0);
+    assert-equal(high, decode-single-float(single));
 
-define not-inline function divide-single-float-triple! (v :: <single-float-triple>) => ()
-  v[0] := v[1] / 40.0s0;
-  v[1] := v[2] / 40.0s0;
-  v[2] := v[0] / 40.0s0;
+    let double = divide-double-float-twice(encode-double-float(low, high), 2.0d0);
+    let (result-low, result-high) = decode-double-float(double);
+    assert-equal(low, result-low);
+    assert-equal(high, result-high);
+  end for;
+end test;
+
+define test test-float-division-quiet-nan ()
+  let single = encode-single-float(as(<machine-word>, #x7fc00000));
+  let double = encode-double-float(as(<machine-word>, 0), as(<machine-word>, #x7ff80000));
+  assert-equal(#"nan", classify-float(divide-single-float-twice(single, 2.0s0)));
+  assert-equal(#"nan", classify-float(divide-double-float-twice(double, 2.0d0)));
+end test;
+
+define not-inline function record-float-division (divisor :: <double-float>)
+ => (events :: <stretchy-vector>)
+  let events = make(<stretchy-vector>);
+  block ()
+    block ()
+      add!(events, 1.0d0 / divisor);
+    cleanup
+      add!(events, #"cleanup");
+    end block;
+  exception (<division-by-zero-error>)
+    add!(events, #"caught");
+  end block;
+  events
 end function;
 
-define test test-single-float-vector-division ()
-  let v = make(<single-float-triple>, fill: 0.0s0);
-  v[0] := 1.0s0;
-  v[1] := 2.0s0;
-  v[2] := 3.0s0;
-  divide-single-float-triple!(v);
-  assert-equal(0.05s0, v[0]);
-  assert-equal(0.075s0, v[1]);
-  assert-equal(0.00125s0, v[2]);
+// Hardware FP traps are optional on AArch64.
+define test test-float-division-cleanup
+    (when: method () $platform-name == #"x86_64-linux" end)
+  assert-equal(#[2.0d0, #"cleanup"], record-float-division(0.5d0));
+  assert-equal(#[#"cleanup", #"caught"], record-float-division(0.0d0));
 end test;
 
 define test test-integer-length ()
@@ -414,12 +438,14 @@ define suite common-dylan-numerics-test-suite ()
   test test-decode-double-float-subnormal;
   test test-decode-double-float-negative-subnormal;
   test test-float-digits;
+  test test-float-division-cleanup;
+  test test-float-division-quiet-nan;
+  test test-float-division-signed-zero;
   test test-float-precision;
   test test-float-radix-single-float;
   test test-float-radix-double-float;
   test test-integer-length;
   test test-scale-float;
   test test-sequential-float-division;
-  test test-single-float-vector-division;
   test test-truncate-floats;
 end suite;

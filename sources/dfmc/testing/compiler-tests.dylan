@@ -63,6 +63,25 @@ define test test-float-primitive-folding (tags: #["primitive-folding"])
   end;
 end test;
 
+define constant <single-float-triple> = limited(<vector>, of: <single-float>, size: 3);
+
+define not-inline function divide-single-float-triple! (v :: <single-float-triple>) => ()
+  v[0] := v[1] / 40.0s0;
+  v[1] := v[2] / 40.0s0;
+  v[2] := v[0] / 40.0s0;
+end function;
+
+define test test-single-float-vector-division (tags: #["float-vector-division"])
+  let v = make(<single-float-triple>, fill: 0.0s0);
+  v[0] := 1.0s0;
+  v[1] := 2.0s0;
+  v[2] := 3.0s0;
+  divide-single-float-triple!(v);
+  assert-equal(0.05s0, v[0]);
+  assert-equal(0.075s0, v[1]);
+  assert-equal(0.00125s0, v[2]);
+end test;
+
 define constant <closure-integer> = limited(<integer>, min: -2, max: 2);
 
 define not-inline function make-limited-integer-closures

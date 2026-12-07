@@ -245,6 +245,12 @@ rule DylanLibraryFiles image : files {
     local _dll = [ FDLLName $(image) ] ;
     local _ulib = [ FULIBName $(image) ] ;
 
+    local _bitcode_flags ;
+    if $(COMPILER_BACK_END) = llvm && $(TARGET_PLATFORM) = x86_64-linux {
+      # Packed division can trap in unused lanes when the runtime enables FP traps.
+      _bitcode_flags = -fno-slp-vectorize ;
+    }
+
     local _out = [ FGristFiles _glue$(SUFOUT) $(files:S=$(SUFOUT)) ] ;
     local _asm = [ FGristFiles _glue$(SUFASM) $(files:S=$(SUFASM)) ] ;
     local _el  = [ FGristFiles $(files:S=.el) ] ;
@@ -262,12 +268,14 @@ rule DylanLibraryFiles image : files {
         MakeLocate $(_mobj) : $(LOCATE_TARGET) ;
         if $(SUFOUT) != $(SUFOBJ) {
           Cc $(_mobj) : $(_i) ;
+          CCFLAGS on $(_mobj) += $(_bitcode_flags) ;
         }
         LinkDLL $(_dll) : $(_mobj) ;
         UnifyArchive $(_ulib) : $(_mobj) ;
       }
     } else {
       LinkDLL $(_dll) : $(_out) ;
+      LINKFLAGS on $(_dll) += $(_bitcode_flags) ;
 
       if $(COMPILER_BACK_END) = c {
         LINKFLAGS on $(_dll) += [ on $(_dll) FIncludes $(HDRS) ] ;
