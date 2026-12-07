@@ -2167,11 +2167,24 @@ define method emit-computation
 end method;
 */
 
+define function llvm-cell-representation (cell :: <cell>) => (rep :: <&type>)
+  let type = cell-type(cell);
+  let rep = cell-representation(type);
+  if (closed-over?(cell)
+        & instance?(type, <&limited-integer>)
+        & instance?(rep, <&raw-type>))
+    // The raw box and the integer boxing operations both use a full word.
+    dylan-value(#"<raw-machine-word>")
+  else
+    rep
+  end if
+end function;
+
 define method emit-computation
     (back-end :: <llvm-back-end>, m :: <llvm-module>, c :: <make-cell>) => ()
   let value = emit-reference(back-end, m, c.computation-value);
   let tmp = c.temporary;
-  let rep = cell-representation(cell-type(tmp));
+  let rep = llvm-cell-representation(tmp);
   if (closed-over?(tmp))
     let cell = op--make-closed-over-cell(back-end, rep, value);
     temporary-value(tmp) := cell;
@@ -2186,21 +2199,33 @@ end method;
 
 define method emit-computation
     (back-end :: <llvm-back-end>, m :: <llvm-module>, c :: <get-cell-value>) => ()
-  if (closed-over?(c.computation-cell))
-    let cell = emit-reference(back-end, m, c.computation-cell);
-    let rep = cell-representation(cell-type(c.computation-cell));
-    let value = op--get-closed-over-cell(back-end, rep, cell);
-    computation-result(back-end, c, value);
-  else
-    let value = ins--load(back-end, temporary-value(c.computation-cell));
-    computation-result(back-end, c, value);
-  end if;
+  let tmp = c.computation-cell;
+  let value
+    = if (closed-over?(tmp))
+        let cell = emit-reference(back-end, m, tmp);
+        let rep = llvm-cell-representation(tmp);
+        op--get-closed-over-cell(back-end, rep, cell)
+      else
+        let value = ins--load(back-end, temporary-value(tmp));
+        let type = cell-type(tmp);
+        let value-type = llvm-type-forward(value.llvm-value-type);
+        if (instance?(type, <&limited-integer>)
+              & instance?(value-type, <llvm-integer-type>))
+          // The same raw storage types hold signed and unsigned values.
+          let min = ^limited-integer-min(type);
+          op--integer-cast(back-end, value, back-end.%type-table["iWord"],
+                           sext?: min & min < 0)
+        else
+          value
+        end if
+      end if;
+  computation-result(back-end, c, value);
 end method;
 
 define method emit-computation
     (back-end :: <llvm-back-end>, m :: <llvm-module>, c :: <set-cell-value!>) => ()
   let value = emit-reference(back-end, m, c.computation-value);
-  let rep = cell-representation(cell-type(c.computation-cell));
+  let rep = llvm-cell-representation(c.computation-cell);
   if (closed-over?(c.computation-cell))
     let cell = emit-reference(back-end, m, c.computation-cell);
     op--set-closed-over-cell(back-end, rep, cell, value)

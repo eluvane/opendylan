@@ -63,6 +63,51 @@ define test test-float-primitive-folding (tags: #["primitive-folding"])
   end;
 end test;
 
+define constant <closure-integer> = limited(<integer>, min: -2, max: 2);
+
+define not-inline function make-limited-integer-closures
+    (state :: <closure-integer>) => (read-state :: <function>, write-state :: <function>)
+  values(method () => (value :: <closure-integer>, opposite :: <closure-integer>)
+           values(state, -state)
+         end method,
+         method (value :: <closure-integer>) => (new-value :: <closure-integer>)
+           state := value
+         end method)
+end function;
+
+define test test-limited-integer-closures (tags: #["closure-representation"])
+  let (read-first, write-first) = make-limited-integer-closures(-2);
+  let read-second = make-limited-integer-closures(2);
+  let (#rest initial) = read-first();
+  assert-equal(#[-2, 2], initial);
+
+  write-first(1);
+  let (#rest updated) = read-first();
+  assert-equal(#[1, -1], updated);
+  let (#rest unchanged) = read-second();
+  assert-equal(#[2, -2], unchanged);
+end test;
+
+define constant <signed-local-integer> = limited(<integer>, min: -256, max: 255);
+define constant <unsigned-local-integer> = limited(<integer>, min: 0, max: 255);
+
+define not-inline function update-limited-integer-locals
+    (signed-value :: <signed-local-integer>, unsigned-value :: <unsigned-local-integer>,
+     new-signed :: <signed-local-integer>, new-unsigned :: <unsigned-local-integer>)
+ => (before-signed :: <signed-local-integer>, before-unsigned :: <unsigned-local-integer>,
+     after-signed :: <signed-local-integer>, after-unsigned :: <unsigned-local-integer>)
+  let before-signed = signed-value;
+  let before-unsigned = unsigned-value;
+  signed-value := new-signed;
+  unsigned-value := new-unsigned;
+  values(before-signed, before-unsigned, signed-value, unsigned-value)
+end function;
+
+define test test-limited-integer-locals (tags: #["closure-representation"])
+  let (#rest actual) = update-limited-integer-locals(-256, 200, -255, 255);
+  assert-equal(#[-256, 200, -255, 255], actual);
+end test;
+
 define compiler-test reference
   = #{ i=(1, 1) & p=(#f, #f) & p=(#t, #t)
        /* & p=(\+, \+) & p=(#[1], #[1]) */ };
