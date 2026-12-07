@@ -139,14 +139,25 @@ define method op--mv-extract-rest
                      llvm-back-end-value-function(back-end, index),
                      ins--zext(back-end, count, raw-integer-type));
   if (index = 0)
-    let cmp = ins--icmp-uge(back-end, count, i8(1));
-    ins--if (back-end, cmp)
-      // Fill in the 0th value
-      let primary = ins--extractvalue(back-end, mv.llvm-mv-struct, 0);
-      call-primitive(back-end, primitive-vector-element-setter-descriptor,
-                     primary, rest-vector,
-                     llvm-back-end-value-function(back-end, 0));
-    end ins--if;
+    let word-size = back-end-word-size(back-end);
+    let entry = back-end.llvm-builder-function.llvm-function-basic-blocks.first;
+    let scratch
+      = if (entry == back-end.llvm-builder-basic-block)
+          ins--alloca(back-end, $llvm-object-pointer-type, 1, alignment: word-size)
+        else
+          with-insert-before-terminator (back-end, entry)
+            ins--alloca(back-end, $llvm-object-pointer-type, 1, alignment: word-size)
+          end
+        end if;
+    let rest-class :: <&class> = dylan-value(#"<simple-object-vector>");
+    let rest-cast = op--object-pointer-cast(back-end, rest-vector, rest-class);
+    let slot = op--getslotptr(back-end, rest-cast, rest-class, #"vector-element", 0);
+    let has-primary? = ins--icmp-ne(back-end, count, i8(0));
+    let destination = ins--select(back-end, has-primary?, slot, scratch);
+    let primary = ins--extractvalue(back-end, mv.llvm-mv-struct, 0);
+    let value = ins--select(back-end, has-primary?, primary,
+                            emit-reference(back-end, back-end.llvm-builder-module, &false));
+    ins--store(back-end, value, destination, alignment: word-size);
   end if;
   rest-vector
 end method;

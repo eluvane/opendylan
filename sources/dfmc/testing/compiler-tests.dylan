@@ -188,6 +188,34 @@ define test test-local-rest-values (tags: #["llvm-local-rest-values"])
   assert-equal(#[], remaining-applied-values(#[]));
 end test;
 
+define open generic dispatch-with-marker (a, b, c, #key marker) => (value);
+
+define method dispatch-with-marker (a :: <integer>, b, c, #key marker) => (value)
+  marker
+end method;
+
+define not-inline function call-or-report-arguments
+    (operation :: <function>, arguments :: <simple-object-vector>)
+  block ()
+    apply(operation, arguments)
+  exception (condition :: <simple-error>)
+    let details = condition-format-arguments(condition);
+    if (details.size = 2 & details.first == operation)
+      details[1]
+    end
+  end
+end function;
+
+define test test-dispatch-keyword-arguments ()
+  let required = #[#"a", #"b", #"c"];
+  let with-keyword = #[#"a", #"b", #"c", #"marker", #"supplied"];
+  assert-equal(required, call-or-report-arguments(dispatch-with-marker, required));
+  assert-equal(with-keyword, call-or-report-arguments(dispatch-with-marker, with-keyword));
+  assert-equal(#"supplied",
+               call-or-report-arguments(dispatch-with-marker,
+                                        #[1, #"b", #"c", #"marker", #"supplied"]));
+end test;
+
 define compiler-test reference
   = #{ i=(1, 1) & p=(#f, #f) & p=(#t, #t)
        /* & p=(\+, \+) & p=(#[1], #[1]) */ };
