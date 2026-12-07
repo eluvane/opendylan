@@ -27,6 +27,10 @@ Compiler
 * Constant folding now truncates floating-point values toward zero when
   converting them to integers. For example, ``truncate/(7.0, 4.0)`` returns
   a quotient of 1 and a remainder of 3.0.
+* The LLVM back end preserves negative values when reading a mutable
+  limited integer from a local variable or closure.
+* Incremental builds on file systems with subsecond timestamps now rebuild
+  object files when a dependency changes within the same second.
 
 Bundled Library Updates
 =======================

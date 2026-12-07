@@ -73,7 +73,8 @@ jobs:
       - name: Run libraries-test-suite-app
         id: test
         run: |
-          od/sources/_build/bin/libraries-test-suite-app --tag=-benchmark
+          # The pinned Testworks version applies tags only with an explicit run or skip.
+          od/sources/_build/bin/libraries-test-suite-app --run=libraries-test-suite --tag=-benchmark
 
       - name: Summarize installed release checks
         if: always()
