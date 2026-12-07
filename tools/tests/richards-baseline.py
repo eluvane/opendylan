@@ -11,12 +11,20 @@ import shutil
 import statistics
 import subprocess
 import sys
+import tempfile
 import time
 from pathlib import Path
 
 
 REPEATS = 5
 SAMPLE = re.compile(r"^Time: +([0-9]+)\.([0-9]{6})\nSpace: +([0-9]+)$", re.MULTILINE)
+GC_LOG_LIMIT = 64 * 1024
+GC_LOG_FIELDS = (
+    ("Complete collection duration", r"^Complete collection took .+$"),
+    ("World-stopped marking duration", r"^World-stopped marking took .+$"),
+    ("Heap and freed bytes", r"^GC #[0-9]+ freed -?[0-9]+ bytes, heap .+$"),
+    ("In-use heap", r"^In-use heap: .+$"),
+)
 
 
 def command_output(command, **options):
@@ -38,11 +46,45 @@ def read_sample(output):
     return seconds * 1_000_000 + microseconds, allocated
 
 
+def report_gc_run(executable, runtime_env, log_path):
+    print("\n### Typed Richards with BDWGC logging\n", flush=True)
+    capture = b""
+    with tempfile.TemporaryDirectory() as temporary:
+        raw_log = Path(temporary) / "bdwgc.log"
+        gc_env = dict(runtime_env, GC_PRINT_STATS="1", GC_LOG_FILE=str(raw_log),
+                      GC_ONLY_LOG_TO_FILE="1")
+        try:
+            elapsed, allocated = read_sample(command_output([executable], env=gc_env))
+        finally:
+            if raw_log.is_file():
+                with raw_log.open("rb") as stream:
+                    capture = stream.read(GC_LOG_LIMIT + 1)
+                log_path.write_bytes(capture[:GC_LOG_LIMIT])
+
+    print(f"- Instrumented workload elapsed {elapsed} µs, reported allocated {allocated} bytes")
+    print("- Collector records cover the full process, including startup and warmup")
+    if not capture:
+        print("- No BDWGC collector records were emitted")
+        return
+
+    log = capture[:GC_LOG_LIMIT].decode("utf-8", errors="replace")
+    if len(capture) > GC_LOG_LIMIT:
+        print(f"- Raw collector log capped at {GC_LOG_LIMIT} bytes")
+        log = log.rpartition("\n")[0]
+    for label, pattern in GC_LOG_FIELDS:
+        records = re.findall(pattern, log, re.MULTILINE)
+        if records:
+            print(f"- {label}, {len(records)} captured records. Last captured `{records[-1]}`")
+        else:
+            print(f"- {label} was absent from the capture")
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("compiler", type=Path, help="Path to the staged dylan-compiler")
     parser.add_argument("--backend", required=True, help="Back end to use for this build")
     parser.add_argument("--collector", required=True, help="Collector in the staged runtime")
+    parser.add_argument("--gc-log", type=Path, help="Save a bounded BDWGC log from a separate run")
     args = parser.parse_args()
 
     if platform.system() != "Linux":
@@ -59,7 +101,10 @@ def main():
     library = build_root / "lib" / "libtyped-richards.so"
     lid = Path("testing/benchmarks/richards/typed-richards.lid")
     build = [compiler, "-build", "-jobs", "1", "-back-end", args.backend, str(lid)]
-    version = command_output([compiler, "-shortversion"])
+    build_env = dict(os.environ, OPEN_DYLAN_USER_ROOT=str(build_root))
+    for option in ("GC_PRINT_STATS", "GC_PRINT_VERBOSE_STATS", "GC_LOG_FILE"):
+        build_env.pop(option, None)
+    version = command_output([compiler, "-shortversion"], env=build_env)
     revision = command_output(["git", "rev-parse", "HEAD"], cwd=repo)
     digest = hashlib.sha256(compiler.read_bytes()).hexdigest()
     cpu_info = Path("/proc/cpuinfo").read_text(encoding="utf-8")
@@ -73,7 +118,6 @@ def main():
     print(f"- Build from `sources/` with `{shlex.join(map(str, build))}` and default tight mode")
     print(f"- Prior workload artifacts present `{executable.exists() or library.exists()}`", flush=True)
 
-    build_env = dict(os.environ, OPEN_DYLAN_USER_ROOT=str(build_root))
     started = time.perf_counter()
     subprocess.run(
         build, cwd=repo / "sources", env=build_env, stdout=sys.stderr,
@@ -108,6 +152,9 @@ def main():
         for series in zip(*samples)
     )
     print(f"| Min / median / max | {elapsed_spread} | {allocated_spread} |")
+
+    if args.gc_log and args.collector == "BDW_GC":
+        report_gc_run(executable, runtime_env, args.gc_log)
 
 
 if __name__ == "__main__":

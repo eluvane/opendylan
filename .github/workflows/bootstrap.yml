@@ -1,46 +1,252 @@
 name: Bootstrap
+run-name: Candidate compiler bootstrap
 
 on:
   push:
     paths-ignore: ['documentation/**', '**.rst', '**.md']
   pull_request:
     paths-ignore: ['documentation/**', '**.rst', '**.md']
+  workflow_dispatch:
+    inputs:
+      measure_richards:
+        description: Measure the candidate Richards baseline on x86-64
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+defaults:
+  run:
+    shell: bash
 
 jobs:
   build:
+    name: build (${{ matrix.os }})
     runs-on: ${{ matrix.os }}
     strategy:
+      fail-fast: false
       matrix:
-        os: [ubuntu-latest]
+        include:
+          - os: ubuntu-latest
+            target: x86_64-linux
+            bootstrap_version: '2024.1'
+          - os: ubuntu-24.04-arm
+            target: aarch64-linux
+            bootstrap_version: '2026.2'
+    env:
+      BOOTSTRAP_TARGET: ${{ matrix.target }}
+      BOOTSTRAP_VERSION: ${{ matrix.bootstrap_version }}
     steps:
       - uses: actions/checkout@v7
         with:
+          fetch-tags: true
+          persist-credentials: false
           submodules: recursive
-      - name: Install Dependencies
+      - name: Install dependencies
         run: |
-            if [ "$RUNNER_OS" == "Linux" ]; then
-              sudo apt-get install libgc-dev
-            fi
-            if [ "$RUNNER_OS" == "macOS" ]; then
-              brew install autoconf automake bdw-gc
-            fi
-        shell: bash
-      - name: Install bootstrap compiler
+          packages=(clang libgc-dev pkg-config)
+          if [ "$BOOTSTRAP_TARGET" = x86_64-linux ]; then
+            packages+=(lldb llvm)
+          fi
+          sudo apt-get update
+          sudo apt-get install -y "${packages[@]}"
+      - name: Check BDWGC finalization queue
+        timeout-minutes: 1
         run: |
-            if [ "$RUNNER_OS" == "Linux" ]; then
-              curl -LO https://github.com/dylan-lang/opendylan/releases/download/v2024.1.0/opendylan-2024.1-x86_64-linux.tar.bz2
-              tar xvf opendylan-2024.1-x86_64-linux.tar.bz2
+          source=sources/lib/run-time/tests/boehm-finalization-test.c
+          gc_flags=$(pkg-config --cflags --libs bdw-gc)
+          read -r -a flags <<< "$gc_flags"
+          for mode in atomic lock; do
+            options=()
+            if [ "$mode" = lock ]; then
+              options+=(-DOPEN_DYLAN_TEST_FINALIZATION_LOCK)
             fi
-            if [ "$RUNNER_OS" == "macOS" ]; then
-              curl -LO https://github.com/dylan-lang/opendylan/releases/download/v2024.1.0/opendylan-2024.1-x86_64-darwin.tar.bz2
-              tar xvf opendylan-2020.1-x86_64-darwin.tar.bz2
-            fi
-            echo "`pwd`/opendylan-2024.1/bin" >> $GITHUB_PATH
+            executable="$RUNNER_TEMP/boehm-finalization-$mode"
+            clang -O2 -DGC_THREADS "${options[@]}" "$source" "${flags[@]}" -o "$executable"
+            "$executable"
+          done
+      - name: Install bootstrap seed
+        run: |
+          tag="v$BOOTSTRAP_VERSION.0"
+          archive="opendylan-$BOOTSTRAP_VERSION-$BOOTSTRAP_TARGET.tar.bz2"
+          curl --fail --location --retry 3 --output "$RUNNER_TEMP/$archive" \
+            "https://github.com/dylan-lang/opendylan/releases/download/$tag/$archive"
+          tar -xjf "$RUNNER_TEMP/$archive"
+          sha256sum "$RUNNER_TEMP/$archive"
+          seed_commit=$(git rev-parse --verify "refs/tags/$tag^{commit}" 2>/dev/null || echo unavailable)
+          printf 'Bootstrap seed %s, release source SHA %s\n' "$tag" "$seed_commit"
+          printf '%s\n' "$PWD/opendylan-$BOOTSTRAP_VERSION/bin" >> "$GITHUB_PATH"
       - name: Generate configure
         run: ./autogen.sh
       - name: Configure
         run: ./configure
-      - name: Build
+      - name: Build three-stage candidate
+        id: bootstrap
         run: make
-      - name: Run Tests
+      - name: Run candidate semantic suites
+        id: semantic
         run: make check
+
+      - name: Record candidate compiler and set Stage 3 paths
+        id: candidate
+        if: ${{ !cancelled() && steps.bootstrap.outcome == 'success' }}
+        run: |
+          compiler="$PWD/Bootstrap.2/bin/dylan-compiler"
+          config=sources/jamfiles/config.jam
+          source_sha=$(git rev-parse HEAD)
+          version=$("$compiler" -shortversion)
+          executable_sha=$(sha256sum "$compiler" | awk '{print $1}')
+          stage_3_sha=$(sha256sum "$PWD/Bootstrap.3/bin/dylan-compiler" | awk '{print $1}')
+          target=$(awk '$1 == "TARGET_PLATFORM" {print $3}' Makefile)
+          backend=$(awk '$1 == "SUPPORTED_COMPILER_BACK_ENDS" {print $3}' "$config")
+          collector=$(awk -v key="${backend^^}_COLLECTOR" '$1 == key {print $3}' "$config")
+          native_cc=$(awk '$1 == "CC" {print $3}' "$config")
+          native_cc_version=$("$native_cc" --version | sed -n '1p')
+          test "$target" = "$BOOTSTRAP_TARGET"
+          test -n "$backend"
+          test -n "$collector"
+          {
+            printf '### Candidate compiler\n\n'
+            printf -- '- Build %s from source SHA %s using bootstrap seed %s\n' "$version" "$source_sha" "$BOOTSTRAP_VERSION"
+            printf -- '- Bootstrap.2 executable SHA-256 %s for Stage 3 library builds\n' "$executable_sha"
+            printf -- '- Bootstrap.3 executable SHA-256 %s for isolated incremental builds and LLDB\n' "$stage_3_sha"
+            printf -- '- Backend %s, target %s, collector %s, default compilation mode tight\n' "$backend" "$target" "$collector"
+            printf -- '- Native C compiler %s\n' "$native_cc_version"
+          } | tee -a "$GITHUB_STEP_SUMMARY"
+          {
+            printf 'CANDIDATE_COMPILER=%s\n' "$compiler"
+            printf 'CANDIDATE_BACKEND=%s\n' "$backend"
+            printf 'CANDIDATE_COLLECTOR=%s\n' "$collector"
+            printf 'OPEN_DYLAN_TARGET_PLATFORM=%s\n' "$target"
+            printf 'OPEN_DYLAN_USER_ROOT=%s\n' "$PWD/Bootstrap.3"
+            printf 'OPEN_DYLAN_USER_SOURCES=%s\n' "$PWD/sources"
+            printf 'OPEN_DYLAN_USER_REGISTRIES=%s\n' "$PWD/sources/registry"
+          } >> "$GITHUB_ENV"
+
+      - name: Compare clean and incremental compiler builds
+        id: incremental
+        if: ${{ !cancelled() && steps.candidate.outcome == 'success' }}
+        run: bash tools/tests/compiler-incremental.sh "$OPEN_DYLAN_USER_ROOT/bin/dylan-compiler"
+
+      - name: Build candidate DFMC tests
+        id: dfmc_testing
+        if: ${{ !cancelled() && steps.candidate.outcome == 'success' && matrix.target == 'x86_64-linux' }}
+        working-directory: sources
+        run: |
+          perl ../build/fdmake.pl --compiler "\"$CANDIDATE_COMPILER\" -build -verbose -jobs 2" dfmc-testing
+
+      - name: Run compiler optimization trace test
+        id: optimization_trace
+        if: ${{ !cancelled() && steps.dfmc_testing.outcome == 'success' }}
+        working-directory: sources
+        run: |
+          report="$RUNNER_TEMP/optimization-trace.log"
+          "$OPEN_DYLAN_USER_ROOT/bin/dfmc-testing" --tag=optimization-trace --report=full | tee "$report"
+          grep -Eq '^Ran 1 test(:|$)' "$report"
+          grep -Fq 'optimization-trace-test' "$report"
+
+      - name: Run compiler primitive folding test
+        id: primitive_folding
+        if: ${{ !cancelled() && steps.dfmc_testing.outcome == 'success' }}
+        working-directory: sources
+        run: |
+          report="$RUNNER_TEMP/primitive-folding.log"
+          "$OPEN_DYLAN_USER_ROOT/bin/dfmc-testing" --tag=primitive-folding --report=full | tee "$report"
+          grep -Eq '^Ran 1 test(:|$)' "$report"
+          grep -Fq 'test-float-primitive-folding' "$report"
+
+      - name: Build candidate djam
+        id: djam
+        if: ${{ !cancelled() && steps.candidate.outcome == 'success' && matrix.target == 'x86_64-linux' }}
+        run: |
+          "$CANDIDATE_COMPILER" -build -jobs 2 djam
+
+      - name: Run Jam pkg-config regression
+        id: jam_pkg_config
+        if: ${{ !cancelled() && steps.djam.outcome == 'success' }}
+        run: sh sources/jamfiles/tests/pkg-config-test.sh "$OPEN_DYLAN_USER_ROOT/bin/djam"
+
+      - name: Run Jam C header dependency regression
+        id: jam_c_headers
+        if: ${{ !cancelled() && steps.djam.outcome == 'success' }}
+        run: sh sources/jamfiles/tests/c-header-dependencies-test.sh "$OPEN_DYLAN_USER_ROOT/bin/djam"
+
+      - name: Run LLVM temporary bitcode regression
+        id: llvm_bitcode
+        if: ${{ !cancelled() && steps.candidate.outcome == 'success' && matrix.target == 'x86_64-linux' }}
+        run: |
+          llvm-as --version
+          llvm-dis --version
+          perl build/fdmake.pl --compiler "\"$CANDIDATE_COMPILER\" -build -verbose -jobs 2" llvm-test-suite-app
+          python3 sources/lib/llvm/tests/check-temporary-bitcode.py "$OPEN_DYLAN_USER_ROOT/bin/llvm-test-suite-app"
+
+      - name: Test LLDB binding lookup with candidate compiler
+        id: lldb_lookup
+        if: ${{ !cancelled() && steps.candidate.outcome == 'success' && matrix.target == 'x86_64-linux' }}
+        run: |
+          lldb --version
+          python3 tools/lldb/check_case_insensitive_lookup.py "$OPEN_DYLAN_USER_ROOT/bin/dylan-compiler"
+
+      - name: Run LLDB Python tests
+        id: lldb_python
+        if: ${{ !cancelled() && matrix.target == 'x86_64-linux' }}
+        run: python3 -m unittest discover -s tools/tests -p 'test_lldb_*.py'
+
+      - name: Measure candidate Richards baseline
+        id: richards
+        if: >-
+          ${{ !cancelled() && steps.candidate.outcome == 'success' && matrix.target == 'x86_64-linux' &&
+              ((github.event_name == 'workflow_dispatch' && inputs.measure_richards) ||
+               (github.event_name == 'push' && contains(github.event.head_commit.message, '[measure]'))) }}
+        run: |
+          python3 tools/tests/richards-baseline.py "$CANDIDATE_COMPILER" \
+            --backend "$CANDIDATE_BACKEND" --collector "$CANDIDATE_COLLECTOR" \
+            --gc-log "$RUNNER_TEMP/richards-gc.log" |
+            tee -a "$GITHUB_STEP_SUMMARY"
+
+      - name: Upload Richards collector log
+        if: >-
+          ${{ !cancelled() && env.CANDIDATE_COLLECTOR == 'BDW_GC' &&
+              (steps.richards.outcome == 'success' || steps.richards.outcome == 'failure') }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: richards-gc-${{ matrix.target }}
+          path: ${{ runner.temp }}/richards-gc.log
+          retention-days: 3
+          if-no-files-found: ignore
+
+      - name: Summarize candidate coverage
+        if: always()
+        env:
+          BOOTSTRAP: ${{ steps.bootstrap.outcome }}
+          SEMANTIC: ${{ steps.semantic.outcome }}
+          INCREMENTAL: ${{ steps.incremental.outcome }}
+          DFMC_TESTING: ${{ steps.dfmc_testing.outcome }}
+          OPTIMIZATION_TRACE: ${{ steps.optimization_trace.outcome }}
+          PRIMITIVE_FOLDING: ${{ steps.primitive_folding.outcome }}
+          DJAM: ${{ steps.djam.outcome }}
+          JAM_PKG_CONFIG: ${{ steps.jam_pkg_config.outcome }}
+          JAM_C_HEADERS: ${{ steps.jam_c_headers.outcome }}
+          LLVM_BITCODE: ${{ steps.llvm_bitcode.outcome }}
+          LLDB_LOOKUP: ${{ steps.lldb_lookup.outcome }}
+          LLDB_PYTHON: ${{ steps.lldb_python.outcome }}
+          RICHARDS: ${{ steps.richards.outcome }}
+        run: |
+          {
+            printf '### Candidate checks on %s\n\n' "$BOOTSTRAP_TARGET"
+            printf '| Check | Result |\n| --- | --- |\n'
+            printf '| Three-stage bootstrap | %s |\n' "$BOOTSTRAP"
+            printf '| Semantic suites including C-FFI, reader and headless DUIM | %s |\n' "$SEMANTIC"
+            printf '| Clean and incremental builds across libraries (Bootstrap.3 compiler) | %s |\n' "$INCREMENTAL"
+            printf '| Build DFMC test executable | %s |\n' "$DFMC_TESTING"
+            printf '| Compiler optimization trace | %s |\n' "$OPTIMIZATION_TRACE"
+            printf '| Compiler primitive folding | %s |\n' "$PRIMITIVE_FOLDING"
+            printf '| Build djam | %s |\n' "$DJAM"
+            printf '| Jam pkg-config | %s |\n' "$JAM_PKG_CONFIG"
+            printf '| Jam C header dependencies | %s |\n' "$JAM_C_HEADERS"
+            printf '| LLVM temporary bitcode | %s |\n' "$LLVM_BITCODE"
+            printf '| Live LLDB Dylan lookup | %s |\n' "$LLDB_LOOKUP"
+            printf '| LLDB Python tests | %s |\n' "$LLDB_PYTHON"
+            printf '| Richards baseline (opt-in) | %s |\n' "$RICHARDS"
+          } >> "$GITHUB_STEP_SUMMARY"
