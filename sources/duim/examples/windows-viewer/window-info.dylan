@@ -101,7 +101,7 @@ define variable *parent* :: false-or(<HWND>) = #f;
 define constant $children :: <stretchy-vector> = make(<stretchy-vector>);
 
 define macro <WNDENUMPROC>-callback-wrapper
-  { <WNDENUMPROC>-callback-wrapper(?new:name,?old:name) } =>
+  { <WNDENUMPROC>-callback-wrapper(?new:name, ?old:name) } =>
     { define C-callable-wrapper ?new of ?old
         parameter hWnd :: <HWND>;
         parameter lParam :: <LPARAM>;

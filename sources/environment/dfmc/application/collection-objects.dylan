@@ -85,7 +85,7 @@ end method do-collection-elements;
 /// Shared utility
 
 define method do-collection-contents
-    (application :: <dfmc-application>,collection :: <collection-object>,
+    (application :: <dfmc-application>, collection :: <collection-object>,
      type :: one-of(#"keys", #"elements"),
      #key range :: false-or(<range>) = #f,
           function :: false-or(<function>) = #f)

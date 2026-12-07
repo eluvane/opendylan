@@ -57,7 +57,7 @@ define method initialize(record :: <odbc-record>, #key rowset-size :: <integer>)
           assert-odbc-goodness(return-code, environment-handle,
                                 connection-handle, statement-handle);
 
-          format-out("making binding with rowset size %=\n",rowset-size);
+          format-out("making binding with rowset size %=\n", rowset-size);
           let binding = make(<binding>,
                              rowset-size: rowset-size,
                              name: name,
@@ -66,8 +66,8 @@ define method initialize(record :: <odbc-record>, #key rowset-size :: <integer>)
                              scale: scale,
                              nullable: if (nullable = 0) #f else #t end if);
 
-          if (null-pointer?(binding.storage) = #f &
-              null-pointer?(binding.data-length) = #f)
+          when (~null-pointer?(binding.storage)
+                & ~null-pointer?(binding.data-length))
             let return-code = nice-SQLBindCol(statement-handle,
                                               column-number,
                                               binding.c-data-type,
@@ -76,7 +76,7 @@ define method initialize(record :: <odbc-record>, #key rowset-size :: <integer>)
                                               binding.data-length);
             assert-odbc-goodness(return-code, environment-handle,
                                  connection-handle, statement-handle);
-          end if;
+          end when;
 
           binding;
         end method;
@@ -139,7 +139,7 @@ define method rowset-lookup(storage :: <c-char*>, size :: <integer>, i :: <integ
 //                                     as (<character>, pointer-value(storage, index: i))); end for;
 //
 //format-out("\n");
-  format-out("size is %=\n",size);
+  format-out("size is %=\n", size);
   pointer-value-address(storage, index: i * size);
 end method;
 

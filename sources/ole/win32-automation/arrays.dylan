@@ -52,7 +52,7 @@ define method make( class :: subclass(<ole-array>), #rest rest-args,
       if ( dimensions ~== %no-value ) size(dimensions) else 1 end if;
     let result :: <ole-array> =
       with-stack-structure ( bounds :: <LPSAFEARRAYBOUND>,
-			     element-count: max(ndims,1) )
+                             element-count: max(ndims, 1) )
 	bounds.cElements-value := size-arg;
 	bounds.lLbound-value := 0;
         unless ( dimensions == %no-value )

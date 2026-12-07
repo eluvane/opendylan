@@ -257,7 +257,7 @@ end method indexed-variant;
 
 define sealed method pointer-value( varptr :: <LPVARIANT>, #key index = 0 )
 		=> value :: <object>;
-  let var :: <LPVARIANT> = indexed-variant(varptr,index);
+  let var :: <LPVARIANT> = indexed-variant(varptr, index);
   let type :: <U16> = var.vt-value;
   if ( type = $VT-NULL )
     $SQL-NULL
@@ -283,7 +283,7 @@ end method pointer-value;
 
 define sealed method pointer-value-setter( value :: <integer>,
 		varptr :: <LPVARIANT>, #key index = 0 ) => value :: <object>;
-  let var :: <LPVARIANT> = indexed-variant(varptr,index);
+  let var :: <LPVARIANT> = indexed-variant(varptr, index);
   VariantClear(var); // release any previous value
   // Always store as 32 bits so that the other program will get the right
   // value even if it assumes VT_I4 without checking.
@@ -299,7 +299,7 @@ end;
 
 define sealed method pointer-value-setter( value :: <machine-word>,
 		varptr :: <LPVARIANT>, #key index = 0) => value :: <object>;
-  let var :: <LPVARIANT> = indexed-variant(varptr,index);
+  let var :: <LPVARIANT> = indexed-variant(varptr, index);
   VariantClear(var); // release any previous value
   var.vt-value := $VT-I4;
   var.u-value.lVal-value := value;
@@ -308,7 +308,7 @@ end;
 
 define sealed method pointer-value-setter( value :: <character>,
 		varptr :: <LPVARIANT>, #key index = 0 ) => value :: <object>;
-  let var :: <LPVARIANT> = indexed-variant(varptr,index);
+  let var :: <LPVARIANT> = indexed-variant(varptr, index);
   VariantClear(var); // release any previous value
   var.vt-value := $VT-UI1;
   var.u-value.lVal-value := 0;
@@ -319,7 +319,7 @@ end;
 
 define sealed method pointer-value-setter( value :: <boolean>,
 		varptr :: <LPVARIANT>, #key index = 0 ) => value :: <object>;
-  let var :: <LPVARIANT> = indexed-variant(varptr,index);
+  let var :: <LPVARIANT> = indexed-variant(varptr, index);
   VariantClear(var); // release any previous value
   var.vt-value := $VT-BOOL;
   var.u-value.bool-value := value;
@@ -332,7 +332,7 @@ define constant set-variant-pointer =
 	   variant-type :: <U16>,
 	   pointer :: <C-pointer>) => pointer :: <C-pointer>;
 
-	let var :: <LPVARIANT> = indexed-variant(varptr,index);
+        let var :: <LPVARIANT> = indexed-variant(varptr, index);
 	VariantClear(var); // release any previous value
 	var.vt-value := variant-type;
 	var.u-value.ptr-value := pointer
@@ -410,7 +410,7 @@ end;
 
 define sealed method pointer-value-setter( value :: <single-float>,
 		varptr :: <LPVARIANT>, #key index = 0) => value :: <object>;
-  let var :: <LPVARIANT> = indexed-variant(varptr,index);
+  let var :: <LPVARIANT> = indexed-variant(varptr, index);
   VariantClear(var); // release any previous value
   var.vt-value := $VT-R4;
   var.u-value.fltVal-value := value;
@@ -419,7 +419,7 @@ end;
 
 define sealed method pointer-value-setter( value :: <double-float>,
 		varptr :: <LPVARIANT>, #key index = 0) => value :: <object>;
-  let var :: <LPVARIANT> = indexed-variant(varptr,index);
+  let var :: <LPVARIANT> = indexed-variant(varptr, index);
   VariantClear(var); // release any previous value
   var.vt-value := $VT-R8;
   var.u-value.dblVal-value := value;
@@ -428,7 +428,7 @@ end;
 
 define sealed method pointer-value-setter( value :: <double-integer>,
 		varptr :: <LPVARIANT>, #key index = 0) => value :: <object>;
-  let var :: <LPVARIANT> = indexed-variant(varptr,index);
+  let var :: <LPVARIANT> = indexed-variant(varptr, index);
   VariantClear(var); // release any previous value
   var.vt-value := $VT-CY;
   pointer-value(var.u-value.cyVal-value) := value;
@@ -454,7 +454,7 @@ define sealed method pointer-value-setter (value :: <object>,
 				    varptr :: <LPVARIANT>, #key index = 0)
  => value :: <object>;
   error("Automation VARIANTARG can't represent the value %=", value);
-  VariantClear(indexed-variant(varptr,index));
+  VariantClear(indexed-variant(varptr, index));
   value
 end;
 
@@ -672,7 +672,7 @@ end;
 define method pointer-value-setter( arg-spec :: <ole-value-arg-spec>,
 		varptr :: <LPVARIANT>, #key index = 0) => value :: <object>;
   let vt = arg-spec.arg-spec-vt;
-  let var :: <LPVARIANT> = indexed-variant(varptr,index);
+  let var :: <LPVARIANT> = indexed-variant(varptr, index);
   let value = arg-spec.arg-spec-value;
   let varu = var.u-value;
   let var-vt = vt-for-variant(vt);
@@ -870,7 +870,7 @@ define method pointer-value-setter( type :: <object>,
   if ( ~ zero?(index) )
     set-typedesc(type, pointer-value-address(t, index: index))
   else
-    set-typedesc(type,t)
+    set-typedesc(type, t)
   end if;
   type
 end method pointer-value-setter;

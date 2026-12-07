@@ -16,7 +16,7 @@ define method write-coff-file (file :: <string>, data :: <coff-file>) => ()
 end method;
 
 define method write-coff-file (file :: <locator>, data :: <coff-file>) => ()
-  let stream = make(<file-stream>, locator: file, direction: output:);
+  let stream = make(<file-stream>, locator: file, direction: #"output");
   block ()
     write-coff-file(stream, data);
   cleanup

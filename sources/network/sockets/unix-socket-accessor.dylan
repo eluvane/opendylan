@@ -130,7 +130,7 @@ define function unix-socket-error
                format-arguments: format-arguments, host-port: host-port,
                host-address: host-address);
       $ENOTCONN, $ENETRESET, $ESHUTDOWN, $ECONNABORTED,
-      $ETIMEDOUT,$ECONNRESET =>
+      $ETIMEDOUT, $ECONNRESET =>
         high-level-error :=
           make(<connection-closed>, details: unix-condition-object,
                format-string: format-string,

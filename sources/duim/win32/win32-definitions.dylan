@@ -79,11 +79,11 @@ define generic LOWORD ( n :: <object> ) => value :: <U16>;
 define generic HIWORD ( n :: <object> ) => value :: <U16>;
 
 define inline method LOWORD ( n :: <integer> ) => value :: <U16>;
-    logand(n,#xFFFF)
+    logand(n, #xFFFF)
 end LOWORD;
 
 define inline method HIWORD ( n :: <integer> ) => value :: <U16>;
-    logand( ash(n,-16), #xFFFF)
+    logand( ash(n, -16), #xFFFF)
 end HIWORD;
 
 define inline method LOWORD ( n :: <machine-word> ) => value :: <U16>;
@@ -92,7 +92,7 @@ end LOWORD;
 
 // Not inline because of Bug 2262.
 define method HIWORD ( n :: <machine-word> ) => value :: <U16>;
-  as(<integer>, u%shift-right(n,16))
+  as(<integer>, u%shift-right(n, 16))
 end HIWORD;
 
 define method LOWORD ( n :: <double-integer> ) => value :: <U16>;
@@ -110,7 +110,7 @@ define sealed method MAKELONG ( wLow :: <ambiguous-short>,
   if ( wHigh > #x0FFF | wHigh < 0 )
     %logior(low, u%shift-left(as(<machine-word>, logand(wHigh, #xFFFF)), 16))
   else
-    logior(low, ash(wHigh,16))
+    logior(low, ash(wHigh, 16))
   end if
 end MAKELONG;
 
@@ -136,11 +136,11 @@ define function LPARAM-TO-XY( lparam ) => ( x :: <S16> , y :: <S16> );
 end LPARAM-TO-XY;
 
 define inline method LOBYTE ( n :: <integer> ) => value :: <U8>;
-  logand(n,#xFF)
+  logand(n, #xFF)
 end LOBYTE;
 
 define inline method HIBYTE ( n :: <integer> ) => value :: <U8>;
-  logand(ash(n,-8), #xFF)
+  logand(ash(n, -8), #xFF)
 end HIBYTE;
 
 define method LOBYTE ( n :: <machine-word> ) => value :: <U8>;
@@ -153,7 +153,7 @@ end HIBYTE;
 
 define sealed method MAKEWORD ( low-byte :: <integer>, high-byte :: <integer> )
  => value :: <U16>;
-  logior(logand(low-byte, #xFF), ash(logand(high-byte, #xFF),8))
+  logior(logand(low-byte, #xFF), ash(logand(high-byte, #xFF), 8))
 end MAKEWORD;
 
 
@@ -169,19 +169,19 @@ end MAKEINTRESOURCE;
 
 define inline function RGB(red :: <U8>, green :: <U8>, blue :: <U8> )
                          => value :: <integer>;
-  logior ( logior(red, ash(green,8)), ash(blue,16) )
+  logior ( logior(red, ash(green, 8)), ash(blue, 16) )
 end RGB;
 
 define inline function GetRValue(rgb :: <integer>) => red :: <U8>;
-  logand(#xFF,rgb)
+  logand(#xFF, rgb)
 end;
 
 define inline function GetGValue(rgb :: <integer>) => green :: <U8>;
-  logand(#xFF, ash(rgb,-8))
+  logand(#xFF, ash(rgb, -8))
 end;
 
 define inline function GetBValue(rgb :: <integer>) => blue :: <U8>;
-  logand(#xFF, ash(rgb,-16))
+  logand(#xFF, ash(rgb, -16))
 end;
 
 define inline function MAKELPARAM(l, h); MAKELONG(l, h) end;

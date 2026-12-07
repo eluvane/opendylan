@@ -52,7 +52,7 @@ define method sequence-quicksort-typed
 	  v[n] := t
 	end method exchange,
         method partition
-            (lo :: <integer>, hi :: <integer> , x)
+            (lo :: <integer>, hi :: <integer>, x)
          => (i :: <integer>, j :: <integer>)
 	  let i :: <integer>
             = for (i :: <integer> from lo to hi, while: v[i] < x)
@@ -91,8 +91,8 @@ define method integer-vector-quicksort
 	  v[n] := t
 	end method exchange,
         method partition
-	    (lo :: <integer>, hi :: <integer> , x :: <integer>)
-	 => (i :: <integer>, j :: <integer>)
+            (lo :: <integer>, hi :: <integer>, x :: <integer>)
+         => (i :: <integer>, j :: <integer>)
 	  let i :: <integer>
 	    = for (i :: <integer> from lo to hi, while: v[i] < x)
 	      finally i
@@ -126,13 +126,12 @@ define method main () => ()
                     vector('m', 'd', 'h', 'f'),
                     vector(2, 4, 1, 3));
   // Show off polymorphism...
-  map(method (v)
-        display-sequence(v);
-        format-out(" sorted is ");
-        display-sequence(sequence-quicksort(v));
-        format-out("\n");
-      end,
-      data);
+  for (v in data)
+    display-sequence(v);
+    format-out(" sorted is ");
+    display-sequence(sequence-quicksort(v));
+    format-out("\n");
+  end for;
   // Show differences in speed...
   let default-size = 50000;
   local method warn-and-default () => (default-size)

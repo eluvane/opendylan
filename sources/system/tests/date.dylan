@@ -42,7 +42,7 @@ define inline function minmax-values (field :: <symbol>, #key date)
  => (min :: <integer>, max :: <integer>)
   let limits = head(choose(method(x) first(x) == field end, $limits));
   values(second(limits),
-         if (date & field == day:)
+         if (date & field == #"day")
            element($month-days, date.date-month)
              + if (date.date-month == 2 & leap-year?(date.date-year)) 1 else 0 end
          else

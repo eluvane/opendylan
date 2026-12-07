@@ -242,7 +242,7 @@ define function project-initialize-caches (project :: <user-project>)
                                         1,
                                         convert: method (e) as(<symbol>, e) end);
           project.%tools-cache := make(<table>);
-          local method convert(f,d)
+          local method convert(f, d)
                   values(merge-locators(as(<file-locator>, f),
                                         project.project-source-location),
                          make(<date>, iso8601-string: d))

@@ -174,9 +174,9 @@ define method table-protocol (tepmt :: <type-estimate-sequence-match-table>)
              => (match? :: <boolean>)
            block (return)
              for (x-type in x, y-type in y)
-               if (~type-estimate-match?(x-type, y-type))
+               unless (type-estimate-match?(x-type, y-type))
                  return(#f);
-               end;
+               end unless;
              finally
                #t
              end;

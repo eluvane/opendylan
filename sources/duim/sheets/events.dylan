@@ -638,7 +638,7 @@ define method repaint-children
       let (l2, t2, r2, b2) = transform-box(transform, cl, ct, cr, cb);
       let (intersects?, l3, t3, r3, b3)
         = ltrb-intersects-ltrb?(l1, t1, r1, b1, l2, t2, r2, b2);
-      if (intersects?)
+      when (intersects?)
         let (l4, t4, r4, b4) = untransform-box(transform, l3, t3, r3, b3);
         set-box-edges(intersecting-region, l4, t4, r4, b4);
         repaint-sheet(child, intersecting-region,

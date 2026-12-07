@@ -218,7 +218,7 @@ define method check-key-test-eq(x, y)
   unless (x.key-test == y.key-test)
     error(make(<key-test-error>,
                format-string: "Collection %= and %= have different key tests",
-               format-arguments: list(x,y)))
+               format-arguments: list(x, y)))
   end unless
 end;
 

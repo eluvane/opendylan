@@ -349,12 +349,6 @@ end;
 
 
 
-define macro maybe-add-form
-  { maybe-add-form(?var:name, ?value:expression) }
-  => { if (?value) add!(?var, ?value) end }
-end;
-
-
 define method c-function-parse-input-output-parameters
     (name, specs :: <sequence>)
  => (dylan-function-parameter-list :: <stretchy-vector>,
@@ -371,6 +365,13 @@ define method c-function-parse-input-output-parameters
   let c-function-parameter-list = make(<stretchy-vector>);
   let c-function-arguments = make(<stretchy-vector>);
   let extra-return-values = make(<stretchy-vector>);
+
+  local method maybe-add-form (forms :: <stretchy-vector>, form) => ()
+    when (form)
+      add!(forms, form);
+    end when;
+  end method;
+
   for (spec in specs)
     let model = spec.model-type;
     unless (model)

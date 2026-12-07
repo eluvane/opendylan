@@ -57,7 +57,7 @@ define method setup-pixel-format (hdc :: <HDC>)
   with-stack-structure (ppfd :: <PPIXELFORMATDESCRIPTOR>)
     ppfd.nSize-value := size-of(<PIXELFORMATDESCRIPTOR>);
     ppfd.nVersion-value := 1;
-    ppfd.dwFlags-value := logior($PFD-DRAW-TO-WINDOW, $PFD-SUPPORT-OPENGL ,
+    ppfd.dwFlags-value := logior($PFD-DRAW-TO-WINDOW, $PFD-SUPPORT-OPENGL,
                                  $PFD-DOUBLEBUFFER);
     ppfd.dwLayerMask-value := $PFD-MAIN-PLANE;
     ppfd.iPixelType-value := $PFD-TYPE-COLORINDEX;

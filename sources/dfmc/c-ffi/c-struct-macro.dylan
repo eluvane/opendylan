@@ -1869,7 +1869,7 @@ define method hex-string (i :: <integer>)
           if (zero?(quotient))
             as(<string>,
                map(method (i :: <integer>) "0123456789ABCDEF"[i] end,
-                   pair(remainder,l)))
+                   pair(remainder, l)))
             else
              hexit(quotient, pair(remainder, l))
           end if;

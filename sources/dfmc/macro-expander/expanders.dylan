@@ -52,17 +52,17 @@ end program-warning;
 define method check-pattern-variables (exp :: <rewrite-rule-expander>)
   local method check-match (m)
     let constraint = match-constraint(m);
-    if (~constraint)
+    unless (constraint)
       let name = match-symbol-name(m);
       let aux
         = element(expander-aux-rule-set-table(exp), name, default: #f);
       match-constraint(m) := #"*";
-      if (~aux)
+      unless (aux)
         note(<unconstrained-pattern-variable>,
              source-location:       match-source-location(m),
              pattern-variable-name: name);
-      end;
-    end;
+      end unless;
+    end unless;
   end method;
   do-binding-matches(check-match, exp);
 end method;
@@ -71,9 +71,9 @@ define method compute-and-install-intermediate-words
     (exp :: <rewrite-rule-expander>) => ()
   let seen = make(<table>);
   local method process-body-match-words (f, f-tail)
-    if (~empty?(f-tail))
+    unless (empty?(f-tail))
       process-body-match-terminator(exp, f-tail.head, seen);
-    end;
+    end unless;
   end method;
   do-body-match-tails(process-body-match-words, exp);
   // format-out("Intermediate words: %=\n", expander-intermediate-words(exp));
@@ -92,19 +92,19 @@ end method;
 define method process-body-match-terminator
     (exp :: <rewrite-rule-expander>, f :: <simple-match>, seen) => ()
   let key = match-symbol-name(f);
-  if (~element(seen, key, default: #f))
+  unless (element(seen, key, default: #f))
     element(seen, key) := #t;
     let aux-rewrite
       = element(expander-aux-rule-set-table(exp), key, default: #f);
-    if (aux-rewrite)
+    when (aux-rewrite)
       for (rule in rule-set-rewrite-rules(aux-rewrite))
         let pattern = rule-pattern(rule);
-        if (~empty?(pattern))
+        unless (empty?(pattern))
           process-body-match-terminator(exp, pattern.head, seen);
-        end;
-      end;
-    end;
-  end;
+        end unless;
+      end for;
+    end when;
+  end unless;
 end method;
 
 define method do-binding-matches

@@ -373,7 +373,7 @@ define sealed method draw-image
                   let hDC = get-DC(medium);     // get the DC for the pixmap medium
                   for (y :: <integer> from 0 below height)
                     for (x :: <integer> from 0 below width)
-                      SetPixel(hDC, x, y, pixels[array[y,x]])
+                      SetPixel(hDC, x, y, pixels[array[y, x]])
                     end
                   end
                 end;

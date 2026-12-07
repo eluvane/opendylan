@@ -831,13 +831,13 @@ define function complete-dependent-generic-functions (iclass :: <implementation-
  => ()
   local method p1 (iclass :: <implementation-class>)
           do(recompute-type-complete!,  iclass-dependent-generics(iclass));
-          do(compose(p1, rcurry(scu-entry,u)), direct-subclasses(iclass));
+          do(compose(p1, rcurry(scu-entry, u)), direct-subclasses(iclass));
         end method;
   p1(iclass);
   local method p2 (iclass :: <implementation-class>)
           do(rcurry(complete-dependent-generic-function, iclass-class(iclass), u),
              iclass-dependent-generics(iclass));
-          do(compose(p2, rcurry(scu-entry,u)), direct-subclasses(iclass));
+          do(compose(p2, rcurry(scu-entry, u)), direct-subclasses(iclass));
         end method;
   p2(iclass);
 end function;

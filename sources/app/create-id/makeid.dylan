@@ -7,22 +7,22 @@ License:      See License.txt in this distribution for details.
 Warranty:     Distributed WITHOUT WARRANTY OF ANY KIND
 
 
-define function make-id () => ( id :: <REFGUID> );
+define function make-id () => (id :: <REFGUID>);
   let id-ptr :: <REFGUID> = make(<REFGUID>);
   let status = CoCreateGuid(id-ptr);
   check-ole-status(status, "CoCreateGuid", $null-interface);
   id-ptr
 end make-id;
 
-define function make-id-string () => ( id :: <byte-string> );
+define function make-id-string () => (id :: <byte-string>);
   let id = make-id();
   let result = as(<string>, id);
   destroy(id);
   result
 end make-id-string;
 
-define function show-ids ( n :: <integer> ) => ();
-  for ( i from 0 below n )
+define function show-ids (n :: <integer>) => ();
+  for (i from 0 below n)
     let id = make-id-string();
     format-out(" \"%s\"\n", id);
   end for;
@@ -31,14 +31,14 @@ end show-ids;
 define function main () => ();
   let args = application-arguments();
   let n :: <integer> = 1;
-  if ( size(args) > 0 )
+  if (size(args) > 0)
     let arg = args[0];
-    let start = if ( arg[0] <= '/' ) 1 else 0 end if;
-    if ( as-uppercase(arg[start]) = 'H' ) // help
+    let start = if (arg[0] <= '/') 1 else 0 end if;
+    if (as-uppercase(arg[start]) = 'H') // help
       format-out("Usage:  %s [<number>]\n"
-		   "Writes to standard output the indicated number "
-		   "of newly generated GUIDs.\n",
-		 application-name());
+                 "Writes to standard output the indicated number "
+                 "of newly generated GUIDs.\n",
+                 application-name());
       n := 0;
     else
       n := string-to-integer(arg, start: start, default: 1);

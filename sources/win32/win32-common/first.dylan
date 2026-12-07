@@ -86,7 +86,7 @@ define generic LOWORD ( n :: <object> ) => value :: <U16>;
 define generic HIWORD ( n :: <object> ) => value :: <U16>;
 
 define inline method LOWORD ( n :: <integer> ) => value :: <U16>;
-    logand(n,#xFFFF)
+    logand(n, #xFFFF)
 end LOWORD;
 
 define inline method HIWORD ( n :: <integer> ) => value :: <U16>;
@@ -99,7 +99,7 @@ end LOWORD;
 
 // Not inline because of Bug 2262.
 define method HIWORD ( n :: <machine-word> ) => value :: <U16>;
-  as(<integer>, u%shift-right(n,16))
+  as(<integer>, u%shift-right(n, 16))
 end HIWORD;
 
 define method LOWORD ( n :: <double-integer> ) => value :: <U16>;
@@ -117,7 +117,7 @@ define sealed method MAKELONG ( wLow :: <ambiguous-short>,
   if ( wHigh > #x0FFF | wHigh < 0 )
     %logior(low, u%shift-left(as(<machine-word>, logand(wHigh, #xFFFF)), 16))
   else
-    logior(low, ash(wHigh,16))
+    logior(low, ash(wHigh, 16))
   end if
 end MAKELONG;
 
@@ -146,7 +146,7 @@ end LPARAM-TO-XY;
 
 
 define inline method LOBYTE ( n :: <integer> ) => value :: <U8>;
-  logand(n,#xFF)
+  logand(n, #xFF)
 end LOBYTE;
 
 define inline method HIBYTE ( n :: <integer> ) => value :: <U8>;
@@ -163,7 +163,7 @@ end HIBYTE;
 
 define sealed method MAKEWORD ( low-byte :: <integer>, high-byte :: <integer> )
  => value :: <U16>;
-  logior(logand(low-byte, #xFF), ash(logand(high-byte, #xFF),8))
+  logior(logand(low-byte, #xFF), ash(logand(high-byte, #xFF), 8))
 end MAKEWORD;
 
 
@@ -175,7 +175,7 @@ define inline function MAKELANGID(p :: <U16>, s :: <U16>)
 end MAKELANGID;
 
 define inline function PRIMARYLANGID(lgid :: <integer>) => (value :: <U16>);
-  logand(lgid,#x3FF)
+  logand(lgid, #x3FF)
 end PRIMARYLANGID;
 
 define inline function SUBLANGID(lgid :: <integer>) => (value :: <U16>);

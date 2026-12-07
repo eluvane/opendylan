@@ -107,7 +107,7 @@ define method create-doc-object(App :: <container-app>, doc-window :: <HWND>,
     aspect-value := aspect
   elseif ( ~ null?(format-etc) )
     let fa = format-etc.dwAspect-value;
-    if ( instance?(fa,<integer>) & (fa > 0) )
+    if ( instance?(fa, <integer>) & (fa > 0) )
       aspect-value := fa;
     end if;
   end if;

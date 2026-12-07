@@ -175,12 +175,12 @@ define method initialize
           required-values,
           rest-values? = #"unknown")
   next-method();
-  if (required-values)
+  when (required-values)
     tmp.required-values := required-values;
-  end if;
-  if (rest-values? ~== #"unknown")
+  end when;
+  unless (rest-values? == #"unknown")
     tmp.rest-values? := rest-values?;
-  end if;
+  end unless;
 end method;
 
 define method required-values (tmp :: <multiple-value-temporary>)

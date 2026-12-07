@@ -77,7 +77,7 @@ define method finalize
 
   with-lock($sql-statement-finalization-lock)
     let handle = statement.%statement-handle;
-    if (handle ~= $null-statement-handle)
+    when (handle ~= $null-statement-handle)
       let connection = statement.connection;
       close-statement(statement);
       let return-code = nice-SQLFreeHandle($sql-handle-stmt, handle);
@@ -86,7 +86,7 @@ define method finalize
                            connection.%connection-handle,
                            handle);
       statement.%statement-handle := $null-statement-handle;
-    end
+    end when;
   end with-lock;
 
   notify-of-finalization(statement);
@@ -180,13 +180,13 @@ define method execute
           parameters :: <sequence> = #(),
           liaison :: false-or(<function>))
  => (result-set :: false-or(<result-set>))
-  if (statement.%prepared)
+  when (statement.%prepared)
     close-statement(statement)
-  end;
+  end when;
 
-  if (parameters.size > 0)
+  when (parameters.size > 0)
     bind-parameters(statement, parameters);
-  end if;
+  end when;
 
   let return-code = SQLSetStmtOption(statement.%statement-handle,
                                      $SQL-ROWSET-SIZE,
@@ -233,16 +233,16 @@ end method;
 
 define method close-statement
     (statement :: <odbc-sql-statement>) => ()
-  if (statement.%prepared)
+  when (statement.%prepared)
     let handle = statement.%statement-handle;
-    if (handle ~= $null-statement-handle)
+    when (handle ~= $null-statement-handle)
       let connection = statement.connection;
       let return-code = nice-SQLFreeStmt(handle, $sql-close);
       assert-odbc-goodness(return-code,
                            connection.dbms.%environment-handle,
                            connection.%connection-handle,
                            handle)
-    end;
+    end when;
     statement.%prepared := #f
-  end;
+  end when;
 end method close-statement;

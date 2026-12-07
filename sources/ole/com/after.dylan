@@ -42,7 +42,7 @@ end;
 
 define inline sealed method \= ( id1 :: <REFGUID>, id2 :: <REFGUID> )
  => equal :: <boolean>;
-  IsEqualGUID?(id1,id2)
+  IsEqualGUID?(id1, id2)
 end method;
 
 

@@ -686,7 +686,7 @@ define method universal-stream-test
     check("second element matched?", \=, as(<integer>, second(my-list)),
           as(<integer>, second(tester)));
     check("third element matched?", \=, as(<integer>, third(my-list)),
-          as(<integer>,third(tester)));
+          as(<integer>, third(tester)));
    elseif (size(tester) > 0)
     check-condition("expect <incomplete-read-error>", <incomplete-read-error>,
                    read-into!(tester, 3, my-list));
@@ -895,21 +895,21 @@ define test test-file-stream-creation (title: "<file-stream> make tests")
           close(s);
           #t;
         end);
-  check-true("make <file-stream> - replace or signal",begin
+  check-true("make <file-stream> - replace or signal", begin
           let s = make(<file-stream>, locator: path, if-exists: #"replace",
                        if-does-not-exist: #"signal", element-type: <character>,
                        buffer-size: 12);
           close(s);
           #t;
         end);
-  check-true("make <file-stream> - append or signal",begin
+  check-true("make <file-stream> - append or signal", begin
           let s = make(<file-stream>, locator: path, if-exists: #"append",
                        if-does-not-exist: #"signal", element-type: <byte>,
                        buffer-size: 50);
           close(s);
           #t;
         end);
-  check-true("make <file-stream> - truncate or signal",begin
+  check-true("make <file-stream> - truncate or signal", begin
           let s = make(<file-stream>, locator: path, if-exists: #"truncate",
                        if-does-not-exist: #"signal", buffer-size: 5);
           close(s);
@@ -945,20 +945,20 @@ define test test-file-read-stream (title: "<file-stream> read tests")
   end;
   begin
     let s = make(<file-stream>, locator: path, buffer-size: *tbs*);
-    check-false("<file-stream> should not be at end",stream-at-end?(s));
-    check-true("read hello world a stream of 11","hello world" = read(s, 11));
-    check-false("Stream should STILL not be at end",stream-at-end?(s));
+    check-false("<file-stream> should not be at end", stream-at-end?(s));
+    check-true("read hello world a stream of 11", "hello world" = read(s, 11));
+    check-false("Stream should STILL not be at end", stream-at-end?(s));
     close(s);
   end;
   begin
     let n = (11 + $line-end-size);
     let s = make(<file-stream>, locator: path, buffer-size: *tbs*);
     let str = make(<string>, size: n);
-    check-false("<string> should not be at end",stream-at-end?(s));
+    check-false("<string> should not be at end", stream-at-end?(s));
     check-true("read chars into string str", n = read-into!(s, n, str));
     check-true("Str should be old hello world",
                concatenate("hello world", $line-end) = str);
-    check-true("Now stream should be-at-end",stream-at-end?(s));
+    check-true("Now stream should be-at-end", stream-at-end?(s));
     close(s);
   end;
 /*
@@ -979,10 +979,10 @@ define test test-file-read-stream (title: "<file-stream> read tests")
  begin
     let s = make(<file-stream>, locator: path, buffer-size: *tbs*);
     let str = shallow-copy("=>.....|.....<=");
-    check-false("This file-stream should not be at end",stream-at-end?(s));
-    check-true("Read hello world into the string",11 = read-into!(s, 11, str, start: 2));
-    check-true("Is the string hello world","=>hello world<=" = str);
-    check-false("The stream should still not be at end",stream-at-end?(s));
+    check-false("This file-stream should not be at end", stream-at-end?(s));
+    check-true("Read hello world into the string", 11 = read-into!(s, 11, str, start: 2));
+    check-true("Is the string hello world", "=>hello world<=" = str);
+    check-false("The stream should still not be at end", stream-at-end?(s));
     close(s);
   end;
   begin
@@ -993,11 +993,11 @@ define test test-file-read-stream (title: "<file-stream> read tests")
   end;
   begin
     let s = make(<file-stream>, locator: path, buffer-size: *tbs*);
-    check-true("The first element is h",'h' = read-element(s));
-    check-true("The peek is e",'e' = peek(s));
-    check-true("The next element is e",'e' = read-element(s));
-    check-true("The unread element is e",'e' = unread-element(s, 'e'));
-    check-true("The next element is now again e",'e' = read-element(s));
+    check-true("The first element is h", 'h' = read-element(s));
+    check-true("The peek is e", 'e' = peek(s));
+    check-true("The next element is e", 'e' = read-element(s));
+    check-true("The unread element is e", 'e' = unread-element(s, 'e'));
+    check-true("The next element is now again e", 'e' = read-element(s));
 // This check is wrong.  The specification says that unreading an element
 // which wasn't read is an error.  It doesn't say that the error has to be
 // detected and a condition raised.
@@ -1009,8 +1009,8 @@ define test test-file-read-stream (title: "<file-stream> read tests")
   end;
   begin
     let s = make(<file-stream>, locator: path, buffer-size: *tbs*);
-    check-true("skip the 'o'",skip-through(s, 'o'));
-    check-true("The next element should be a space",' ' = read-element(s));
+    check-true("skip the 'o'", skip-through(s, 'o'));
+    check-true("The next element should be a space", ' ' = read-element(s));
     close(s);
  end;
 end test test-file-read-stream;
@@ -1165,7 +1165,7 @@ define test test-file-read-write-stream (title: "<file-stream> read-write tests"
     let s = make(<file-stream>, locator: path, buffer-size: *tbs*,
                  direction: #"input-output",
                  if-exists: #"overwrite", if-does-not-exist: #"signal");
-    check-true("Stream size should now be n",n = stream-size(s));
+    check-true("Stream size should now be n", n = stream-size(s));
     check-true("Contents are still hello world",
                c = stream-contents-and-close(s));
   end;
@@ -1173,9 +1173,9 @@ define test test-file-read-write-stream (title: "<file-stream> read-write tests"
     let s = make(<file-stream>, locator: path, buffer-size: *tbs*,
                  direction: #"input-output",
                  if-exists: #"overwrite", if-does-not-exist: #"signal");
-    check-false("Stream cant be at the end",stream-at-end?(s));
-    check-true("Read 11 chars of hello world","hello world" = read(s, 11));
-    check-false("Stream still cant be at the end",stream-at-end?(s));
+    check-false("Stream cant be at the end", stream-at-end?(s));
+    check-true("Read 11 chars of hello world", "hello world" = read(s, 11));
+    check-false("Stream still cant be at the end", stream-at-end?(s));
     close(s);
   end;
   begin
@@ -1183,10 +1183,10 @@ define test test-file-read-write-stream (title: "<file-stream> read-write tests"
                  direction: #"input-output",
                  if-exists: #"overwrite", if-does-not-exist: #"signal");
     let str = make(<string>, size: n);
-    check-false("String stream isnt at the end",stream-at-end?(s));
+    check-false("String stream isnt at the end", stream-at-end?(s));
     check-true("Reading 12 chars into it", n = read-into!(s, n, str));
     check-true("String is same as hello world", c = str);
-    check-true("Now at the end of stream",stream-at-end?(s));
+    check-true("Now at the end of stream", stream-at-end?(s));
     close(s);
   end;
   /*
@@ -1210,10 +1210,10 @@ define test test-file-read-write-stream (title: "<file-stream> read-write tests"
                  direction: #"input-output",
                  if-exists: #"overwrite", if-does-not-exist: #"signal");
     let str = shallow-copy("=>.....|.....<=");
-    check-false("Stream should not be at the end",stream-at-end?(s));
-    check-true("Reading 11 chars into str",11 = read-into!(s, 11, str, start: 2));
-    check-true("Hello world should be the str","=>hello world<=" = str);
-    check-false("Still not at the end",stream-at-end?(s));
+    check-false("Stream should not be at the end", stream-at-end?(s));
+    check-true("Reading 11 chars into str", 11 = read-into!(s, 11, str, start: 2));
+    check-true("Hello world should be the str", "=>hello world<=" = str);
+    check-false("Still not at the end", stream-at-end?(s));
     close(s);
   end;
   begin
@@ -1455,9 +1455,9 @@ define test test-multi-buffered-read-only (title: "<multi-buffered-stream> reado
   begin
     let s = make(<multi-buffered-stream>, locator: path, buffer-size:
                    4, number-of-buffers: 2, direction: #"input");
-    check-false("<multi-buffered-stream> should not be at end",stream-at-end?(s));
-    check-true("read hello world a stream of 11","hello world" = read(s, 11));
-    check-false("Stream should STILL not be at end",stream-at-end?(s));
+    check-false("<multi-buffered-stream> should not be at end", stream-at-end?(s));
+    check-true("read hello world a stream of 11", "hello world" = read(s, 11));
+    check-false("Stream should STILL not be at end", stream-at-end?(s));
     close(s);
   end;
   begin
@@ -1465,11 +1465,11 @@ define test test-multi-buffered-read-only (title: "<multi-buffered-stream> reado
     let s = make(<multi-buffered-stream>, locator: path, buffer-size:
                    4, number-of-buffers: 2, direction: #"input");
     let str = make(<string>, size: n);
-    check-false("<string> should not be at end",stream-at-end?(s));
+    check-false("<string> should not be at end", stream-at-end?(s));
     check-true("read chars into string str", n = read-into!(s, n, str));
     check-true("Str should be old hello world",
                concatenate("hello world", $line-end) = str);
-    check-true("Now stream should be-at-end",stream-at-end?(s));
+    check-true("Now stream should be-at-end", stream-at-end?(s));
     close(s);
   end;
 /*
@@ -1491,10 +1491,10 @@ define test test-multi-buffered-read-only (title: "<multi-buffered-stream> reado
     let s = make(<multi-buffered-stream>, locator: path, buffer-size:
                    4, number-of-buffers: 2, direction: #"input");
     let str = shallow-copy("=>.....|.....<=");
-    check-false("This file-stream should not be at end",stream-at-end?(s));
-    check-true("Read hello world into the string",11 = read-into!(s, 11, str, start: 2));
-    check-true("Is the string hello world","=>hello world<=" = str);
-    check-false("The stream should still not be at end",stream-at-end?(s));
+    check-false("This file-stream should not be at end", stream-at-end?(s));
+    check-true("Read hello world into the string", 11 = read-into!(s, 11, str, start: 2));
+    check-true("Is the string hello world", "=>hello world<=" = str);
+    check-false("The stream should still not be at end", stream-at-end?(s));
     close(s);
   end;
   begin
@@ -1507,11 +1507,11 @@ define test test-multi-buffered-read-only (title: "<multi-buffered-stream> reado
   begin
     let s = make(<multi-buffered-stream>, locator: path, buffer-size:
                    4, number-of-buffers: 2, direction: #"input");
-    check-true("The first element is h",'h' = read-element(s));
-    check-true("The peek is e",'e' = peek(s));
-    check-true("The next element is e",'e' = read-element(s));
-    check-true("The unread element is e",'e' = unread-element(s, 'e'));
-    check-true("The next element is now again e",'e' = read-element(s));
+    check-true("The first element is h", 'h' = read-element(s));
+    check-true("The peek is e", 'e' = peek(s));
+    check-true("The next element is e", 'e' = read-element(s));
+    check-true("The unread element is e", 'e' = unread-element(s, 'e'));
+    check-true("The next element is now again e", 'e' = read-element(s));
 // This check is wrong.  The specification says that unreading an element
 // which wasn't read is an error.  It doesn't say that the error has to be
 // detected and a condition raised.
@@ -1524,8 +1524,8 @@ define test test-multi-buffered-read-only (title: "<multi-buffered-stream> reado
   begin
     let s = make(<multi-buffered-stream>, locator: path, buffer-size:
                    4, number-of-buffers: 2, direction: #"input");
-    check-true("skip the 'o'",skip-through(s, 'o'));
-    check-true("The next element should be a space",' ' = read-element(s));
+    check-true("skip the 'o'", skip-through(s, 'o'));
+    check-true("The next element should be a space", ' ' = read-element(s));
     close(s);
  end;
 end test test-multi-buffered-read-only;

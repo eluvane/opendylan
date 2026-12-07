@@ -23,9 +23,9 @@ define function FD-CLR(fd :: <SOCKET>, set :: <LPfd-set>) => ();
   let i :: <integer> = 0;
   block (quit)
     while ( i < set.fd-count-value )
-      if ( fd-array-array(set,i) = fd )
+      if ( fd-array-array(set, i) = fd )
 	while( i < (set.fd-count-value - 1) )
-	  fd-array-array(set,i) := fd-array-array(set,i + 1);
+          fd-array-array(set, i) := fd-array-array(set, i + 1);
 	  i := i + 1;
 	end while;
 	let new-count :: <integer> = set.fd-count-value - 1;
@@ -40,14 +40,14 @@ define function FD-SET(fd :: <SOCKET>, set :: <LPfd-set>) => ();
   let i :: <integer> = 0;
   block (quit)
     while ( i < set.fd-count-value )
-      if ( fd-array-array(set,i) = fd )
+      if ( fd-array-array(set, i) = fd )
 	quit();
       end if;
     end while;
   end block;
   if ( i = set.fd-count-value )
     if ( set.fd-count-value < $FD-SETSIZE )
-      fd-array-array(set,i) := fd;
+      fd-array-array(set, i) := fd;
       let new-count :: <integer> = set.fd-count-value + 1;
       set.fd-count-value := new-count;
     end if;

@@ -34,7 +34,7 @@ define function display-customers()
     let customers-result-set = execute(query);
 
     format-out("*** USA Companies ***\n");
-    do(curry(format-out,"%=\n"), customers-result-set);
+    do(curry(format-out, "%=\n"), customers-result-set);
     format-out("\n");
   end with-database;
 end function;

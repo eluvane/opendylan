@@ -76,8 +76,8 @@ define sealed method initialize (checkmate :: <checkmate>, #key)
   aref(array, 1, 0) := make(<array>, dimensions: #[2, 2]);
   aref(array, 1, 1) := 3;
   add!(checkmate.checkmate-data, array);
-  add!(checkmate.checkmate-data, list(1,2,list(),3));
-  add!(checkmate.checkmate-data, pair(1,2));
+  add!(checkmate.checkmate-data, list(1, 2, list(), 3));
+  add!(checkmate.checkmate-data, pair(1, 2));
   let deque = make(<deque>);
   add!(deque, 1);
   add!(deque, 2);
@@ -85,7 +85,7 @@ define sealed method initialize (checkmate :: <checkmate>, #key)
   add!(deque, 3);
   add!(checkmate.checkmate-data, deque);
   add!(checkmate.checkmate-data, "1 2 \"3\"");
-  add!(checkmate.checkmate-data, vector(1,2,vector(),3));
+  add!(checkmate.checkmate-data, vector(1, 2, vector(), 3));
   let stretchy-vector = make(<stretchy-vector>);
   add!(stretchy-vector, 1);
   add!(stretchy-vector, 2);

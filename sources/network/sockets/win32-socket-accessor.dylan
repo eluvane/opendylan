@@ -113,7 +113,7 @@ define function win32-socket-error
                format-arguments: format-arguments, host-port: host-port,
                host-address: host-address);
       $WSAENOTCONN, $WSAENETRESET, $WSAESHUTDOWN, $WSAECONNABORTED,
-      $WSAETIMEDOUT,$WSAECONNRESET =>
+      $WSAETIMEDOUT, $WSAECONNRESET =>
         high-level-error :=
           make(<connection-closed>, details: win32-condition-object,
                format-string: format-string,
@@ -271,7 +271,7 @@ define method accessor-ipv4-presentation-to-address
   if (ip-address-string = "255.255.255.255")
     make(<ipv4-network-order-address>,
          // probably don't need htonl
-         address: accessor-htonl(as(<machine-word>,#xFFFFFFFF)))
+         address: accessor-htonl(as(<machine-word>, #xFFFFFFFF)))
   else
     let machine-address :: <machine-word> =
       with-C-string(address-as-c-string = ip-address-string)
@@ -325,7 +325,7 @@ define method get-host-entry
                                   format-string:
                                     "Couldn't translate %s as a host name",
                                   format-arguments:
-                                    vector(as(<byte-string>,the-name)),
+                                    vector(as(<byte-string>, the-name)),
                                   host-name: the-name);
             end if;
             result

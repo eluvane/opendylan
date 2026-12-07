@@ -163,11 +163,11 @@ define method scepter-drive-compilation (scepter :: <scepter>,
  => (results :: false-or(<sequence>));
   let results = #f;
   block ()
-    if (empty?(scepter.scepter-back-ends))
+    when (empty?(scepter.scepter-back-ends))
       let back-end-class = scepter-default-back-end-class(scepter);
       let back-end = make(back-end-class, scepter: scepter);
       push(scepter.scepter-back-ends, back-end);
-    end if;
+    end when;
 
     with-progress(scepter, "Initializing")
       do(initialize-scepter-back-end, scepter.scepter-back-ends);
@@ -176,12 +176,12 @@ define method scepter-drive-compilation (scepter :: <scepter>,
     let source = scepter-front-end-make-source(front-end, source-name);
     scepter.scepter-source := source;
     let root = scepter-front-end-generate-ast(front-end, source);
-    if (scepter.scepter-informative?)
+    when (scepter.scepter-informative?)
 //      format(scepter.scepter-output, "\nLines Parsed: %d",
 //	     scepter.scepter-line-number);
       format(scepter.scepter-output, "\nErrors Reported: %d",
-	     scepter.scepter-errors.size);
-    end if;
+             scepter.scepter-errors.size);
+    end when;
     unless (scepter.scepter-parse-only?)
       with-progress(scepter, "Emitting %s", as(<string>, source))
 	local method run-back-end-emitter (back-end :: <scepter-back-end>)
@@ -224,9 +224,9 @@ define method scepter-process-options (scepter :: <scepter>)
   block ()
     scepter-parse-options(scepter);
     for (option in scepter.scepter-options)
-      if (option.scepter-option-supplied?)
+      when (option.scepter-option-supplied?)
         option.scepter-option-callback(option, scepter);
-      end if;
+      end when;
     end for;
   exception (condition :: <option-error>)
     scepter-condition(scepter, condition);

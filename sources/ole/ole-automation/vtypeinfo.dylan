@@ -50,9 +50,9 @@ end method initialize;
 define method terminate (this :: <vtable-type-info>) => ();
   next-method();
   let inherit = this.inherited-typeinfo;
-  if (inherit)
+  when (inherit)
     Release(inherit);
-  end if;
+  end when;
 end method terminate;
 
 

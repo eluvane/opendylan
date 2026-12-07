@@ -235,7 +235,7 @@ define method make-array-from-contents
   for (row :: <integer> from 0 below nrows)
     let subcontents = contents[row];
     for (col :: <integer> from 0 below min(size(subcontents), ncols))
-      array[row,col] := subcontents[col]
+      array[row, col] := subcontents[col]
     end
   end;
   array

@@ -163,7 +163,7 @@ define raw-type-descriptors (back-end :: <back-end>)
   raw-c-unsigned-long-long, "unsigned_long_long", 8, 8, #t;
   raw-c-float,              "float",              4, 4, #t;
   raw-c-double,             "double",             8, 8, #t;
-  raw-c-long-double,        "long_double",       16,16, #t;
+  raw-c-long-double,        "long_double",       16, 16, #t;
   raw-c-void,               "void",               0, 0, #f;
   raw-c-pointer,            "void*",              w, w, #f;
   raw-c-size-t,             "size_t",             w, w, #f;
@@ -180,7 +180,7 @@ define raw-type-descriptors (back-end :: <back-end>)
   raw-machine-word,                  "DWORD",   w, w, #f;
   raw-single-float,                  "DSFLT",   4, 4, #t;
   raw-double-float,                  "DDFLT",   8, 8, #t;
-  raw-extended-float,                "DEFLT",  16,16, #t;
+  raw-extended-float,                "DEFLT",  16, 16, #t;
   raw-pointer,                       "D",       w, w, #f;
   raw-address,                       "DADDR",   w, w, #f;
   raw-byte-string,                   "DBSTR",   w, w, #f;

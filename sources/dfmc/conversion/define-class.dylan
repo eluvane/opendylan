@@ -868,7 +868,7 @@ define method compute-spec-dynamic-init-args
   let getter = spec-getter(spec);
   let setter = spec-setter(spec);
   let type = spec-type-expression(spec);
-  let allocation = spec-allocation(spec) | instance:;
+  let allocation = spec-allocation(spec) | #"instance";
   let sealed = spec-sealed?(spec);
   let atomic = spec-atomic?(spec);
   #{ getter:        ?getter,

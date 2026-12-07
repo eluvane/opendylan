@@ -64,7 +64,7 @@ define inline function MCI-MAKE-TMSF (t :: <integer>, m :: <integer>,
 				      s :: <integer>, f :: <integer>)
  => ( x :: <integer> )
   logior(LOBYTE(t), ash(LOWORD(m), 8),
-	 ash(logior(LOBYTE(s), ash(LOWORD(f),8)), 16))
+         ash(logior(LOBYTE(s), ash(LOWORD(f), 8)), 16))
 end;
 
 define inline function sndAlias(ch0, ch1) => (value :: <integer>)

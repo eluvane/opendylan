@@ -142,8 +142,8 @@ define method force-input (marshalling-stream :: <marshalling-stream>, #key rese
   check-giop-version(marshalling-stream);
 end method;
 
-define constant $giop-magic :: <vector> = map(curry(as, <integer>), #['G','I','O','P']);
-define constant $giop-version :: <vector> = #[1,0];
+define constant $giop-magic :: <vector> = map(curry(as, <integer>), #['G', 'I', 'O', 'P']);
+define constant $giop-version :: <vector> = #[1, 0];
 
 // NB discard any extra input because it could be anything
 define method check-giop-magic-header (stream :: <marshalling-stream>)

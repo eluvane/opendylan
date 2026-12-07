@@ -50,7 +50,7 @@ define function conditions-for (description :: <library-description>,
  => (warning-count, serious-warning-count, error-count, ignored-count);
   let cond-tab = description.library-conditions-table;
   let (ignored-count, error-count, serious-warning-count, warning-count)
-    = values(0,0,0,0);
+    = values(0, 0, 0, 0);
   let print-context = #f;
 
   local method dump (key)
@@ -137,7 +137,7 @@ define method ensure-library-compiled (description :: <project-library-descripti
                                        abort-on-serious-warnings?,
                                        #all-keys)
  => (warning-count, serious-warning-count, error-count, data-size, code-size);
-  let (warning-count, serious-warning-count, error-count) = values(0,0,0);
+  let (warning-count, serious-warning-count, error-count) = values(0, 0, 0);
   verify-library-before-compile(description);
   with-stage-progress("Computing data models for", $models-stage-time)
     ensure-library-models-computed(description);

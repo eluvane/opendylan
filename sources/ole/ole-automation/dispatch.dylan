@@ -176,7 +176,7 @@ define method apply-to-dispparams
 	// which is not counted in numpos, so if the two are equal, that
 	// really means we have one extra argument.
 	let extra-arg = dispparam-value(argptr, 0); // last argument is first
-	if ( instance?(extra-arg,<vector>) )
+        if ( instance?(extra-arg, <vector>) )
 	  restarg := extra-arg;
 	  // adjust size for spreading "rest" arg
 	  numargs := numargs - 1 + size(restarg);
@@ -237,7 +237,7 @@ define method make-dispparams( named-args :: <sequence>,
     params.rgvarg-value := argptr;
     for ( arg in positional-args,
 	 i from (numargs - 1) by -1 )
-      let arg-i-ptr :: <LPVARIANTARG> = indexed-variant(argptr,i);
+      let arg-i-ptr :: <LPVARIANTARG> = indexed-variant(argptr, i);
       VariantInit(arg-i-ptr);
       pointer-value(arg-i-ptr) := arg;
     end for;
@@ -249,7 +249,7 @@ define method make-dispparams( named-args :: <sequence>,
       for ( value in named-args,
 	   id in named-arg-ids,
 	   i from 0 by 1 )
-	let arg-i-ptr :: <LPVARIANTARG> = indexed-variant(argptr,i);
+        let arg-i-ptr :: <LPVARIANTARG> = indexed-variant(argptr, i);
 	VariantInit(arg-i-ptr);
 	pointer-value(arg-i-ptr) := value;
 	pointer-value(idptr, index: i) := id;
@@ -264,7 +264,7 @@ define method destroy-dispparams (this :: <LPDISPPARAMS>) => ();
   unless ( null-pointer?(pos-arg) )
     // `destroy' deallocates only the first element, so do any others here.
     for ( i from 1 below this.cArgs-value )
-      VariantClear(indexed-variant(pos-arg,i));
+      VariantClear(indexed-variant(pos-arg, i));
     end for;
     destroy(pos-arg);
   end unless;

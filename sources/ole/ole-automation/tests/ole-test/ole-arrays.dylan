@@ -33,24 +33,24 @@ define test ole-array-test
   check-equal("dimensions of 2x3", dimensions(*array*), #[2, 3]);
   check-equal("size of 2x3", size(*array*), 2 * 3);
 
-  check-equal("row-major-index(a,0,0)", row-major-index(*array*,0,0), 0);
-  check-equal("row-major-index(a,1,0)", row-major-index(*array*,1,0), 1);
-  check-equal("row-major-index(a,0,1)", row-major-index(*array*,0,1), 2);
-  check-equal("row-major-index(a,1,1)", row-major-index(*array*,1,1), 3);
+  check-equal("row-major-index(a,0,0)", row-major-index(*array*, 0, 0), 0);
+  check-equal("row-major-index(a,1,0)", row-major-index(*array*, 1, 0), 1);
+  check-equal("row-major-index(a,0,1)", row-major-index(*array*, 0, 1), 2);
+  check-equal("row-major-index(a,1,1)", row-major-index(*array*, 1, 1), 3);
 
   check-not-crash("set elements of 2x3 array",
 		  begin
-		    *array*[0,0] := 1000;
-		    *array*[0,1] := 1001;
-		    *array*[0,2] := 1002;
-		    *array*[1,0] := 1100;
-		    *array*[1,1] := 1101;
-		    *array*[1,2] := 1102;
+                    *array*[0, 0] := 1000;
+                    *array*[0, 1] := 1001;
+                    *array*[0, 2] := 1002;
+                    *array*[1, 0] := 1100;
+                    *array*[1, 1] := 1101;
+                    *array*[1, 2] := 1102;
 		  end);
-  check-equal("a[0,0]", *array*[0,0], 1000);
-  check-equal("a[0,2]", *array*[0,2], 1002);
-  check-equal("a[1,0]", *array*[1,0], 1100);
-  check-equal("a[1,2]", *array*[1,2], 1102);
+  check-equal("a[0,0]", *array*[0, 0], 1000);
+  check-equal("a[0,2]", *array*[0, 2], 1002);
+  check-equal("a[1,0]", *array*[1, 0], 1100);
+  check-equal("a[1,2]", *array*[1, 2], 1102);
 
   check-not-crash("destroy int array",
 		  begin

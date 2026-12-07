@@ -21,12 +21,12 @@ define constant <U24> = <integer>;
 
 define inline function RGB(red :: <U8>, green :: <U8>, blue :: <U8> )
 			 => value :: <U24>;
-  logior ( logior(red, ash(green,8)), ash(blue,16) )
+  logior ( logior(red, ash(green, 8)), ash(blue, 16) )
 end RGB;
 
 define inline function PALETTERGB(red :: <U8>, green :: <U8>, blue :: <U8>)
 	=> value :: <integer>;
-  logior(#x02000000, RGB(red,green,blue))
+  logior(#x02000000, RGB(red, green, blue))
 end PALETTERGB;
 
 
@@ -36,7 +36,7 @@ end PALETTEINDEX;
 
 
 define inline function GetRValue(rgb :: <integer>) => red :: <U8>;
-  logand(#xFF,rgb)
+  logand(#xFF, rgb)
 end;
 
 define inline function GetGValue(rgb :: <integer>) => green :: <U8>;

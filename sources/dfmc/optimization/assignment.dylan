@@ -17,9 +17,9 @@ Warranty:     Distributed WITHOUT WARRANTY OF ANY KIND
 
 define method eliminate-assignments (f :: <&lambda>)
   for (t in f.environment.temporaries)
-    if (~empty?(t.assignments) & ~cell?(t))
+    when (~empty?(t.assignments) & ~cell?(t))
       cell-assigned-temporaries(t);
-    end if;
+    end when;
   end for;
   strip-assignments(environment(f));
 end method eliminate-assignments;

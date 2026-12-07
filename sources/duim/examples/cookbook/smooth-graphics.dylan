@@ -32,7 +32,7 @@ define method test-repaint (medium :: <medium>, region :: <region>)
   clear-box*(medium, region);
   for (i from 0 below 150)
     clear-box(medium, i, i, i + 50, i + 50);
-    draw-rectangle(medium, i,i, i + 50, i + 50)
+    draw-rectangle(medium, i, i, i + 50, i + 50)
   end
 end method test-repaint;
 

@@ -194,12 +194,15 @@ define method do-execute-command
       let personal-root = command.%personal-root;
       let system-root   = command.%system-root;
       let back-end      = command.%back-end;
-      personal-root
-        & set-named-property(context, #"personal-root", personal-root);
-      system-root
-        & set-named-property(context, #"system-root",   system-root);
-      back-end
-        & set-named-property(context, #"compiler-back-end", back-end);
+      when (personal-root)
+        set-named-property(context, #"personal-root", personal-root)
+      end;
+      when (system-root)
+        set-named-property(context, #"system-root", system-root)
+      end;
+      when (back-end)
+        set-named-property(context, #"compiler-back-end", back-end)
+      end;
       case
         command.%project => execute-main-command(context, command);
         otherwise        => execute-main-loop(context, command);

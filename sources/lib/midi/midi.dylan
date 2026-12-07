@@ -17,16 +17,12 @@ define open generic reset-midi-device (md :: <midi-device>) => ();
 define open generic close-midi-device (md :: <midi-device>) => ();
 
 define inline method do-with-open-midi-device (f :: <function>, md :: <midi-device>)
-  let open? = #f;
+  open-midi-device(md);
   block ()
-    open-midi-device(md);
-    open? := #t;
     f();
   cleanup
-    if (open?)
-      close-midi-device(md);
-    end;
-  end;
+    close-midi-device(md);
+  end block;
 end method;
 
 define macro with-open-midi-device

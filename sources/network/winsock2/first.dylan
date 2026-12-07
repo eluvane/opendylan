@@ -48,16 +48,16 @@ define constant $NULL-HANDLE :: <HANDLE> = null-pointer(<HANDLE>);
 
 define inline-only function MAKEWORD (low :: <integer>, high :: <integer>)
  => (value :: <integer>)
-  logior(logand(low, #xFF), ash(logand(high, #xFF),8))
+  logior(logand(low, #xFF), ash(logand(high, #xFF), 8))
 end MAKEWORD;
 
 
 define method LOWORD ( n :: <integer> ) => value :: <integer>;
-    logand(n,#xFFFF)
+    logand(n, #xFFFF)
 end LOWORD;
 
 define method HIWORD ( n :: <integer> ) => value :: <integer>;
-    logand( ash(n,-16), #xFFFF)
+    logand( ash(n, -16), #xFFFF)
 end HIWORD;
 
 define method LOWORD ( n :: <machine-word> ) => value :: <integer>;
@@ -65,7 +65,7 @@ define method LOWORD ( n :: <machine-word> ) => value :: <integer>;
 end LOWORD;
 
 define method HIWORD ( n :: <machine-word> ) => value :: <integer>;
-  as(<integer>, u%shift-right(n,16))
+  as(<integer>, u%shift-right(n, 16))
 end HIWORD;
 
 define method MAKELONG (wLow :: <integer>,
@@ -75,7 +75,7 @@ define method MAKELONG (wLow :: <integer>,
   if ( wHigh > #x0FFF | wHigh < 0 )
     %logior(low, u%shift-left(as(<machine-word>, logand(wHigh, #xFFFF)), 16))
   else
-    logior(low, ash(wHigh,16))
+    logior(low, ash(wHigh, 16))
   end if
 end MAKELONG;
 

@@ -421,9 +421,9 @@ end method do-allocate-space;
 define function polar-view (radius :: <double-float>, twist :: <double-float>,
                             latitude :: <double-float>, longitude :: <double-float>) => ()
   glTranslated(0.0d0, 0.0d0, -radius);
-  glRotated( -twist, 0.0d0, 0.0d0, 1.0d0);
-  glRotated( -latitude, 1.0d0, 0.0d0, 0.0d0);
-  glRotated( longitude, 0.0d0, 0.0d0, 1.0d0);
+  glRotated(-twist, 0.0d0, 0.0d0, 1.0d0);
+  glRotated(-latitude, 1.0d0, 0.0d0, 0.0d0);
+  glRotated(longitude, 0.0d0, 0.0d0, 1.0d0);
 end function polar-view;
 
 // define constant $light0-position = make-v4(0.0, 0.0, -1.0, 1.0);
@@ -485,7 +485,7 @@ define frame <flying-squares-frame> (<simple-frame>)
     vertically (spacing: 2)
       with-border (style: #"inset")
         make(<flying-squares-pane>,
-	     width:  400, min-width:  100,
+             width:  400, min-width:  100,
              height: 600, min-height: 100)
       end;
     end;

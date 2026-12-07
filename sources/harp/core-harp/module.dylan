@@ -604,14 +604,14 @@ define module harp-instructions
     \with-dduuuu, \with-ddux,   \with-ddux,
     \with-t,      \with-tu,     \with-tuu,
     \with-tuuu,   \with-tuuuu,  \with-tuuuuu,
-    \with-tuuuuuu,\with-tux,    \with-td,
+    \with-tuuuuuu, \with-tux,   \with-td,
     \with-tdu,    \with-tduu,   \with-tduuu,
     \with-tduuuu, \with-tdux,   \with-tdd,
     \with-tddu,   \with-tdduu,  \with-tdduuu,
-    \with-tdduuuu,\with-tddux,  \with-tddux,
+    \with-tdduuuu, \with-tddux, \with-tddux,
 
     \define-du,   \define-duu,  \define-duuu,
-    \define-duuuu,\define-uuuu, \define-ddu,
+    \define-duuuu, \define-uuuu, \define-ddu,
     \define-dduu, \define-dduuu,
     \define-tu,   \define-tuu,  \define-td,
     \define-tdu,  \define-tddu, \define-tduu,
@@ -705,7 +705,7 @@ define module harp-instructions
     output-d,      output-u,    output-uu,
     output-duu,    output-uuu,  output-ddu,
     output-dduu,   output-duuu, output-duuuu,
-    output-uuuu,   output-tdduu,output-dduuu,
+    output-uuuu,   output-tdduu, output-dduuu,
 
     // core-instructions
     <core-instruction-set>, default-core-instructions,

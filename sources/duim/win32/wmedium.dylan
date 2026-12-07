@@ -516,7 +516,7 @@ define sealed method convert-ink-to-DC-components
             end;
             for (y :: <integer> from 0 below height)
               for (x :: <integer> from 0 below width)
-                pixarray[y,x] := pixels[array[y,x]]
+                pixarray[y, x] := pixels[array[y, x]]
               end
             end
           end;

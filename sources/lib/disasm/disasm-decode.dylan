@@ -316,7 +316,7 @@ define method fp-fun-name4(int :: <integer>, index :: <integer>) => (str :: <byt
   select (logand(int, 7))
     0 => "faddp";
     1 => "fmulp";
-    2,3 => error(make(<disassembly-unexpected-byte-error>, position: index));
+    2, 3 => error(make(<disassembly-unexpected-byte-error>, position: index));
     4 => "fsubp";
     5 => "fsubrp";
     6 => "fdivrp";

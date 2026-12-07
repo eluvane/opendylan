@@ -341,7 +341,9 @@ define method make-project
     end;
 
     project-set-compilation-parameters(project);
-    project.%database-saved & note-database-saved(project);
+    when (project.%database-saved)
+      note-database-saved(project)
+    end;
     project
   end with-used-project-cache
   end

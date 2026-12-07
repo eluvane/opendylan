@@ -437,9 +437,9 @@ end test ltrb-intersects-ltrb?-test;
 
 
 define variable *ltrb-union-tests*
-  = list(list(0,0,100,100, 0, 0, 200, 200,
+  = list(list(0, 0, 100, 100, 0, 0, 200, 200,
               make-bounding-box(0, 0, 200, 200)),
-         list(0,0,100,100, 100, 100, 200, 200,
+         list(0, 0, 100, 100, 100, 100, 200, 200,
               vector(make-bounding-box(0, 0, 100, 100),
                      make-bounding-box(100, 100, 200, 200))),
          list(0, 0, 10, 10, 20, 20, 30, 30,

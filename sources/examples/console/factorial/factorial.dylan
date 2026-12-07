@@ -20,13 +20,12 @@ end;
 
 define function factorial-top-level () => ()
   let arguments = application-arguments();
-  if (arguments.size == 0)
+  if (empty?(arguments))
     format-out("Usage: %s number ...\n", application-name());
   else
     format-out("$maximum-integer = %d\n", $maximum-integer);
     format-out("$minimum-integer = %d\n", $minimum-integer);
-    for (i from 0 below size(arguments))
-      let arg = arguments[i];
+    for (arg in arguments)
       block (loop-continue)
         let n = block ()
                   string-to-integer(arg);

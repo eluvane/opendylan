@@ -210,7 +210,7 @@ define compiler-sideways method compute-and-install-form-model-objects
   let model = ^make(raw-aggregate-model-class(form),
                     definition: form,
                     debug-name: mapped-model(as-lowercase(as(<string>, variable-name))),
-                    members: mapped-model(map(compute-raw-aggregate-member,form-members(form))),
+                    members: mapped-model(map(compute-raw-aggregate-member, form-members(form))),
                     options: mapped-model(map(^top-level-eval, form.form-options)));
   define-model-object(variable-name, model);
 end method;

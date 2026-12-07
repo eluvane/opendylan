@@ -781,37 +781,37 @@ define function print-signature-internal
  => ()
   print-string(buffer, " (");
   print-elements(buffer, specializers, print-function: print-specializer);
-  if (rest?)
-    if (~empty?(specializers))
+  when (rest?)
+    unless (empty?(specializers))
       print-string(buffer, ", ");
-    end if;
+    end unless;
     print-string(buffer, "#rest");
-  end if;
-  if (keywords)
-    if (rest? | ~empty?(specializers))
+  end when;
+  when (keywords)
+    when (rest? | ~empty?(specializers))
       print-string(buffer, ", ");
-    end if;
+    end when;
     print-string(buffer, "#key ");
     if (keywords = #"all")
       print-string(buffer, "#all-keys");
     else
       print-elements(buffer, keywords, print-function: print-keyword);
     end if;
-  end if;
+  end when;
   print-string(buffer, ") => (");
   unless (empty?(value-types))
     print-elements(buffer, value-types, print-function: print-specializer);
-    if (values-rest)
+    when (values-rest)
       print-string(buffer, ", ");
-    end if;
+    end when;
   end unless;
-  if (values-rest)
+  when (values-rest)
     print-string(buffer, "#rest");
-    if (values-rest ~= <object>)
+    when (values-rest ~= <object>)
       print-string(buffer, " ");
       print-specializer(buffer, values-rest);
-    end if
-  end if;
+    end when;
+  end when;
   print-string(buffer, ")");
 end function print-signature-internal;
 

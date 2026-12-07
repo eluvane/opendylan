@@ -216,13 +216,13 @@ define method output-compiled-lambda
   unless (item.lambda-is-public?)
     format(stream, "\n+++ Static function definition %s +++\n", name);
   end unless;
-  if (item.lambda-is-export?)
+  when (item.lambda-is-export?)
     format(stream, "\n+++ Exported function definition %s +++\n", name);
-  end if;
-  if (item.lambda-referenced-data)
+  end when;
+  when (item.lambda-referenced-data)
     let len = item.lambda-referenced-data.size;
     format(stream, "\n+++ Referenced data of size %d for %s +++\n", len, name);
-  end if;
+  end when;
   if (item.lambda-harp-print-info)
     format(stream, "%s\n", item.lambda-harp-print-info);
   else

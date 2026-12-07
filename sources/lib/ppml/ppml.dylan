@@ -92,7 +92,7 @@ define constant $break-cache =
 
 for (i from 0 to $break-cache-max-space)
   for (j from 0 to $break-cache-max-offset)
-    $break-cache[i,j] := make(<ppml-break>, blank-space: i, offset: j)
+    $break-cache[i, j] := make(<ppml-break>, blank-space: i, offset: j)
   end
 end;
 
@@ -263,7 +263,7 @@ end class <ppml-suspension>;
 
 define function ppml-suspension (fun :: <function>, #rest args)
     => (ppml :: <ppml-suspension>)
-  make(<ppml-suspension>, pair: pair(fun,args))
+  make(<ppml-suspension>, pair: pair(fun, args))
 end;
 
 define method suspension-token (t :: <ppml-suspension>) => (st :: <ppml>);

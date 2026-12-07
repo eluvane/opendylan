@@ -106,7 +106,7 @@ define method OLE-part-draw (obj :: <simple-server>,
   DeleteObject(hBrush);
 
   // write a label in the rectangle
-  let old-color = SetTextColor(hDC, RGB(#xC0,#xC0,#xC0));
+  let old-color = SetTextColor(hDC, RGB(#xC0, #xC0, #xC0));
   let old-mode = SetBkMode(hDC, $TRANSPARENT);
   TextOut(hDC, x-org + 16, y-org + truncate/(y-end - y-org, 2) - 8,
 	  $message, size($message));
@@ -147,7 +147,7 @@ define method OLE-part-insert-menus (obj :: <simple-server>,
  => (nedit :: <integer>, nobject :: <integer>, nhelp :: <integer>);
 
   InsertMenu(shared-menu, edit-position,
-	     logior($MF-BYPOSITION,$MF-POPUP),
+             logior($MF-BYPOSITION, $MF-POPUP),
 	     pointer-address(obj.server-app.app-color-menu),
 	     TEXT("&Color"));
   values(1, 0, 0)

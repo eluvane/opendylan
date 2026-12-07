@@ -34,7 +34,7 @@ define function fft-test () => (count :: <integer>, mulcount :: <integer>)
   let mulcount :: <integer> = 0;
   let ip :: <integer> = 0;
   let n :: <integer> = 1024;
-  let nv2 :: <integer> = floor/(n,2);
+  let nv2 :: <integer> = floor/(n, 2);
   let nm1 :: <integer> = n - 1;
   for (counter :: <integer> from 0 below count)
     let m :: <integer> = 0;
@@ -56,7 +56,7 @@ define function fft-test () => (count :: <integer>, mulcount :: <integer>)
       let k :: <integer> = nv2;
       while (k < j)
 	j := j - k;
-	k := floor/(k,2);
+        k := floor/(k, 2);
       end;
       j := j + k;
     end;

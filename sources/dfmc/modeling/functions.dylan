@@ -1251,8 +1251,8 @@ define constant $engine-node-callback-names :: <simple-object-vector> =
     #f,                                        // 17, boxed-instance-slot-setter, boxed-instance-slot-setter
     #f,                                        // 18, boxed-repeated-instance-slot-getter, boxed-repeated-instance-slot-getter
     #f,                                        // 19, boxed-repeated-instance-slot-setter, boxed-repeated-instance-slot-setter
-    #"%gf-dispatch-boxed-class-slot-getter",// 20, boxed-class-slot-getter, general-engine-node-1
-    #"%gf-dispatch-boxed-class-slot-setter",// 21, boxed-class-slot-setter, general-engine-node-2
+    #"%gf-dispatch-boxed-class-slot-getter", // 20, boxed-class-slot-getter, general-engine-node-1
+    #"%gf-dispatch-boxed-class-slot-setter", // 21, boxed-class-slot-setter, general-engine-node-2
     #f,                                        // 22, raw-byte-repeated-instance-slot-getter, raw-byte-repeated-instance-slot-getter
     #f,                                        // 23, raw-byte-repeated-instance-slot-setter, raw-byte-repeated-instance-slot-setter
     #f,                                        // 24, reserved-slot-a-getter, general-engine-node-1
@@ -1267,11 +1267,11 @@ define constant $engine-node-callback-names :: <simple-object-vector> =
     #"%gf-dispatch-if-type",                // 33, if-type, discriminate-on-argument
     #"%gf-dispatch-linear-by-class",        // 34, linear-by-class, discriminate-on-argument
     #"%gf-dispatch-hashed-by-class",        // 35, hashed-by-class, discriminate-on-argument
-    #"%gf-dispatch-linear-by-singleton-class",// 36, linear-by-singleton-class, discriminate-on-argument
-    #"%gf-dispatch-hashed-by-singleton-class",// 37, hashed-by-singleton-class, discriminate-on-argument
-    #"%gf-dispatch-immediate-linear-singleton",// 38, immediate-linear-singleton, discriminate-on-argument
-    #"%gf-dispatch-immediate-hashed-noreloc-singleton",// 39, immediate-hashed-noreloc-singleton, discriminate-on-argument
-    #"%gf-dispatch-immediate-hashed-singleton",// 40, immediate-hashed-singleton, discriminate-on-argument
+    #"%gf-dispatch-linear-by-singleton-class", // 36, linear-by-singleton-class, discriminate-on-argument
+    #"%gf-dispatch-hashed-by-singleton-class", // 37, hashed-by-singleton-class, discriminate-on-argument
+    #"%gf-dispatch-immediate-linear-singleton", // 38, immediate-linear-singleton, discriminate-on-argument
+    #"%gf-dispatch-immediate-hashed-noreloc-singleton", // 39, immediate-hashed-noreloc-singleton, discriminate-on-argument
+    #"%gf-dispatch-immediate-hashed-singleton", // 40, immediate-hashed-singleton, discriminate-on-argument
     #"%gf-dispatch-slow-linear-singleton",        // 41, value-object-linear-singleton, discriminate-on-argument
     #f,                                        // 42, monomorphic-by-class, discriminate-on-argument
     #f,                                        // 43, reserved-discriminator-a, discriminate-on-argument
@@ -1321,8 +1321,8 @@ define constant $engine-node-entry-point-names :: <simple-object-vector> =
     #"boxed-repeated-instance-slot-setter",   // 19, boxed-repeated-instance-slot-setter
     #"general-engine-node-1",                 // 20, boxed-class-slot-getter
     #"general-engine-node-2",                 // 21, boxed-class-slot-setter
-    #"raw-byte-repeated-instance-slot-getter",// 22, raw-byte-repeated-instance-slot-getter
-    #"raw-byte-repeated-instance-slot-setter",// 23, raw-byte-repeated-instance-slot-setter
+    #"raw-byte-repeated-instance-slot-getter", // 22, raw-byte-repeated-instance-slot-getter
+    #"raw-byte-repeated-instance-slot-setter", // 23, raw-byte-repeated-instance-slot-setter
     #"general-engine-node-1",                 // 24, reserved-slot-a-getter
     #"general-engine-node-2",                 // 25, reserved-slot-a-setter
     #"general-engine-node-1",                 // 26, reserved-slot-b-getter

@@ -72,7 +72,7 @@ define sealed method CallWndProc-hook
 end method CallWndProc-hook;
 
 define macro <HOOKPROC>-callback-wrapper
-  { <HOOKPROC>-callback-wrapper(?new:name,?old:name) } =>
+  { <HOOKPROC>-callback-wrapper(?new:name, ?old:name) } =>
     { define C-callable-wrapper ?new of ?old
         parameter hc  :: <INT>;
         parameter wParam :: <WPARAM>;

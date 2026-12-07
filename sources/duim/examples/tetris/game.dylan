@@ -139,7 +139,7 @@ define method vacant? (board :: <board>, c :: <coord>) => (r :: <boolean>);
   if (x < 0 | y < 0 | x >= board.width | y >= board.height)
     #f;
   else
-    ~board.fixed[x,y];
+    ~board.fixed[x, y];
   end;
 end;
 
@@ -254,7 +254,7 @@ define method initialize (me :: <piece>, #key)
 
   let c :: <coord> = reduce(\+, xy(0, 0), me.shape);
   me.centre := xy(round/(2 * c.x-coord, n), round/(2 * c.y-coord, n));
-  me.location := make(<position>, offset: xy(5,2), rotation: xy(1, 0));
+  me.location := make(<position>, offset: xy(5, 2), rotation: xy(1, 0));
 end;
 
 // An instance of <position> represent the position of a piece
@@ -463,43 +463,43 @@ end;
 define class <red-piece> (<piece>)
   keyword colour: = make-rgb-color(1, 0, 0);
   keyword shape: = as(<coord-vector>,
-                      vector(xy(0,0), xy(1,0), xy(2,0), xy(3,0)));
+                      vector(xy(0, 0), xy(1, 0), xy(2, 0), xy(3, 0)));
 end;
 
 define class <blue-piece> (<piece>)
   keyword colour: = make-rgb-color(0, 0, 1);
   keyword shape: = as(<coord-vector>,
-                      vector(xy(0,0), xy(1,0), xy(0,1), xy(1,1)));
+                      vector(xy(0, 0), xy(1, 0), xy(0, 1), xy(1, 1)));
 end;
 
 define class <orange-piece> (<piece>)
   keyword colour: = make-rgb-color(1, .7, 0);
   keyword shape: = as(<coord-vector>,
-                      vector(xy(0,0), xy(1,0), xy(2,0), xy(1,1)));
+                      vector(xy(0, 0), xy(1, 0), xy(2, 0), xy(1, 1)));
 end;
 
 define class <cyan-piece> (<piece>)
   keyword colour: = make-rgb-color(0, .8, 1);
   keyword shape: = as(<coord-vector>,
-                      vector(xy(0,0), xy(1,0), xy(1,1), xy(2,1)));
+                      vector(xy(0, 0), xy(1, 0), xy(1, 1), xy(2, 1)));
 end;
 
 define class <green-piece> (<piece>)
   keyword colour: = make-rgb-color(0, 1, .2);
   keyword shape: = as(<coord-vector>,
-                      vector(xy(0,1), xy(1,1), xy(1,0), xy(2,0)));
+                      vector(xy(0, 1), xy(1, 1), xy(1, 0), xy(2, 0)));
 end;
 
 define class <grey-piece> (<piece>)
   keyword colour: = make-rgb-color(.7, .7, .7);
   keyword shape: = as(<coord-vector>,
-                      vector(xy(0,0), xy(1,0), xy(2,0), xy(0,1)));
+                      vector(xy(0, 0), xy(1, 0), xy(2, 0), xy(0, 1)));
 end;
 
 define class <purple-piece> (<piece>)
   keyword colour: = make-rgb-color(1, .2, 1);
   keyword shape: = as(<coord-vector>,
-                      vector(xy(0,0), xy(1,0), xy(2,0), xy(2,1)));
+                      vector(xy(0, 0), xy(1, 0), xy(2, 0), xy(2, 1)));
 end;
 
 define constant $standard-pieces

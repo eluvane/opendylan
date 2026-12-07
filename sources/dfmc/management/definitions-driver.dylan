@@ -410,9 +410,9 @@ define function ensure-library-definitions-installed (ld :: <compilation-context
       // we force the installation of any models that can be reached
       // directly, rather than via name lookup, now so that they get
       // claimed appropriately.
-      if (compiling-dylan-library?() & ld.library-description-defined?)
+      when (compiling-dylan-library?() & ld.library-description-defined?)
         install-dylan-boot-constants(ld)
-      end if;
+      end when;
     end;
   end unless;
 end;
@@ -634,9 +634,9 @@ define sideways method install-dylan-boot-constants
     with-library-context (ld)
       let started? = ld.compilation-from-definitions-started?;
       for (constant in booted-constant-definitions())
-        if (force?)
+        when (force?)
           form-models-installed?(constant) := #f;
-        end if;
+        end when;
         with-dependent ($compilation of constant)
           maybe-compute-and-install-form-model-objects(constant);
         end;

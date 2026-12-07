@@ -721,10 +721,18 @@ define method class-modifiers
   let primary?  = member?(#"primary", modifiers);
   let instantiable? = #f;        // How can we get this?
   with-output-to-string (stream)
-    open?         & write(stream, "Open ");
-    abstract?     & write(stream, "Abstract ");
-    primary?      & write(stream, "Primary ");
-    instantiable? & write(stream, "Instantiable ");
+    when (open?)
+      write(stream, "Open ")
+    end;
+    when (abstract?)
+      write(stream, "Abstract ")
+    end;
+    when (primary?)
+      write(stream, "Primary ")
+    end;
+    when (instantiable?)
+      write(stream, "Instantiable ")
+    end;
   end
 end method class-modifiers;
 
@@ -735,8 +743,12 @@ define method generic-function-modifiers
   let open?     = member?(#"open", modifiers);
   let dynamic?  = member?(#"dynamic", modifiers);
   with-output-to-string (stream)
-    open?         & write(stream, "Open ");
-    dynamic?      & write(stream, "Dynamic ");
+    when (open?)
+      write(stream, "Open ")
+    end;
+    when (dynamic?)
+      write(stream, "Dynamic ")
+    end;
   end
 end method generic-function-modifiers;
 

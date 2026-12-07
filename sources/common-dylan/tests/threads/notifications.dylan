@@ -87,7 +87,7 @@ define test notification-release-all
   end for;
 
   for (i from 0 below n)
-    check-true(concatenate(integer-to-string(i)," notification thread result"),
+    check-true(concatenate(integer-to-string(i), " notification thread result"),
                results[i]);
   end for;
 

@@ -307,7 +307,7 @@ define macro dii-methods-aux-definer
   { define dii-methods-aux ?fn:name end }
   =>
   { define method ?fn (object :: corba/<object>, #rest args)
-      call-dii(?"fn", object,args)
+      call-dii(?"fn", object, args)
     end method;
     define method ?fn ## "-setter" (new-value, object :: corba/<object>)
 	call-dii(?"fn", object, list(new-value), setter?: #t);

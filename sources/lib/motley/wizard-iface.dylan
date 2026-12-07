@@ -162,7 +162,7 @@ define function get-registry-type-libraries
     end with-subkeys;
 
   end with-key;
-  r := sort!(r, test: method (a,b)
+  r := sort!(r, test: method (a, b)
   			a.registry-type-library-name.as-lowercase <
 			b.registry-type-library-name.as-lowercase
 		      end method)

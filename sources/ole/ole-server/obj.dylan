@@ -179,7 +179,7 @@ define method get-meta-file-picture (server-obj :: <basic-ole-server>,
   Output-Debug-String("get-meta-file-picture\r\n");
 
   // allocate the memory for the METAFILEPICT structure
-  let hMFP :: <HANDLE> = GlobalAlloc(logior($GMEM-SHARE,$GHND),
+  let hMFP :: <HANDLE> = GlobalAlloc(logior($GMEM-SHARE, $GHND),
 				     size-of(<METAFILEPICT>));
   let lpMFP :: <LPMETAFILEPICT> =
     pointer-cast(<LPMETAFILEPICT>, GlobalLock(hMFP));
@@ -497,7 +497,7 @@ define method OLE-part-requested-size (obj :: <basic-ole-server>)
   let window = OLE-part-doc-window(obj);
   if ( null?(window) )
     error("need OLE-part-requested-size method for %=", obj);
-    values(99,99)
+    values(99, 99)
   else
     // note: need to work-around temporary lack of support for
     // multiple value return from with-stack-structure.
@@ -508,7 +508,7 @@ define method OLE-part-requested-size (obj :: <basic-ole-server>)
       x := rect.right-value;
       y := rect.bottom-value;
     end with-stack-structure;
-    values(x,y)
+    values(x, y)
   end if
 end method;
 
@@ -699,7 +699,7 @@ define method set-border-space (obj :: <basic-ole-server>) => ();
 			     (in-place-frame, rect))
 	      & SUCCEEDED?(IOleInPlaceUIWindow/SetBorderSpace(in-place-frame,
 							      rect))
-	      & SUCCEEDED?(IOleInPlaceUIWindow/GetBorder(in-place-frame,rect)))
+              & SUCCEEDED?(IOleInPlaceUIWindow/GetBorder(in-place-frame, rect)))
 	  Output-Debug-String("showing the tool bar\r\n");
 	  let ( status, frame-window ) = IOleWindow/GetWindow(in-place-frame);
 	  check-ole-status(status, "GetWindow", in-place-frame);

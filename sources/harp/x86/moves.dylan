@@ -332,7 +332,7 @@ define pentium-template (ld-index, ldb-index, ldh-index,
     let sn = ensure-mreg(be, s, tmps);
     if (sn)
       emit-ld-operation(be, i);
-      emit-double-indexed(be, rn, sn, o,d.ex-reg);
+      emit-double-indexed(be, rn, sn, o, d.ex-reg);
     else
       // Where both base registers are spills, we must add them
       // together first.

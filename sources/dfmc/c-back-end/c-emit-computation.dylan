@@ -849,7 +849,7 @@ define method emit-transfer
            for (i from lhs.required-values below rhs.required-values)
              if (i == 0)
                if (lhs ~== $global-all-rest)
-                 format-emit(b, s, d, "\t#@;\n", mv-temp-lhs(lhs,i),
+                 format-emit(b, s, d, "\t#@;\n", mv-temp-lhs(lhs, i),
                    mv-temp-ref(rhs, i));
                end if;
              else
@@ -879,7 +879,7 @@ define method emit-transfer
            for (i from lhs.required-values below rhs.required-values)
              if (i == 0)
                if (lhs ~== $global-all-rest)
-                 format-emit(b, s, d, "\t#@;\n", mv-temp-lhs(lhs,i),
+                 format-emit(b, s, d, "\t#@;\n", mv-temp-lhs(lhs, i),
                    mv-temp-ref(rhs, i));
                end if;
              else
@@ -1100,7 +1100,7 @@ define method emit-computation
       loop (i + 1);
     elseif (i < rhs-num-supplied)      // <values> has more to give
       if (i = 0) // special case for 0th element -- assign to temp anyway
-        format-emit(b,s,d,"\t@ = @;\n",mv-temp-lhs(lhs-temp,i),
+        format-emit(b, s, d, "\t@ = @;\n", mv-temp-lhs(lhs-temp, i),
                     rhs-supplied-values[i]) ;
       end if;
       if (lhs-wants-rest?)   // is there somewhere to put them?
@@ -1116,7 +1116,7 @@ define method emit-computation
       if (i = 0)  // special case for 0 again
         format-emit(b, s, d, "\t#", lhs-temp);   // temp =
       else
-        format-emit(b,s,d, "\t");
+        format-emit(b, s, d, "\t");
       end if;
 // want to index into rhs by how much has been extracted already,
 // but can't (1st param must be a vector, with a size slot).

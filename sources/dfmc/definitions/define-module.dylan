@@ -109,13 +109,11 @@ end serious-program-warning;
 define method pre-install-top-level-form (form :: <module-definition>)
   with-dependent ($top-level-processing of form)
     if (current-library-defined?())
-      let module =
-        define-and-install-module(definition:     form,
-                                  name:           form-namespace-name(form),
-                                  use-clauses:    form-use-clauses(form),
-                                  create-clauses: form-create-clauses(form),
-                                  export-clauses: form-export-clauses(form));
-      module
+      define-and-install-module(definition:     form,
+                                name:           form-namespace-name(form),
+                                use-clauses:    form-use-clauses(form),
+                                create-clauses: form-create-clauses(form),
+                                export-clauses: form-export-clauses(form))
     end if;
   end with-dependent;
 end method;

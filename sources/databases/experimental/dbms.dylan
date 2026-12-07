@@ -82,7 +82,7 @@ define method initialize(dbms :: <odbc-dbms>, #key)
   automatic-finalization-enabled?-setter(#t);
 
   let (return-code, environment-handle) =
-    SQLAllocHandle($sql-handle-env,null-pointer(<SQLHANDLE>));
+    SQLAllocHandle($sql-handle-env, null-pointer(<SQLHANDLE>));
   assert-odbc-goodness(return-code,
                       environment-handle,
                       $null-connection-handle,

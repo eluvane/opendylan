@@ -66,7 +66,7 @@ define method initial-pieces
   let last-pos = floor/(reversi-board-size(board), 2);
   let first-pos = last-pos - 1;
   vector
-    (vector(coordinate-to-square-number(board, first-pos, first-pos),#"white"),
+    (vector(coordinate-to-square-number(board, first-pos, first-pos), #"white"),
      vector(coordinate-to-square-number(board, last-pos, last-pos), #"white"),
      vector(coordinate-to-square-number(board, last-pos, first-pos), #"black"),
      vector(coordinate-to-square-number(board, first-pos, last-pos), #"black"))

@@ -361,10 +361,10 @@ end function;
 
 
 define method close-library-description (ld :: <project-library-description>)
-  if (~empty?(ld.project-library-interactive-contexts))
+  unless (empty?(ld.project-library-interactive-contexts))
     error("Bug: cannot close a compilation context "
-            "with interactive contexts open")
-  end;
+          "with interactive contexts open");
+  end unless;
   ld.library-description-built? := #f;
   ld.library-description-build-location := #f;
   ld.library-description-database-location := #f;

@@ -163,8 +163,10 @@ define method frame-primary-object-setter
   end;
   when (raw-object & raw-object ~== old-raw-object)
     frame.frame-raw-primary-object := raw-object;
-    raw-object & frame-add-to-history(frame, raw-object);
-    old-raw-object & note-raw-primary-object-replaced(frame, old-raw-object);
+    frame-add-to-history(frame, raw-object);
+    when (old-raw-object)
+      note-raw-primary-object-replaced(frame, old-raw-object)
+    end;
     note-primary-object-changed(frame, old-object);
   end;
   object

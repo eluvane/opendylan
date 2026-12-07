@@ -52,7 +52,7 @@ define method Create(lpApp :: <CSimpSvrApp>,
   lpTemp.m-hDocWnd := CreateWindow(
 				   $doc-window-class,
 				   $NULL-string,
-				   %logior($WS-CHILD,$WS-CLIPSIBLINGS),
+                                   %logior($WS-CHILD, $WS-CLIPSIBLINGS),
 				   lpRect.left-value,
 				   lpRect.top-value,
 				   lpRect.right-value,

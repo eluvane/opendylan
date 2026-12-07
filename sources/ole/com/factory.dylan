@@ -67,7 +67,7 @@ define method initialize (this :: <class-factory>,
     IUnknown/AddRef(this); // balance Release in revoke-registration
     let class-id = this.instance-class-id;
     let ( status :: <HRESULT>, reg ) =
-      CoRegisterClassObject(as(<REFCLSID>,class-id), this,
+      CoRegisterClassObject(as(<REFCLSID>, class-id), this,
 			    server-context, connection-flags);
     if ( FAILED?(status) )
       ole-error(status, "CoRegisterClassObject", this, class-id);

@@ -166,7 +166,7 @@ define method create-doc-window (app :: <simple-server-app>)
     GetClientRect(hWnd, lpRect);
     create-window(app.app-module-handle,
                   $doc-window-class,
-                  style: %logior($WS-CHILD,$WS-CLIPSIBLINGS),
+                  style: %logior($WS-CHILD, $WS-CLIPSIBLINGS),
                   x: lpRect.left-value,
                   y: lpRect.top-value,
                   width: lpRect.right-value,

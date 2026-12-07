@@ -203,7 +203,7 @@ define method compute-aggregate-field-offset
      field :: <integer>)
  => (byte-offset :: <integer>, bit-offset :: <integer>,
      bit-size :: <integer>);
-  values(0,0,0);
+  values(0, 0, 0);
 end;
 
 define method compute-aggregate-field-offset

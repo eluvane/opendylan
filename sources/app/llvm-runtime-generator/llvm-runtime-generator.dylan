@@ -95,7 +95,7 @@ define function generate-runtime-heap
 
   // Emit runtime variable definitions
   for (descriptor :: <llvm-runtime-variable-descriptor>
-	 keyed-by name :: <symbol> in $llvm-runtime-variable-descriptors)
+       keyed-by name :: <symbol> in $llvm-runtime-variable-descriptors)
     llvm-runtime-variable(be, m, descriptor, initialized?: #t);
   end for;
 end function;

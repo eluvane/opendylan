@@ -4275,7 +4275,7 @@ define method convert-lambda-into*
                    temporary-class: <multiple-value-temporary>);
               mvt-transfer-values!(temp, check-temp);
               values(check-c, check-temp);
-            elseif (size(fixed-types) > 0)
+            elseif (~empty?(fixed-types))
               maybe-tighten-return-values(env, f, fixed-types);
               let (check-c, check-temp) =
                 make-with-temporary(lambda-env,

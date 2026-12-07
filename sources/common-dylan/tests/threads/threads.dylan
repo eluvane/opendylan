@@ -13,7 +13,7 @@ Warranty:     Distributed WITHOUT WARRANTY OF ANY KIND
 define test single-thread-join ()
   let thread = make (<thread>,
                      name: "join test",
-                     function: method () sleep(10); values(1,2,3) end);
+                     function: method () sleep(10); values(1, 2, 3) end);
   let (rthread, a, b, c) = join-thread(thread);
   check-true("Returned thread object is correct", rthread == thread);
   check-equal("First thread return value", a, 1);

@@ -136,7 +136,7 @@ define method read-element (s :: <pre-lexer>, #key on-end-of-stream = #"eoi")
           '\n' => next-line(s); next-state(s, $S0); next-char(s);
           '\r' => next-line(s); next-state(s, $S2); next-char(s);
           '?'  => result := '?'; next-state(s, $S0); next-char(s);
-          otherwise => result := '\\'; next-state(s,$S0);
+          otherwise => result := '\\'; next-state(s, $S0);
         end select;
       $S2 => // "\\\r"  seen -- escaped cr/lf?
         select (current-char(s))
@@ -151,7 +151,7 @@ define method read-element (s :: <pre-lexer>, #key on-end-of-stream = #"eoi")
       $S4 => // "?"  seen -- trigraph beginning from $S0?
         select (current-char(s))
           '?' => next-state(s, $S5); next-char(s);
-          otherwise => result := '?'; next-state(s,$S0);
+          otherwise => result := '?'; next-state(s, $S0);
         end select;
       $S5 => // "??"  seen -- trigraph beginning from $S0?
         select (current-char(s))
@@ -164,7 +164,7 @@ define method read-element (s :: <pre-lexer>, #key on-end-of-stream = #"eoi")
           '>' => result := '}'; next-state(s, $S0); next-char(s);
           '!' => result := '|'; next-state(s, $S0); next-char(s);
           '-' => result := '~'; next-state(s, $S0); next-char(s);
-          otherwise => result := '?'; next-state(s,$S6);
+          otherwise => result := '?'; next-state(s, $S6);
         end select;
       $S6 =>
         result := '?'; next-state(s, $S0);

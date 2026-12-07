@@ -87,7 +87,7 @@ define method generate-one-template-element-function (element :: <brackets-fragm
     = generate-template-elements-functions
         (fragment-nested-fragments(element));
   match-method
-    make-brackets-fragment(call-list-with-collecting(nested,env))
+    make-brackets-fragment(call-list-with-collecting(nested, env))
   end
 end method;
 

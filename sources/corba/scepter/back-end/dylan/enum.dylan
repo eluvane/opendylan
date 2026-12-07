@@ -15,7 +15,7 @@ define method initialize (enum :: <dim-enum>, #key node :: <ast-enum>)
 end method;
 
 define method emit-typecode-class-name (stream :: <stream>, enum :: <dim-enum>)
- =>()
+ => ()
   format(stream, "<enum-typecode>");
 end method;
 

@@ -135,7 +135,7 @@ define method make-dim (node :: <ast-sequence>)
 end method;
 
 define method emit-typecode-class-name (stream :: <stream>, type :: <dim-sequence>)
- =>()
+ => ()
   format(stream, "<sequence-typecode>");
 end method;
 
@@ -196,7 +196,7 @@ define method make-dim (node :: <ast-array>)
 end method;
 
 define method emit-typecode-class-name (stream :: <stream>, type :: <dim-array>)
- =>()
+ => ()
   format(stream, "<array-typecode>");
 end method;
 

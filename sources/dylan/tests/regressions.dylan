@@ -43,7 +43,7 @@ end test bug-5281;
 
 define test bug-5247 ()
   check-true("member? always returns a <boolean>?",
-             member?(1, #(1,2,3), test: max));
+             member?(1, #(1, 2, 3), test: max));
 end test bug-5247;
 
 // I guess this and bug-5281 are really about the same thing...
@@ -66,7 +66,7 @@ end test bug-5036;
 define class <bug-4976> (<array>) end;
 
 define method dimensions (cb :: <bug-4976>) => (dims :: <vector>)
-  #[8,8]
+  #[8, 8]
 end;
 
 define test bug-4976 ()

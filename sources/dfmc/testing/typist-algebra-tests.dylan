@@ -519,7 +519,7 @@ define typist-algebra-test typist-as-<type-estimate>
   let model-float     = dylan-value(#"<float>");
   let model-raw       = dylan-value(#"<raw-integer>");
   let model-lim-int   = ^limited-integer(min: 0, max: 63);
-  let model-singleton = ^singleton(a:);
+  let model-singleton = ^singleton(#"a");
   let model-union     = ^type-union(model-integer, model-float);
 
   assert-true(type-estimate-match?(make(<type-estimate-class>, class: model-integer),
@@ -545,7 +545,7 @@ define typist-algebra-test typist-as-<&type>
   let model-float     = dylan-value(#"<float>");
   let model-raw       = dylan-value(#"<raw-integer>");
   let model-lim-int   = ^limited-integer(min: 0, max: 63);
-  let model-singleton = ^singleton(a:);
+  let model-singleton = ^singleton(#"a");
   let model-union     = ^type-union(model-integer, model-float);
 
   assert-equal(model-integer, as(<&type>, make(<type-estimate-class>, class: model-integer)));

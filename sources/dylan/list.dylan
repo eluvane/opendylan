@@ -190,7 +190,7 @@ define sealed method size (list :: <list>) => (s :: false-or(<integer>))
         let fast-tail-tail = fast-tail.tail;
         case                                        // select (fast-tail-tail.object-class) ...
           fast-tail-tail == #() => count + 2;
-          instance?(fast-tail-tail,<pair>) =>
+          instance?(fast-tail-tail, <pair>) =>
             let fast-tail-tail :: <pair> = fast-tail-tail;
             let slowtail :: <pair> = tail(slow);
             sum(count + 2, fast-tail-tail, slowtail);
@@ -642,7 +642,7 @@ end method last;
 
 define sealed method last-setter (new-value, lst :: <list>) => (object)
   if (lst.empty?)
-    element-range-error(lst,0)
+    element-range-error(lst, 0)
   else
     for (sub-list :: <list> = lst then sub-list.tail,
          until: empty?(sub-list.tail))

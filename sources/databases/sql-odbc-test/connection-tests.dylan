@@ -84,7 +84,7 @@ define test misc-connection-functions-test()
   check-equal("And that connection is the one we created.",
               connections()[0], con);
   disconnect-all(dbms: make(<odbc-dbms>));
-  check-equal("It's still here.",size(connections()), 1);
+  check-equal("It's still here.", size(connections()), 1);
   disconnect-all();
   check-equal("Now there are none---we disconnected everything.",
               size(connections()), 0);

@@ -124,13 +124,13 @@ define function SCODE-SEVERITY(sc :: <SCODE>) => value :: <U16>;
 end;
 
 // Used internally, do not export:
-define constant $severity-bit :: <SCODE> = as(<machine-word>,#x80000000);
+define constant $severity-bit :: <SCODE> = as(<machine-word>, #x80000000);
 
 /* See companion file "com-err.dylan" for error codes collected by:
 	  gema -f com-err.pat winerror.h
 */
 
-define constant $NOERROR :: <HRESULT> = as(<machine-word>,0);
+define constant $NOERROR :: <HRESULT> = as(<machine-word>, 0);
 
 define inline sealed method SUCCEEDED?( sc :: <SCODE> ) => value :: <boolean>;
   ~ negative?(sc)
@@ -150,7 +150,7 @@ end FAILED?;
 
 define function MAKE-SCODE(severity :: <U16>, facility :: <U16>,
 			   code :: <U16>) => value :: <SCODE>;
-  let n :: <integer> = logior( ash(facility,16), code);
+  let n :: <integer> = logior( ash(facility, 16), code);
   let s :: <SCODE> = as(<machine-word>, n);
   unless ( zero?(severity) )
     s := %logior( $severity-bit, s );
@@ -322,7 +322,7 @@ define method dylan-interface( obj :: <C-interface> ) => obj :: <Interface>;
     $null-interface
   else
     let ( status :: <SCODE>, dobj :: <Interface> ) =
-      IUnknown/QueryInterface(obj,$IID-IdylanObject);
+      IUnknown/QueryInterface(obj, $IID-IdylanObject);
     if ( status = $S-OK )
       // Note that even though QueryInterface has returned the Dylan object,
       // it has been returned through a C call which only passes through the
@@ -384,7 +384,7 @@ end initialize;
 
 define method add-interface ( self :: <IUnknown>, iid :: <REFIID> )
   let c :: <Interface> = self.controlling-unknown;
-  c.interface-table := pair( pair(iid,self), c.interface-table );
+  c.interface-table := pair( pair(iid, self), c.interface-table );
   if ( c ~= self )
     AddRef(self);
     SubRef(c);
