@@ -14,16 +14,21 @@ end;
 
 define method read-file-header (file :: <locator>)
  => (keys :: <table>, lines :: <integer>, chars :: <integer>)
+  with-open-file (stream = file)
+    read-file-header-in-stream(file, stream)
+  end;
+end method;
+
+define function read-file-header-in-stream (file :: <locator>, stream :: <stream>)
+ => (keys :: <table>, lines :: <integer>, chars :: <integer>)
   block ()
-    with-open-file (stream = file)
-      read-header-from-stream(stream)
-    end;
+    read-header-from-stream(stream)
   exception (bh :: <bad-header>)
     signal(make(<badly-formed-file-header>,
                 format-string: "Badly formed file header in %s\n%s\n",
                 format-arguments: vector(file, bh.file-header-error-message)))
   end;
-end method;
+end function;
 
 define constant $unique-header-keywords =  #(#"module", #"language");
 

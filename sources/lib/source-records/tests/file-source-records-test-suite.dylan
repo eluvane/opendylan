@@ -1,5 +1,11 @@
 Module: file-source-records-test-suite
 
+define C-function source-record-test-set-mtime
+  parameter path :: <C-string>;
+  result status :: <C-int>;
+  c-name: "source_record_test_set_mtime";
+end;
+
 define test test-source-record-header-newlines ()
   let directory = test-temp-directory();
   let body = "define constant $answer = 42;\n";
@@ -63,6 +69,94 @@ define test test-source-record-cached-body-and-offset ()
   assert-equal(new-body, as(<byte-string>, source-record-contents(new-record)));
 end test;
 
+define test test-source-record-checked-snapshot-with-same-modification-date ()
+  let directory = test-temp-directory();
+  let old-header = "Module: one\n\n";
+  let old-body = "define constant $answer = 1;\n";
+  let new-header = "Module: second-module\n\n";
+  let new-body = "define constant $answer = 2;\n";
+  let path = write-test-file("same-modification-date.dylan",
+                             contents: concatenate(old-header, old-body));
+  let pathname = as(<byte-string>, as(<string>, path));
+  with-c-string (c-path = pathname)
+    assert-equal(0, source-record-test-set-mtime(c-path));
+  end;
+  let id = first(file-source-record-ids(<file-source-record>, directory, path));
+  let record = id-as-source-record(<file-source-record>, #f, directory, id);
+  call-with-source-record-input-stream
+    (method (stream)
+       assert-equal(old-header.size, stream-position(stream));
+       assert-equal(#"one", source-record-module-name(record));
+     end,
+     record, check-date?: #t);
+  let proxy = source-record-as-id(record, directory);
+  let restored = id-as-source-record(<file-source-record>, #f, directory, proxy);
+  let header-only = id-as-source-record(<file-source-record>, #f, directory, id);
+  assert-equal(#"one", source-record-module-name(header-only));
+
+  with-open-file (stream = path, direction: #"output", if-exists: #"replace")
+    write(stream, concatenate(new-header, new-body));
+  end;
+  with-c-string (c-path = pathname)
+    assert-equal(0, source-record-test-set-mtime(c-path));
+  end;
+  assert-equal(id, first(file-source-record-ids(<file-source-record>, directory, path)));
+
+  assert-equal(old-body, as(<byte-string>, source-record-contents(record)));
+  assert-equal(old-header.size, source-char-offset(record));
+  call-with-source-record-input-stream
+    (method (stream)
+       assert-equal(old-header.size, stream-position(stream));
+       let (line, newline?) = read-line(stream);
+       assert-equal("define constant $answer = 1;", as(<byte-string>, line));
+       assert-true(newline?);
+       stream-position(stream) := 0;
+       assert-equal(concatenate(old-header, old-body), as(<byte-string>, read-to-end(stream)));
+     end,
+     record, check-date?: #t);
+  assert-equal(new-body,
+               as(<byte-string>,
+                  call-with-source-record-input-stream(read-to-end, record, check-date?: #f)));
+  assert-signals(<source-record-missing>, source-record-contents(restored));
+  assert-signals(<source-record-missing>, source-record-contents(header-only));
+
+  let fresh = id-as-source-record(<file-source-record>, #f, directory, id);
+  assert-equal(new-body, as(<byte-string>, source-record-contents(fresh)));
+  assert-equal(#"second-module", source-record-module-name(fresh));
+  assert-equal(new-header.size, source-char-offset(fresh));
+end test;
+
+define test test-source-record-checked-snapshot-replaces-unchecked-cache ()
+  let directory = test-temp-directory();
+  let header = "Module: one\n\n";
+  let old-body = "define constant $answer = 1;\n";
+  let new-body = "define constant $answer = 222;\n";
+  let path = write-test-file("unchecked-first.dylan",
+                             contents: concatenate(header, old-body));
+  let pathname = as(<byte-string>, as(<string>, path));
+  with-c-string (c-path = pathname)
+    assert-equal(0, source-record-test-set-mtime(c-path));
+  end;
+  let id = first(file-source-record-ids(<file-source-record>, directory, path));
+  let record = id-as-source-record(<file-source-record>, #f, directory, id);
+  dynamic-bind (*check-source-record-date?* = #f)
+    assert-equal(old-body, as(<byte-string>, source-record-contents(record)));
+  end;
+
+  with-open-file (stream = path, direction: #"output", if-exists: #"replace")
+    write(stream, concatenate(header, new-body));
+  end;
+  with-c-string (c-path = pathname)
+    assert-equal(0, source-record-test-set-mtime(c-path));
+  end;
+  assert-equal(id, first(file-source-record-ids(<file-source-record>, directory, path)));
+
+  assert-equal(new-body, as(<byte-string>, source-record-contents(record)));
+  dynamic-bind (*check-source-record-date?* = #f)
+    assert-equal(new-body, as(<byte-string>, source-record-contents(record)));
+  end;
+end test;
+
 define test test-source-record-invalid-header-retries ()
   let directory = test-temp-directory();
   let path = write-test-file("invalid.dylan", contents: "Module: dylan-user\nLanguage:\n\n");
@@ -76,6 +170,8 @@ define suite file-source-records-test-suite ()
   test test-source-record-header-newlines;
   test test-source-record-header-at-end-of-file;
   test test-source-record-cached-body-and-offset;
+  test test-source-record-checked-snapshot-with-same-modification-date;
+  test test-source-record-checked-snapshot-replaces-unchecked-cache;
   test test-source-record-invalid-header-retries;
   // header-reader.dylan
   test test-read-header-from-stream/empty-header;

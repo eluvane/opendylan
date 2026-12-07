@@ -38,6 +38,7 @@ define module file-source-records-implementation
   use byte-vector;
   use set;
   use streams;
+  use streams-internals, import: { <byte-element-stream> };
   use strings;
   use format;
   use print;
