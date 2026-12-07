@@ -232,10 +232,9 @@ component is the base name of the executable or shared library (from the
     Link C source files into the shared library.
 
 ``DylanLibraryCHeaders`` *image* ``:`` *headers* ``;``
-    This rule normally does nothing. The ``C-header-files:`` HDP/LID
-    file keyword that corresponds to it was originally used to ensure
-    that files of various sorts (not just C header files) were copied
-    into the build directory, but this is no longer done.
+    On POSIX, the rule adds the headers listed in ``C-Header-Files:`` as
+    dependencies of the library's C object files. If a header is newer than an
+    object, Jam recompiles the object and relinks the library.
 
 ``DylanLibraryC++Sources`` *image* ``:`` *sources* ``;``
     Link C++ source files into the shared library.

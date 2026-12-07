@@ -38,10 +38,19 @@ define method jam-state-copy(jam :: <jam-state>) => (jam :: <jam-state>);
   new-jam
 end method;
 
+// The <date> comparisons use whole seconds.
+define inline function newer-file-date?
+    (date :: <date>, previous :: <date>)
+ => (newer? :: <boolean>);
+  date > previous
+    | (date = previous & date-microseconds(date) > date-microseconds(previous))
+end function;
+
 define method jam-state-stale? (jam :: <jam-state>) => (stale? :: <boolean>);
   block (return)
     for (date keyed-by jamfile-name in jam.%jam-jamfiles)
-      if (file-property(jamfile-name, #"modification-date") > date)
+      let current = file-property(jamfile-name, #"modification-date");
+      if (newer-file-date?(current, date))
         return(#t);
       end if;
     end for;

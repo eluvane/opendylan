@@ -34,6 +34,15 @@ define method action-command-add-successor
   end unless;
 end method;
 
+define inline function latest-file-date
+    (first-date :: <date>, second-date :: <date>) => (date :: <date>);
+  if (newer-file-date?(first-date, second-date))
+    first-date
+  else
+    second-date
+  end if
+end function;
+
 // jam-target-build
 //
 define method jam-target-build
@@ -119,13 +128,13 @@ define method jam-target-build
         let status = $build-status-stable;
 
         for (depend :: <jam-target> in target.target-depends)
-          leaf := max(leaf, depend.target-leaf-date);
+          leaf := latest-file-date(leaf, depend.target-leaf-date);
           if (target.target-leaf-only?)
             last := leaf;
           else
-            if (depend.target-check-timestamps?
-                  & depend.target-modification-date)
-              last := max(last, depend.target-modification-date);
+            let depend-date = depend.target-modification-date;
+            if (depend.target-check-timestamps? & depend-date)
+              last := latest-file-date(last, depend-date);
             end if;
             status := max(status, depend.target-build-status)
           end if;
@@ -133,11 +142,9 @@ define method jam-target-build
 
         // headers
         let header-last
-          = if (target.target-includes-target)
-              target.target-includes-target.target-modification-date
-            else
-              $zero-date;
-            end if;
+          = (target.target-includes-target
+               & target.target-includes-target.target-modification-date)
+              | $zero-date;
 
         // NoUpdate targets
         if (~target.target-check-timestamps?)
@@ -145,6 +152,8 @@ define method jam-target-build
           status := $build-status-stable;
         end if;
 
+        let target-date = target.target-modification-date;
+        let time-date = time-target.target-modification-date;
         status :=
           case
             status >= $build-status-missing =>
@@ -153,15 +162,15 @@ define method jam-target-build
             status >= $build-status-temp =>
               $build-status-update;
 
-            target.target-file? & ~target.target-modification-date =>
+            target.target-file? & ~target-date =>
               $build-status-missing;
 
-            target.target-file? & last > target.target-modification-date =>
+            target.target-file? & newer-file-date?(last, target-date) =>
               $build-status-outdated;
 
-            time-target.target-modification-date
-              & (last > time-target.target-modification-date
-                   | header-last > time-target.target-modification-date) =>
+            time-date
+              & (newer-file-date?(last, time-date)
+                   | newer-file-date?(header-last, time-date)) =>
               $build-status-needtmp;
 
             target.target-always-build?
@@ -169,12 +178,11 @@ define method jam-target-build
               $build-status-touched;
 
             target.target-check-timestamps?
-              & target.target-modification-date
+              & target-date
               & parent-target
               & parent-target.target-check-timestamps?
               & parent-target.target-modification-date
-              & target.target-modification-date >
-                  parent-target.target-modification-date =>
+              & newer-file-date?(target-date, parent-target.target-modification-date) =>
               $build-status-newer;
 
             otherwise =>
@@ -193,12 +201,11 @@ define method jam-target-build
           end if;
         end if;
 
-        if (target.target-modification-date)
-          target.target-modification-date
-            := max(target.target-modification-date, last);
+        if (target-date)
+          target.target-modification-date := latest-file-date(target-date, last);
         end if;
         target.target-leaf-date
-          := if (leaf ~= $zero-date)
+          := if (newer-file-date?(leaf, $zero-date))
                leaf
              elseif (target.target-modification-date)
                target.target-modification-date

@@ -139,7 +139,7 @@ Build and run the library aggregate as in the
 
 ```sh
 dylan-compiler -build -jobs 3 libraries-test-suite-app &&
-  _build/bin/libraries-test-suite-app --tag=-benchmark
+  _build/bin/libraries-test-suite-app --run=libraries-test-suite --tag=-benchmark
 ```
 
 The [library aggregate's suite list](sources/testing/libraries-test-suite/libraries-test-suite.dylan)

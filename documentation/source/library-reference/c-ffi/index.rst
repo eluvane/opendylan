@@ -3893,7 +3893,7 @@ using :macro:`define c-mapped-subtype`.
      :class:`<C-Dylan-object>`. Any object received by Dylan from a
      transition point designated as ``<C-Dylan-object>`` may be passed
      to :func:`import-C-Dylan-object` to get the Dylan object for which
-     it was a handle.
+     it was a handle. C code must treat the handle as an opaque token.
 
 .. function:: register-C-Dylan-object
 
@@ -3909,10 +3909,9 @@ using :macro:`define c-mapped-subtype`.
      Allows objects to be passed to a C function as instances of
      :class:`<C-Dylan-object>`.
 
-     The ``register-C-Dylan-object`` function arranges for the garbage
-     collector to leave the storage used by *object* unclaimed, and
-     assures that the handle passed to C is not accidentally corrupted
-     (from C's point of view) by the memory manager.
+     Registration keeps *object* reachable from Dylan while C holds the
+     handle. Serialize access to the handle functions when using them
+     from multiple threads.
 
    :seealso:
 
@@ -3924,7 +3923,7 @@ using :macro:`define c-mapped-subtype`.
 
 .. function:: unregister-C-Dylan-object
 
-   Deallocates an object.
+   Releases one registration for an object.
 
    :signature: unregister-C-Dylan-object *object*
 
@@ -3932,15 +3931,12 @@ using :macro:`define c-mapped-subtype`.
 
    :description:
 
-     Deallocates an object. When the handle is no longer needed from C,
-     you call ``unregister-C-Dylan-object`` to allow the object to be
-     normally reclaimed by the memory manager. Calls to
-     :func:`register-C-Dylan-object` and ``unregister-C-Dylan-object``
-     on the same object nest or interleave without interference. That
-     is, if :func:`register-C-Dylan-object` is called exactly twice on
-     an object then ``unregister-C-Dylan-object`` must be called exactly
-     twice before the memory manager can reclaim the space for the
-     object as it normally would.
+     Release the registration after C has finished using the handle,
+     including uses by callbacks. Each call to
+     :func:`register-C-Dylan-object` requires a matching call to
+     ``unregister-C-Dylan-object``. The last release invalidates the
+     handle and allows normal garbage collection once *object* is
+     unreachable. The handle value can be reused for another object.
 
 .. index::
    single: export-C-Dylan-object function
@@ -3957,7 +3953,8 @@ using :macro:`define c-mapped-subtype`.
 
    :description:
 
-     Fetches the :class:`<C-Dylan-object>` handle for a Dylan object.
+     Fetches the :class:`<C-Dylan-object>` handle for a registered Dylan
+     object.
 
 .. index::
    single: functions; import-C-Dylan-object
@@ -3974,4 +3971,4 @@ using :macro:`define c-mapped-subtype`.
 
    :description:
 
-     Fetches the Dylan object for a :class:`<C-Dylan-object>` handle.
+     Fetches the Dylan object for a live :class:`<C-Dylan-object>` handle.

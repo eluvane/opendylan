@@ -26,7 +26,7 @@ end;
 /// NOTE: The Dylan library expects this primitive to round towards zero (i.e., truncate)
 define side-effect-free stateless dynamic-extent &primitive-and-override primitive-single-float-as-integer
     (f :: <raw-single-float>) => (i :: <raw-integer>)
-  make-raw-literal(round(^raw-object-value(f)))
+  make-raw-literal(truncate(^raw-object-value(f)))
 end;
 define side-effect-free stateless dynamic-extent &primitive-and-override primitive-integer-as-single-float
     (x :: <raw-integer>) => (z :: <raw-single-float>)
@@ -55,13 +55,32 @@ define side-effect-free stateless dynamic-extent &primitive-and-override primiti
     (x :: <raw-single-float>, y :: <raw-single-float>) => (difference :: <raw-single-float>)
   raw-sf-op(\-, x, y)
 end;
-define side-effect-free stateless dynamic-extent &primitive-and-override primitive-single-float-multiply
+define constant $unfolded-float-operation = make(<unknown>);
+
+define function check-float-product-at-runtime? () => (check? :: <boolean>)
+  // The host may not signal the conditions required by the target.
+  let library = current-library-description();
+  library
+    & library.library-description-compiler-back-end-name == #"llvm"
+    & library.library-description-platform-name == #"aarch64-linux"
+end function;
+
+define side-effecting stateful dynamic-extent &primitive-and-override primitive-single-float-multiply
     (x :: <raw-single-float>, y :: <raw-single-float>) => (product :: <raw-single-float>)
-  raw-sf-op(\*, x, y)
+  if (check-float-product-at-runtime?())
+    $unfolded-float-operation
+  else
+    raw-sf-op(\*, x, y)
+  end if
 end;
-define side-effect-free stateless dynamic-extent &primitive-and-override primitive-single-float-divide
+// Let the target handle division by zero in the active condition context.
+define side-effecting stateful dynamic-extent &primitive-and-override primitive-single-float-divide
     (x :: <raw-single-float>, y :: <raw-single-float>) => (ratio :: <raw-single-float>)
-  raw-sf-op(\/, x, y)
+  if (zero?(^raw-object-value(y)))
+    $unfolded-float-operation
+  else
+    raw-sf-op(\/, x, y)
+  end if
 end;
 
 define side-effect-free stateless dynamic-extent &primitive-and-override primitive-single-float-equals?
@@ -116,7 +135,7 @@ end;
 /// NOTE: The Dylan library expects this primitive to round towards zero (i.e., truncate)
 define side-effect-free stateless dynamic-extent &primitive-and-override primitive-double-float-as-integer
     (f :: <raw-double-float>) => (i :: <raw-integer>)
-  make-raw-literal(round(^raw-object-value(f)))
+  make-raw-literal(truncate(^raw-object-value(f)))
 end;
 define side-effect-free stateless dynamic-extent &primitive-and-override primitive-integer-as-double-float
     (x :: <raw-integer>) => (z :: <raw-double-float>)
@@ -145,13 +164,21 @@ define side-effect-free stateless dynamic-extent &primitive-and-override primiti
     (x :: <raw-double-float>, y :: <raw-double-float>) => (difference :: <raw-double-float>)
   raw-df-op(\-, x, y)
 end;
-define side-effect-free stateless dynamic-extent &primitive-and-override primitive-double-float-multiply
+define side-effecting stateful dynamic-extent &primitive-and-override primitive-double-float-multiply
     (x :: <raw-double-float>, y :: <raw-double-float>) => (product :: <raw-double-float>)
-  raw-df-op(\*, x, y)
+  if (check-float-product-at-runtime?())
+    $unfolded-float-operation
+  else
+    raw-df-op(\*, x, y)
+  end if
 end;
-define side-effect-free stateless dynamic-extent &primitive-and-override primitive-double-float-divide
+define side-effecting stateful dynamic-extent &primitive-and-override primitive-double-float-divide
     (x :: <raw-double-float>, y :: <raw-double-float>) => (ratio :: <raw-double-float>)
-  raw-df-op(\/, x, y)
+  if (zero?(^raw-object-value(y)))
+    $unfolded-float-operation
+  else
+    raw-df-op(\/, x, y)
+  end if
 end;
 
 define side-effect-free stateless dynamic-extent &primitive-and-override primitive-double-float-equals?

@@ -38,7 +38,13 @@ define method re-optimize-into (c :: <computation>, lambda :: <&lambda>) => ()
   // format-out("--- RE-OPT %= INT %= ---\n", c, lambda);
   re-optimize-type-estimate(c);
   if (q)
+    let enqueue? = *trace-dfm-callback* & c.item-status == $queueable-item-absent;
     add-to-queue!(q , c);
+    if (enqueue?)
+      trace-dfm-remark(lambda, dfm-source-location(c),
+                       type: #"optimization-decision", pass: #"worklist",
+                       reason: #"reoptimization-enqueued", count: #f, budget: #f);
+    end;
     // print-queue-out(q);
   elseif (lambda.body)                // make sure it's not dead
     init-optimization-queue(lambda)

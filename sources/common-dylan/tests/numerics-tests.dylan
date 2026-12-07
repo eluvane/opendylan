@@ -81,8 +81,8 @@ define not-inline function force-integer-overflow (x :: <integer>, i :: <integer
   x + i
 end;
 
-define not-inline function force-float-overflow (x :: <float>, f :: <float>)
-  x * f
+define not-inline function multiply-floats (x :: <float>, y :: <float>) => (result :: <float>)
+  x * y
 end;
 
 // This uses when: rather than expected-to-fail-test: because (IIRC) it only fails on
@@ -98,15 +98,11 @@ define test test-<arithmetic-overflow-error> (when: method ()
                   force-integer-overflow($minimum-integer, -1));
   check-condition("1.0s20 * 1.0s20 signals <arithmetic-overflow-error>",
                   <arithmetic-overflow-error>,
-                  force-float-overflow(1.0s20, 1.0s20));
+                  multiply-floats(1.0s20, 1.0s20));
   check-condition("1.0d160 * 1.0d160 signals <arithmetic-overflow-error>",
                   <arithmetic-overflow-error>,
-                  force-float-overflow(1.0d160, 1.0d160));
+                  multiply-floats(1.0d160, 1.0d160));
 end test;
-
-define not-inline function force-float-underflow (x :: <float>, f :: <float>)
-  x * f
-end;
 
 // This uses when: rather than expected-to-fail-test: because (IIRC) it only fails on
 // certain versions of Darwin.  https://github.com/dylan-lang/opendylan/issues/1678
@@ -115,10 +111,132 @@ define test test-<arithmetic-underflow-error> (when: method ()
                                                      end)
   check-condition("1.0s-20 * 1.0s-20 signals <arithmetic-underflow-error>",
                   <arithmetic-underflow-error>,
-                  force-float-underflow(1.0s-20, 1.0s-20));
+                  multiply-floats(1.0s-20, 1.0s-20));
   check-condition("1.0d-160 * 1.0d-160 signals <arithmetic-underflow-error>",
                   <arithmetic-underflow-error>,
-                  force-float-underflow(1.0d-160, 1.0d-160));
+                  multiply-floats(1.0d-160, 1.0d-160));
+end test;
+
+define test test-aarch64-float-multiplication-range
+    (when: method () $platform-name == #"aarch64-linux" end)
+  let zero = as(<machine-word>, 0);
+  let min-single = encode-single-float(as(<machine-word>, #x00800000));
+  let min-double-high = as(<machine-word>, #x00100000);
+  let min-double = encode-double-float(zero, min-double-high);
+  let single-exact-half = multiply-floats(min-single, 0.5s0);
+  let double-exact-half = multiply-floats(min-double, 0.5d0);
+  assert-equal(as(<machine-word>, #x00400000), decode-single-float(single-exact-half));
+  let (half-low, half-high) = decode-double-float(double-exact-half);
+  assert-equal(zero, half-low);
+  assert-equal(as(<machine-word>, #x00080000), half-high);
+
+  let next-single = encode-single-float(as(<machine-word>, #x00800001));
+  let next-double = encode-double-float(as(<machine-word>, 1), min-double-high);
+  assert-signals(<arithmetic-underflow-error>, multiply-floats(next-single, 0.5s0));
+  assert-signals(<arithmetic-underflow-error>, multiply-floats(next-double, 0.5d0));
+
+  let subnormal-single = encode-single-float(as(<machine-word>, 1));
+  let subnormal-double = encode-double-float(as(<machine-word>, 1), zero);
+  assert-equal(encode-single-float(as(<machine-word>, 2)),
+               multiply-floats(subnormal-single, 2.0s0));
+  assert-equal(encode-double-float(as(<machine-word>, 2), zero),
+               multiply-floats(subnormal-double, 2.0d0));
+  assert-signals(<arithmetic-underflow-error>, multiply-floats(subnormal-single, 2.5s0));
+  assert-signals(<arithmetic-underflow-error>, multiply-floats(subnormal-double, 2.5d0));
+
+  let below-one-single = encode-single-float(as(<machine-word>, #x3f7fffff));
+  let below-one-double
+    = encode-double-float(as(<machine-word>, #xffffffff), as(<machine-word>, #x3fefffff));
+  assert-signals(<arithmetic-underflow-error>, multiply-floats(min-single, below-one-single));
+  assert-signals(<arithmetic-underflow-error>, multiply-floats(min-double, below-one-double));
+
+  let max-single = encode-single-float(as(<machine-word>, #x7f7fffff));
+  let max-double
+    = encode-double-float(as(<machine-word>, #xffffffff), as(<machine-word>, #x7fefffff));
+  assert-equal(max-single, multiply-floats(max-single, 1.0s0));
+  assert-equal(max-double, multiply-floats(max-double, 1.0d0));
+  let above-one-single = encode-single-float(as(<machine-word>, #x3f800001));
+  let above-one-double = encode-double-float(as(<machine-word>, 1), as(<machine-word>, #x3ff00000));
+  assert-signals(<arithmetic-overflow-error>, multiply-floats(max-single, above-one-single));
+  assert-signals(<arithmetic-overflow-error>, multiply-floats(max-double, above-one-double));
+
+  let negative-zero = as(<machine-word>, #x80000000);
+  let zero-product = multiply-floats(encode-single-float(negative-zero), max-single);
+  assert-equal(negative-zero, decode-single-float(zero-product));
+  let single-nan = encode-single-float(as(<machine-word>, #x7fc00000));
+  let double-nan = encode-double-float(zero, as(<machine-word>, #x7ff80000));
+  assert-equal(#"nan", classify-float(multiply-floats(single-nan, max-single)));
+  assert-equal(#"nan", classify-float(multiply-floats(double-nan, max-double)));
+  let negative-infinity = as(<machine-word>, #xff800000);
+  let infinity = as(<machine-word>, #x7ff00000);
+  let infinite-single = multiply-floats(encode-single-float(negative-infinity), 2.0s0);
+  let infinite-double = multiply-floats(encode-double-float(zero, infinity), 2.0d0);
+  assert-equal(negative-infinity, decode-single-float(infinite-single));
+  let (infinity-low, infinity-high) = decode-double-float(infinite-double);
+  assert-equal(zero, infinity-low);
+  assert-equal(infinity, infinity-high);
+end test;
+
+define not-inline function discard-single-float-product
+    (x :: <single-float>, y :: <single-float>, events :: <stretchy-vector>) => ()
+  block ()
+    x * y;
+    add!(events, #"returned");
+  cleanup
+    add!(events, #"cleanup");
+  end block;
+end function;
+
+define test test-aarch64-float-multiplication-cleanup
+    (when: method () $platform-name == #"aarch64-linux" end)
+  let events = make(<stretchy-vector>);
+  assert-signals(<arithmetic-overflow-error>,
+                 discard-single-float-product(1.0s20, 1.0s20, events));
+  assert-equal(#[#"cleanup"], events);
+end test;
+
+define not-inline function divide-single-float-twice
+    (dividend :: <single-float>, divisor :: <single-float>) => (result :: <single-float>)
+  (dividend / divisor) / divisor
+end function;
+
+define not-inline function divide-double-float-twice
+    (dividend :: <double-float>, divisor :: <double-float>) => (result :: <double-float>)
+  (dividend / divisor) / divisor
+end function;
+
+define test test-sequential-float-division ()
+  // Both divisions are exact. The product of the divisors falls outside the float's range.
+  for (exponent in #[-80, 80])
+    let divisor = scale-float(1.0s0, exponent);
+    assert-equal(scale-float(1.0s0, -exponent), divide-single-float-twice(divisor, divisor));
+  end for;
+
+  for (exponent in #[-600, 600])
+    let divisor = scale-float(1.0d0, exponent);
+    assert-equal(scale-float(1.0d0, -exponent), divide-double-float-twice(divisor, divisor));
+  end for;
+end test;
+
+define test test-float-division-signed-zero ()
+  let low = as(<machine-word>, 0);
+  for (bits in #[#x00000000, #x80000000])
+    let high = as(<machine-word>, bits);
+    let single = divide-single-float-twice(encode-single-float(high), 2.0s0);
+    assert-equal(high, decode-single-float(single));
+
+    let double = divide-double-float-twice(encode-double-float(low, high), 2.0d0);
+    let (result-low, result-high) = decode-double-float(double);
+    assert-equal(low, result-low);
+    assert-equal(high, result-high);
+  end for;
+end test;
+
+define test test-float-division-quiet-nan ()
+  let single = encode-single-float(as(<machine-word>, #x7fc00000));
+  let double = encode-double-float(as(<machine-word>, 0), as(<machine-word>, #x7ff80000));
+  assert-equal(#"nan", classify-float(divide-single-float-twice(single, 2.0s0)));
+  assert-equal(#"nan", classify-float(divide-double-float-twice(double, 2.0d0)));
 end test;
 
 define test test-integer-length ()
@@ -151,6 +269,14 @@ define not-inline function store-float (x :: <float>) => (the-x :: <float>)
   sequence-point();
   *temp*;
 end function;
+
+define test test-truncate-floats ()
+  let (#rest single-result) = truncate/(store-float(7.0s0), 4.0s0);
+  assert-equal(#[1, 3.0s0], single-result);
+
+  let (#rest double-result) = truncate/(store-float(-7.0d0), 4.0d0);
+  assert-equal(#[-1, -3.0d0], double-result);
+end test;
 
 define test test-float-radix-single-float ()
   // Based on the algorithm in:
@@ -357,6 +483,8 @@ define suite common-dylan-numerics-test-suite ()
   test test-<arithmetic-overflow-error>;
   test test-<arithmetic-underflow-error>;
   test test-<division-by-zero-error>;
+  test test-aarch64-float-multiplication-cleanup;
+  test test-aarch64-float-multiplication-range;
   test test-classify-float;
   test test-decode-single-float-radix;
   test test-decode-single-float-subnormal;
@@ -364,9 +492,13 @@ define suite common-dylan-numerics-test-suite ()
   test test-decode-double-float-subnormal;
   test test-decode-double-float-negative-subnormal;
   test test-float-digits;
+  test test-float-division-quiet-nan;
+  test test-float-division-signed-zero;
   test test-float-precision;
   test test-float-radix-single-float;
   test test-float-radix-double-float;
   test test-integer-length;
   test test-scale-float;
+  test test-sequential-float-division;
+  test test-truncate-floats;
 end suite;

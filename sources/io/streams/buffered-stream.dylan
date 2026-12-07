@@ -419,8 +419,10 @@ define method read
      #key on-end-of-stream = unsupplied())
  => (elements)
   let elements = make(stream-sequence-class(stream), size: n);
-  let count-or-eof = read-into!(stream, n, elements, on-end-of-stream: on-end-of-stream);
-  if (count-or-eof == on-end-of-stream)
+  // The caller's EOF value can equal a successful read count.
+  let eof = if (supplied?(on-end-of-stream)) #f else on-end-of-stream end;
+  let count-or-eof = read-into!(stream, n, elements, on-end-of-stream: eof);
+  if (count-or-eof == eof)
     on-end-of-stream
   else
     elements
@@ -432,32 +434,28 @@ define method read-into!
      #key start :: <integer> = 0, on-end-of-stream = unsupplied())
   => (n-read)
   with-input-buffer (sb = stream)
-    let e :: <integer> = start + n;
+    let limit :: <integer> = min(start + n, seq.size);
     // Fill in the result sequence
     iterate loop (i :: <integer> = start, sb :: false-or(<buffer>) = sb)
-      if (i < e)
+      if (i < limit)
         if (sb)
           let bi :: <buffer-index> = sb.buffer-next;
           let ei :: <buffer-index> = sb.buffer-end;
           if (bi >= ei)
             loop(i, do-next-input-buffer(stream))
           else
-            let count :: <integer> = min(ei - bi, e - i);
+            let count :: <integer> = min(ei - bi, limit - i);
             coerce-to-sequence(stream, sb, bi, seq, i, count);
             sb.buffer-next := bi + count;
             loop(i + count, sb)
           end
+        elseif (i = start | supplied?(on-end-of-stream))
+          end-of-stream-value(stream, on-end-of-stream)
         else
-          // Signal error if we didn't get enough data
-          if (n > i - start)
-            if (supplied?(on-end-of-stream))
-              on-end-of-stream
-            else
-              signal(make(<incomplete-read-error>,
-                          stream: stream,
-                          count: i - start, sequence: seq))
-            end
-          end
+          signal(make(<incomplete-read-error>,
+                      stream: stream,
+                      count: i - start,
+                      sequence: copy-sequence(seq, start: start, end: i)))
         end
       else
         i - start

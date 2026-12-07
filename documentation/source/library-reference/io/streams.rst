@@ -1295,11 +1295,10 @@ are exported from the *streams* module.
 
      The ``sequence:`` init-keyword contains the input that was read
      before reaching the end of the stream. Its accessor is
-     ``incomplete-read-error-sequence``.
+     ``stream-error-sequence``.
 
      The ``count:`` init-keyword contains the number of elements that were
-     requested to be read. Its accessor is
-     ``incomplete-read-error-count``.
+     read successfully. Its accessor is ``stream-error-count``.
 
    :seealso:
 
@@ -1776,9 +1775,9 @@ are exported from the *streams* module.
        is returned as the value of *read*.
      - If a value for the *on-end-of-stream* argument was not supplied,
        and at least one element was read from the stream, then an
-       :class:`<incomplete-read-error>` condition is signaled. When
-       signaling this condition, *read* supplies two values: a sequence
-       of the elements that were read successfully, and *n*.
+       :class:`<incomplete-read-error>` condition is signaled. Its
+       ``stream-error-sequence`` accessor returns the elements read and
+       its ``stream-error-count`` accessor returns their number.
      - If the *on-end-of-stream* argument was not supplied, and no
        elements were read from the stream, an
        :class:`<end-of-stream-error>` condition is signalled.
@@ -1845,20 +1844,19 @@ are exported from the *streams* module.
    :parameter #key start: An instance of :drm:`<integer>`.
    :parameter #key on-end-of-stream: An instance of :drm:`<object>`.
    :value count-or-eof: An instance of :drm:`<integer>`, or an instance of
-     :drm:`<object>` if the end of stream is reached..
+     :drm:`<object>` if the end of stream is reached.
 
    :description:
 
      Reads the next *n* elements from *input-stream*, and inserts them
-     into a mutable sequence starting at the position *start*. Returns
-     the number of elements actually inserted into *sequence* unless the
-     end of the stream is reached, in which case the *on-end-of-stream*
-     behavior is as for :gf:`read`.
+     into a mutable sequence starting at the position *start*. If
+     *start* plus *n* exceeds the size of *sequence*, it reads only
+     enough elements to fill the existing space.
 
-     If the sum of *start* and *n* is greater than the size of
-     *sequence*, ``read-into!`` reads only enough elements to fill
-     sequence up to the end. If *sequence* is a stretchy vector, no
-     attempt is made to grow it.
+     When the request completes, ``read-into!`` returns the number of
+     elements inserted. If the stream ends before that, its
+     *on-end-of-stream* behavior is as for :gf:`read`. The elements
+     already read remain in *sequence*.
 
      If the stream is not at its end, ``read-into!`` waits until input
      becomes available.

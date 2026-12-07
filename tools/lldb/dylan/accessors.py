@@ -120,7 +120,9 @@ def dylan_generic_function_methods(value):
   """Return the list of specializer methods of a generic function value as SBValues"""
   methods = dylan_slot_element(value, GENERIC_FUNCTION_METHODS)
   if methods.GetError().Success():
-    return dylan_list_elements(dylan_slot_element(value, GENERIC_FUNCTION_METHODS))
+    if dylan_is_simple_vector(methods):
+      return dylan_vector_elements(methods)
+    return dylan_list_elements(methods)
   else:
     raise Exception("'%s' was not a valid GF" % (value.GetName(),))
 
@@ -202,29 +204,35 @@ def dylan_list_empty(value):
 def dylan_list_elements(value):
   """Assuming value is a list, return all the elements of value as a list of SBValues"""
   elements = []
-  target = lldb.debugger.GetSelectedTarget()
-  empty_list = target.FindFirstGlobalVariable('KPempty_listVKi').AddressOf().GetValueAsUnsigned()
-  while value.GetValueAsUnsigned() != empty_list:
-    elements += [dylan_slot_element(value, PAIR_HEAD)]
+  seen = set()
+  empty_wrapper = dylan_mangle_wrapper('<empty-list>', 'dylan', 'dylan')
+  pair_wrapper = dylan_mangle_wrapper('<pair>', 'dylan', 'dylan')
+  while True:
+    wrapper = dylan_object_wrapper_symbol_name(value)
+    if wrapper == empty_wrapper:
+      return elements
+    address = value.GetValueAsUnsigned()
+    if wrapper != pair_wrapper or address in seen:
+      raise ValueError("Invalid Dylan list")
+    seen.add(address)
+    elements.append(dylan_slot_element(value, PAIR_HEAD))
     value = dylan_slot_element(value, PAIR_TAIL)
-  return elements
 
 def dylan_machine_word_value(value):
   """Get the value of a <machine-word> as an integer"""
   ensure_value_class(value, '<machine-word>', 'dylan-extensions', 'dylan')
   return dylan_slot_element(value, 0).GetValueAsUnsigned()
 
-def dylan_method_iep_function(value):
-  """Get the internal entry point (IEP) of a function"""
-  def get_iep(value):
-    if dylan_object_wrapper_subtype_mask(value) & 8192:
-      return dylan_slot_element(value, KEYWORD_METHOD_IEP)
-    else:
-      return dylan_slot_element(value, METHOD_MEP)
-  iep = get_iep(value)
-  target = lldb.debugger.GetSelectedTarget()
-  address = lldb.SBAddress(iep.GetValueAsUnsigned(), target)
-  return address.GetFunction()
+def dylan_method_entry_point(value):
+  """Return the load address of a method entry point."""
+  if dylan_object_wrapper_subtype_mask(value) & 8192:
+    entry = dylan_slot_element(value, KEYWORD_METHOD_IEP)
+  else:
+    entry = dylan_slot_element(value, METHOD_MEP)
+  address = entry.GetValueAsUnsigned()
+  if entry.GetError().Fail() or address in (0, lldb.LLDB_INVALID_ADDRESS):
+    raise ValueError("Invalid Dylan method entry point")
+  return address
 
 def dylan_object_class(value):
   """Return the class of an object as an SBValue"""

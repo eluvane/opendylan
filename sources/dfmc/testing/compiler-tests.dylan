@@ -5,6 +5,233 @@ Copyright:    Original Code is Copyright (c) 1995-2004 Functional Objects, Inc.
 License:      See License.txt in this distribution for details.
 Warranty:     Distributed WITHOUT WARRANTY OF ANY KIND
 
+define test optimization-trace-test (tags: #["optimization-trace"])
+  let events = make(<stretchy-vector>);
+  with-testing-context (#f)
+    dynamic-bind (*progress-stream* = #f,
+                  *demand-load-library-only?* = #f,
+                  *trace-dfm-outputter* = identity,
+                  *trace-dfm-file* = #"scratch-source",
+                  *trace-dfm-callback* = method (event) add!(events, event) end)
+      compile-template
+        ("define method trace-call (callback :: <function>, x)\n"
+         "  callback(x)\n"
+         "end method;\n",
+         compiler: compile-library-until-optimized);
+    end;
+  end;
+
+  assert-true(any?(method (event) get-property(event, #"type") == #"start-phase-for-code" end,
+                   events));
+  assert-true(every?(method (event) get-property(event, #"file") = "scratch-source" end,
+                     events));
+  assert-true(any?(method (event)
+                     get-property(event, #"type") == #"optimization-phase"
+                       & get-property(event, #"pass") == #"worklist"
+                       & instance?(get-property(event, #"elapsed-microseconds"), <integer>)
+                   end,
+                   events));
+  assert-true(any?(method (event)
+                     get-property(event, #"reason") == #"worklist-drained"
+                       & get-property(event, #"budget") = 10000
+                       & get-property(event, #"count") > 0
+                   end,
+                   events));
+  for (pass in #[#"inlining", #"type-inference"],
+       reason in #[#"no-inline-target", #"general-call-result"])
+    assert-true(any?(method (event)
+                       get-property(event, #"pass") == pass
+                         & get-property(event, #"reason") == reason
+                         & get-property(event, #"source-file") = "scratch-source"
+                         & instance?(get-property(event, #"line"), <integer>)
+                     end,
+                     events));
+  end;
+end test;
+
+define test test-float-primitive-folding (tags: #["primitive-folding"])
+  with-testing-context (#f)
+    let single = make-raw-literal(1.75s0);
+    let double = make-raw-literal(-1.75d0);
+    assert-instance?(<&raw-single-float>, single);
+    assert-instance?(<&raw-double-float>, double);
+
+    let convert-single = primitive-value(dylan-value(#"primitive-single-float-as-integer"));
+    let convert-double = primitive-value(dylan-value(#"primitive-double-float-as-integer"));
+    assert-equal(1, ^raw-object-value(convert-single(compile-stage(single))));
+    assert-equal(-1, ^raw-object-value(convert-double(compile-stage(double))));
+  end;
+end test;
+
+define constant <single-float-triple> = limited(<vector>, of: <single-float>, size: 3);
+
+define not-inline function divide-single-float-triple! (v :: <single-float-triple>) => ()
+  v[0] := v[1] / 40.0s0;
+  v[1] := v[2] / 40.0s0;
+  v[2] := v[0] / 40.0s0;
+end function;
+
+define test test-single-float-vector-division (tags: #["float-vector-division"])
+  let v = make(<single-float-triple>, fill: 0.0s0);
+  v[0] := 1.0s0;
+  v[1] := 2.0s0;
+  v[2] := 3.0s0;
+  divide-single-float-triple!(v);
+  assert-equal(0.05s0, v[0]);
+  assert-equal(0.075s0, v[1]);
+  assert-equal(0.00125s0, v[2]);
+end test;
+
+define not-inline function record-float-division (divisor :: <double-float>)
+ => (events :: <stretchy-vector>)
+  let events = make(<stretchy-vector>);
+  block ()
+    block ()
+      add!(events, 1.0d0 / divisor);
+    cleanup
+      add!(events, #"cleanup");
+    end block;
+  exception (<division-by-zero-error>)
+    add!(events, #"caught");
+  end block;
+  events
+end function;
+
+define not-inline function discard-float-division (divisor :: <single-float>) => ()
+  1.0s0 / divisor;
+end function;
+
+define test test-float-division-cleanup
+    (tags: #["float-division-cleanup"], when: method () $platform-name == #"x86_64-linux" end)
+  assert-equal(#[2.0d0, #"cleanup"], record-float-division(0.5d0));
+  assert-equal(#[#"cleanup", #"caught"], record-float-division(0.0d0));
+  assert-signals(<division-by-zero-error>, discard-float-division(-0.0s0));
+  assert-signals(<division-by-zero-error>, 1.0d0 / 0.0d0);
+end test;
+
+define constant <closure-integer> = limited(<integer>, min: -2, max: 2);
+
+define not-inline function make-limited-integer-closures
+    (state :: <closure-integer>) => (read-state :: <function>, write-state :: <function>)
+  values(method () => (value :: <closure-integer>, opposite :: <closure-integer>)
+           values(state, -state)
+         end method,
+         method (value :: <closure-integer>) => (new-value :: <closure-integer>)
+           state := value
+         end method)
+end function;
+
+define test test-limited-integer-closures (tags: #["closure-representation"])
+  let (read-first, write-first) = make-limited-integer-closures(-2);
+  let read-second = make-limited-integer-closures(2);
+  let (#rest initial) = read-first();
+  assert-equal(#[-2, 2], initial);
+
+  write-first(1);
+  let (#rest updated) = read-first();
+  assert-equal(#[1, -1], updated);
+  let (#rest unchanged) = read-second();
+  assert-equal(#[2, -2], unchanged);
+end test;
+
+define constant <signed-local-integer> = limited(<integer>, min: -256, max: 255);
+define constant <unsigned-local-integer> = limited(<integer>, min: 0, max: 255);
+
+define not-inline function update-limited-integer-locals
+    (signed-value :: <signed-local-integer>, unsigned-value :: <unsigned-local-integer>,
+     new-signed :: <signed-local-integer>, new-unsigned :: <unsigned-local-integer>)
+ => (before-signed :: <signed-local-integer>, before-unsigned :: <unsigned-local-integer>,
+     after-signed :: <signed-local-integer>, after-unsigned :: <unsigned-local-integer>)
+  let before-signed = signed-value;
+  let before-unsigned = unsigned-value;
+  signed-value := new-signed;
+  unsigned-value := new-unsigned;
+  values(before-signed, before-unsigned, signed-value, unsigned-value)
+end function;
+
+define test test-limited-integer-locals (tags: #["closure-representation"])
+  let (#rest actual) = update-limited-integer-locals(-256, 200, -255, 255);
+  assert-equal(#[-256, 200, -255, 255], actual);
+end test;
+
+define not-inline function gather-merged-values
+    (use-fixed? :: <boolean>, producer :: <function>)
+ => (result :: <simple-object-vector>)
+  let (#rest result)
+    = if (use-fixed?)
+        values(1, 2)
+      else
+        producer()
+      end if;
+  result
+end function;
+
+define not-inline function remaining-applied-values
+    (arguments :: <simple-object-vector>) => (result :: <simple-object-vector>)
+  let (first, #rest result) = apply(values, arguments);
+  ignore(first);
+  result
+end function;
+
+define not-inline function gather-first-two-values
+    (use-fixed? :: <boolean>, arguments :: <simple-object-vector>)
+ => (result :: <simple-object-vector>)
+  let (first, second)
+    = if (use-fixed?)
+        values(1, 2)
+      else
+        apply(values, arguments)
+      end if;
+  vector(first, second)
+end function;
+
+define test test-local-rest-values (tags: #["llvm-local-rest-values"])
+  let zero-values = method () values() end;
+  let one-value = method () values(#"only") end;
+  let pair-values = method () values(3, 4) end;
+  let triple-values = method () values(5, 6, 7) end;
+  assert-equal(#[1, 2], gather-merged-values(#t, triple-values));
+  assert-equal(#[], gather-merged-values(#f, zero-values));
+  assert-equal(#[#"only"], gather-merged-values(#f, one-value));
+  assert-equal(#[3, 4], gather-merged-values(#f, pair-values));
+  assert-equal(#[5, 6, 7], gather-merged-values(#f, triple-values));
+  assert-equal(#[2, 3], remaining-applied-values(#[1, 2, 3]));
+  assert-equal(#[], remaining-applied-values(#[1]));
+  assert-equal(#[], remaining-applied-values(#[]));
+  assert-equal(#[1, 2], gather-first-two-values(#t, #[]));
+  assert-equal(#[3, 4], gather-first-two-values(#f, #[3, 4, 5]));
+  assert-equal(#[3, #f], gather-first-two-values(#f, #[3]));
+  assert-equal(#[#f, #f], gather-first-two-values(#f, #[]));
+end test;
+
+define open generic dispatch-with-marker (a, b, c, #key marker) => (value);
+
+define method dispatch-with-marker (a :: <integer>, b, c, #key marker) => (value)
+  marker
+end method;
+
+define not-inline function call-or-report-arguments
+    (operation :: <function>, arguments :: <simple-object-vector>)
+  block ()
+    apply(operation, arguments)
+  exception (condition :: <simple-error>)
+    let details = condition-format-arguments(condition);
+    if (details.size = 2 & details.first == operation)
+      details[1]
+    end
+  end
+end function;
+
+define test test-dispatch-keyword-arguments ()
+  let required = #[#"a", #"b", #"c"];
+  let with-keyword = #[#"a", #"b", #"c", #"marker", #"supplied"];
+  assert-equal(required, call-or-report-arguments(dispatch-with-marker, required));
+  assert-equal(with-keyword, call-or-report-arguments(dispatch-with-marker, with-keyword));
+  assert-equal(#"supplied",
+               call-or-report-arguments(dispatch-with-marker,
+                                        #[1, #"b", #"c", #"marker", #"supplied"]));
+end test;
+
 define compiler-test reference
   = #{ i=(1, 1) & p=(#f, #f) & p=(#t, #t)
        /* & p=(\+, \+) & p=(#[1], #[1]) */ };

@@ -43,7 +43,8 @@ define function make-builder-with-test-function
     (#key entry-block? = #t,
           return-type = $llvm-void-type,
           arg-type = #f,
-          varargs? = #f)
+          varargs? = #f,
+          personality = #f)
  => (builder :: <llvm-builder>)
   let builder = make-test-instance(<llvm-builder>);
   let module = make-test-instance(<llvm-module>);
@@ -72,7 +73,8 @@ define function make-builder-with-test-function
            name: "test",
            type: test-function-pointer-type,
            arguments: arguments,
-           linkage: #"external");
+           linkage: #"external",
+           personality: personality);
   llvm-builder-define-global(builder, "test", test-function);
   builder.llvm-builder-function := test-function;
 
@@ -90,27 +92,18 @@ end function;
 define function builder-test-function-disassembly
     (builder :: <llvm-builder>)
  => (lines :: <sequence>);
-  let bc-pathname = "out.bc";   // FIXME
-  block ()
-    llvm-save-bitcode-file(builder.llvm-builder-module, bc-pathname);
-    with-application-output (stream = "llvm-dis", input: bc-pathname)
-      iterate loop (lines = #())
-        let line = read-line(stream, on-end-of-stream: #f);
-        if (line)
-          let disassembly = recognize-line(line);
-          if (disassembly)
-            loop(add(lines, disassembly))
-          else
-            loop(lines)
-          end;
-        else
-          reverse!(lines)
-        end if
-      end iterate
-    end with-application-output
-  cleanup
-    delete-file(bc-pathname);
-  end block
+  call-with-temporary-bitcode-file
+    (method (pathname)
+       llvm-save-bitcode-file(builder.llvm-builder-module, pathname);
+       let lines = #();
+       for (line in read-llvm-output("llvm-dis", pathname))
+         let disassembly = recognize-line(line);
+         if (disassembly)
+           lines := add(lines, disassembly);
+         end if;
+       end for;
+       reverse!(lines)
+     end method)
 end function;
 
 define function recognize-line
@@ -1788,8 +1781,8 @@ define suite llvm-builder-test-suite ()
   test test-ins--phi*-invalid;
   test test-ins--call;
   test test-ins--tail-call;
-  test test-ins--call-intrinsic-@llvm-prefetch
-  test test-ins--call-intrinsic-float-@llvm-sqrt
+  test test-ins--call-intrinsic-@llvm-prefetch;
+  test test-ins--call-intrinsic-float-@llvm-sqrt;
   test test-ins--call-intrinsic-i8-@llvm-memcpy;
   test test-ins--alloca;
   test test-ins--load;

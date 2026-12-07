@@ -463,6 +463,38 @@ define test ltrb-union-test ()
   do-ltrb-tests(expected-ltrb-union?, *ltrb-union-tests*)
 end test ltrb-union-test;
 
+define test ltrb-union-membership-test ()
+  local method check-union (box1, box2) => ()
+          let (l1, t1, r1, b1) = box-edges(box1);
+          let (l2, t2, r2, b2) = box-edges(box2);
+          for (banding in #[#"x-banding", #"y-banding"])
+            let boxes = ltrb-union(l1, t1, r1, b1, l2, t2, r2, b2, banding: banding);
+            for (x from min(l1, l2) - 1 to max(r1, r2) + 1)
+              for (y from min(t1, t2) - 1 to max(b1, b2) + 1)
+                local method contains-position? (box)
+                        region-contains-position?(box, x, y)
+                      end;
+                check-equal(format-to-string("%= union of %= and %= at (%d, %d)",
+                                             banding, box1, box2, x, y),
+                            contains-position?(box1) | contains-position?(box2),
+                            any?(contains-position?, boxes))
+              end
+            end
+          end
+        end;
+  let box = make-bounding-box(0, 0, 4, 4);
+  for (other in vector(make-bounding-box(1, 1, 3, 3),
+                       make-bounding-box(2, 1, 6, 5),
+                       make-bounding-box(4, 4, 8, 7)))
+    for (transform in *ltrb-transformations*)
+      let box1 = transform-region(transform, box);
+      let box2 = transform-region(transform, other);
+      check-union(box1, box2);
+      check-union(box2, box1)
+    end
+  end
+end test ltrb-union-membership-test;
+
 define test bounding-box-union-test ()
   let box1 = make-bounding-box(0, 5, 10, 15);
   let box2 = make-bounding-box(5, 0, 15, 10);
@@ -540,6 +572,7 @@ define suite duim-regions-suite ()
   test ltrb-intersection-test;
   test ltrb-intersects-ltrb?-test;
   test ltrb-union-test;
+  test ltrb-union-membership-test;
   test bounding-box-union-test;
   test normalize-box-set-test;
   test regions-test;

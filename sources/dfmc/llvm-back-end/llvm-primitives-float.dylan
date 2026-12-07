@@ -39,6 +39,133 @@ define method op--call-libm
 	options)
 end method;
 
+define function op--float-divide
+    (be :: <llvm-back-end>, dividend :: <llvm-value>, divisor :: <llvm-value>,
+     magnitude-mask :: <llvm-integer-constant>, infinity :: <llvm-integer-constant>)
+ => (ratio :: <llvm-value>)
+  if (instance?(be, <llvm-x86_64-linux-back-end>))
+    let raw-type = magnitude-mask.llvm-value-type;
+    let zero = make(<llvm-integer-constant>, type: raw-type, integer: 0);
+    let zero-divisor-bb = make(<llvm-basic-block>);
+    let error-bb = make(<llvm-basic-block>);
+    let divide-bb = make(<llvm-basic-block>);
+    let divisor-bits = ins--bitcast(be, divisor, raw-type);
+    let divisor-magnitude = ins--and(be, divisor-bits, magnitude-mask);
+    let zero-divisor? = ins--icmp-eq(be, divisor-magnitude, zero);
+    ins--br(be, zero-divisor?, zero-divisor-bb, divide-bb);
+
+    ins--block(be, zero-divisor-bb);
+    let dividend-bits = ins--bitcast(be, dividend, raw-type);
+    let dividend-magnitude = ins--and(be, dividend-bits, magnitude-mask);
+    let nonzero? = ins--icmp-ne(be, dividend-magnitude, zero);
+    let finite? = ins--icmp-ult(be, dividend-magnitude, infinity);
+    ins--br(be, ins--and(be, nonzero?, finite?), error-bb, divide-bb);
+
+    ins--block(be, error-bb);
+    // The error call supplies an unwind edge inside a protected body.
+    op--call-error-iep(be, #"float-divide-by-0");
+
+    ins--block(be, divide-bb);
+  end if;
+  ins--fdiv(be, dividend, divisor)
+end function;
+
+define function op--float-multiply
+    (be :: <llvm-back-end>, x :: <llvm-value>, y :: <llvm-value>,
+     raw-type :: <llvm-integer-type>, fraction-bits :: <integer>, bias :: <integer>)
+ => (product :: <llvm-value>)
+  if (instance?(be, <llvm-aarch64-linux-back-end>))
+    let word-type = be.%type-table["iWord"];
+    let wide-type = be.%type-table["iDoubleWord"];
+    let hidden-bit = generic/ash(1, fraction-bits);
+    let fraction-mask = generic/-(hidden-bit, 1);
+    let exponent-mask = 2 * bias + 1;
+    // The maximum normal exponent is bias. The sum still includes both biases.
+    let overflow-exponent = 3 * bias;
+    let check-bb = make(<llvm-basic-block>);
+    let boundary-bb = make(<llvm-basic-block>);
+    let overflow-bb = make(<llvm-basic-block>);
+    let tiny-test-bb = make(<llvm-basic-block>);
+    let underflow-bb = make(<llvm-basic-block>);
+    let multiply-bb = make(<llvm-basic-block>);
+
+    local method exponent-and-fraction (value)
+            let bits = op--integer-cast(be, ins--bitcast(be, value, raw-type), word-type);
+            values(ins--and(be, ins--lshr(be, bits, fraction-bits), exponent-mask),
+                   ins--and(be, bits, fraction-mask))
+          end method,
+          method wide-constant (value)
+            make(<llvm-integer-constant>, type: wide-type, integer: value)
+          end method;
+
+    let (x-exponent, x-fraction) = exponent-and-fraction(x);
+    let (y-exponent, y-fraction) = exponent-and-fraction(y);
+    let x-zero-exponent? = ins--icmp-eq(be, x-exponent, 0);
+    let y-zero-exponent? = ins--icmp-eq(be, y-exponent, 0);
+    let exponent-sum = ins--add(be, x-exponent, y-exponent);
+    // For normal operands the exponent sum rules out both errors in the usual range.
+    let near-limit?
+      = ins--or(be, ins--icmp-ule(be, exponent-sum, bias),
+                    ins--icmp-uge(be, exponent-sum, overflow-exponent));
+    let zero-exponent? = ins--or(be, x-zero-exponent?, y-zero-exponent?);
+    ins--br(be, ins--or(be, near-limit?, zero-exponent?), check-bb, multiply-bb);
+
+    ins--block(be, check-bb);
+    let x-finite? = ins--icmp-ne(be, x-exponent, exponent-mask);
+    let y-finite? = ins--icmp-ne(be, y-exponent, exponent-mask);
+    let x-nonzero? = ins--icmp-ne(be, ins--or(be, x-exponent, x-fraction), 0);
+    let y-nonzero? = ins--icmp-ne(be, ins--or(be, y-exponent, y-fraction), 0);
+    let finite? = ins--and(be, x-finite?, y-finite?);
+    let nonzero? = ins--and(be, x-nonzero?, y-nonzero?);
+    ins--br(be, ins--and(be, finite?, nonzero?), boundary-bb, multiply-bb);
+
+    ins--block(be, boundary-bb);
+    let x-significand = ins--or(be, x-fraction, ins--select(be, x-zero-exponent?, 0, hidden-bit));
+    let y-significand = ins--or(be, y-fraction, ins--select(be, y-zero-exponent?, 0, hidden-bit));
+    let effective-exponent-sum
+      = ins--add(be, ins--select(be, x-zero-exponent?, 1, x-exponent),
+                     ins--select(be, y-zero-exponent?, 1, y-exponent));
+    let exact-product = ins--mul(be, ins--zext(be, x-significand, wide-type),
+                                    ins--zext(be, y-significand, wide-type));
+    // At the highest exponent, the midpoint above the largest finite value
+    // rounds to infinity.
+    let high-product = ins--lshr(be, exact-product, wide-constant(fraction-bits - 1));
+    let overflow-significand = generic/-(generic/ash(1, fraction-bits + 2), 1);
+    let rounds-up? = ins--icmp-uge(be, high-product, wide-constant(overflow-significand));
+    let rounds-to-infinity?
+      = ins--and(be, ins--icmp-eq(be, effective-exponent-sum, overflow-exponent), rounds-up?);
+    let overflows?
+      = ins--or(be, ins--icmp-ugt(be, effective-exponent-sum, overflow-exponent),
+                   rounds-to-infinity?);
+    ins--br(be, overflows?, overflow-bb, tiny-test-bb);
+
+    ins--block(be, overflow-bb);
+    op--call-error-iep(be, #"float-overflow");
+
+    ins--block(be, tiny-test-bb);
+    let leading-zeros = ins--call-intrinsic(be, "llvm.ctlz", vector(exact-product, $llvm-true));
+    let trailing-zeros = ins--call-intrinsic(be, "llvm.cttz", vector(exact-product, $llvm-true));
+    let high-bit
+      = ins--sub(be, wide-type.llvm-integer-type-width - 1, ins--trunc(be, leading-zeros, word-type));
+    let low-bit = ins--trunc(be, trailing-zeros, word-type);
+    // AArch64 detects tininess before rounding. A tiny product is exact if
+    // its lowest set bit is at or above the smallest subnormal exponent.
+    let tiny?
+      = ins--icmp-ult(be, ins--add(be, effective-exponent-sum, high-bit),
+                     bias + 2 * fraction-bits + 1);
+    let inexact?
+      = ins--icmp-ult(be, ins--add(be, effective-exponent-sum, low-bit),
+                     bias + fraction-bits + 1);
+    ins--br(be, ins--and(be, tiny?, inexact?), underflow-bb, multiply-bb);
+
+    ins--block(be, underflow-bb);
+    op--call-error-iep(be, #"float-underflow");
+
+    ins--block(be, multiply-bb);
+  end if;
+  ins--fmul(be, x, y)
+end function;
+
 define side-effect-free stateless dynamic-extent mapped &primitive-descriptor primitive-single-float-as-raw
     (x :: <single-float>) => (r :: <raw-single-float>);
   let ptr
@@ -119,14 +246,14 @@ define side-effect-free stateless dynamic-extent &primitive-descriptor primitive
   ins--fsub(be, x, y);
 end;
 
-define side-effect-free stateless dynamic-extent &primitive-descriptor primitive-single-float-multiply
+define side-effecting stateful dynamic-extent can-unwind &primitive-descriptor primitive-single-float-multiply
     (x :: <raw-single-float>, y :: <raw-single-float>) => (product :: <raw-single-float>);
-  ins--fmul(be, x, y)
+  op--float-multiply(be, x, y, $llvm-i32-type, 23, 127)
 end;
 
-define side-effect-free stateless dynamic-extent &primitive-descriptor primitive-single-float-divide
+define side-effecting stateful dynamic-extent can-unwind &primitive-descriptor primitive-single-float-divide
     (x :: <raw-single-float>, y :: <raw-single-float>) => (ratio :: <raw-single-float>);
-  ins--fdiv(be, x, y)
+  op--float-divide(be, x, y, i32(#x7fffffff), i32(#x7f800000))
 end;
 
 define side-effect-free stateless dynamic-extent &primitive-descriptor primitive-single-float-equals?
@@ -296,16 +423,16 @@ define side-effect-free stateless dynamic-extent &primitive-descriptor primitive
   ins--fsub(be, x, y);
 end;
 
-define side-effect-free stateless dynamic-extent &primitive-descriptor primitive-double-float-multiply
+define side-effecting stateful dynamic-extent can-unwind &primitive-descriptor primitive-double-float-multiply
     (x :: <raw-double-float>, y :: <raw-double-float>)
  => (product :: <raw-double-float>);
-  ins--fmul(be, x, y)
+  op--float-multiply(be, x, y, $llvm-i64-type, 52, 1023)
 end;
 
-define side-effect-free stateless dynamic-extent &primitive-descriptor primitive-double-float-divide
+define side-effecting stateful dynamic-extent can-unwind &primitive-descriptor primitive-double-float-divide
     (x :: <raw-double-float>, y :: <raw-double-float>)
  => (ratio :: <raw-double-float>);
-  ins--fdiv(be, x, y)
+  op--float-divide(be, x, y, i64(#x7fffffffffffffff), i64(#x7ff0000000000000))
 end;
 
 define side-effect-free stateless dynamic-extent &primitive-descriptor primitive-double-float-equals?

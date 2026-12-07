@@ -877,6 +877,101 @@ define test test-byte-string-stream-read-into-partial ()
   assert-true(stream-at-end?(stream));
 end test;
 
+define class <element-input-stream> (<stream>)
+  slot remaining-elements :: <list>,
+    required-init-keyword: contents:;
+end class;
+
+define method read-element
+    (stream :: <element-input-stream>, #key on-end-of-stream = unsupplied())
+ => (element)
+  let elements = stream.remaining-elements;
+  if (empty?(elements))
+    end-of-stream-value(stream, on-end-of-stream)
+  else
+    stream.remaining-elements := tail(elements);
+    head(elements)
+  end
+end method;
+
+define function check-counted-read-eof (stream :: <stream>) => ()
+  assert-equal("a", read(stream, 1, on-end-of-stream: 1));
+  assert-equal("bc", read(stream, 2));
+  assert-equal(#"eof", read(stream, 4, on-end-of-stream: #"eof"));
+  assert-equal("", read(stream, 0, on-end-of-stream: 0));
+  assert-false(read(stream, 1, on-end-of-stream: #f));
+  let error-class = block ()
+                      read(stream, 1);
+                      #f
+                    exception (err :: <end-of-stream-error>)
+                      object-class(err)
+                    end;
+  assert-equal(<end-of-stream-error>, error-class);
+end function;
+
+define function check-read-into-eof (stream :: <stream>) => ()
+  let dst = make(<byte-string>, size: 3, fill: '.');
+  assert-equal(0, read-into!(stream, 1, dst, start: 3));
+  assert-equal(2, read-into!(stream, 4, dst, start: 1));
+  assert-equal(".ab", dst);
+  let partial-dst = make(<byte-string>, size: 6, fill: '.');
+  let (count, partial) = block ()
+                           read-into!(stream, 5, partial-dst, start: 1);
+                           values(#f, #f)
+                         exception (err :: <incomplete-read-error>)
+                           values(stream-error-count(err), stream-error-sequence(err))
+                         end;
+  assert-equal(4, count);
+  assert-equal("cdef", partial);
+  assert-equal(".cdef.", partial-dst);
+  assert-equal(#"eof", read-into!(stream, 1, dst, on-end-of-stream: #"eof"));
+  let error-class = block ()
+                      read-into!(stream, 1, dst);
+                      #f
+                    exception (err :: <end-of-stream-error>)
+                      object-class(err)
+                    end;
+  assert-equal(<end-of-stream-error>, error-class);
+  assert-equal(".ab", dst);
+end function;
+
+define test test-in-memory-read-eof-contract ()
+  let contents = "abcdef";
+  for (check-contract in vector(check-counted-read-eof, check-read-into-eof))
+    check-contract(make(<element-input-stream>, contents: as(<list>, contents)));
+    check-contract(make(<sequence-stream>, contents: as(<vector>, contents), direction: #"input"));
+    check-contract(make(<byte-string-stream>, contents: contents, direction: #"input"));
+    let inner = make(<byte-string-stream>, contents: contents, direction: #"input");
+    check-contract(make(<wrapper-stream>, inner-stream: inner));
+  end
+end test;
+
+define test test-buffered-read-eof-contract ()
+  let path = write-test-file("counted-read-eof.txt", contents: "abcdef");
+  for (check-contract in vector(check-counted-read-eof, check-read-into-eof))
+    with-open-file (stream = path, direction: #"input", buffer-size: 4)
+      check-contract(stream)
+    end
+  end
+end test;
+
+define test test-file-stream-byte-string-data ()
+  let octets = #[0, #xc0, #xaf, #xff];
+  let bytes = map-as(<byte-string>, curry(as, <byte-character>), octets);
+  let path = file-locator(test-temp-directory(), "byte-string-data");
+  with-open-file (stream = path, direction: #"output", element-type: <byte-character>)
+    write(stream, bytes);
+  end;
+  with-open-file (stream = path, direction: #"input", element-type: <byte-character>)
+    let result = read(stream, size(bytes));
+    assert-instance?(<byte-string>, result);
+    assert-equal(bytes, result);
+  end;
+  with-open-file (stream = path, direction: #"input", element-type: <byte>)
+    assert-equal(octets, read(stream, size(octets)));
+  end
+end test;
+
 define test test-bug-1360 ()
   // https://github.com/dylan-lang/opendylan/issues/1360 -- characters were
   // being converted to integers when written to an underlying <vector>.
@@ -933,6 +1028,9 @@ define suite streams-test-suite ()
   test test-<string-stream>;
   test test-<byte-string-stream>;
   test test-byte-string-stream-read-into-partial;
+  test test-in-memory-read-eof-contract;
+  test test-buffered-read-eof-contract;
+  test test-file-stream-byte-string-data;
   test test-<wrapper-stream>;
   test test-<buffered-stream>;
   test test-<indenting-stream>;

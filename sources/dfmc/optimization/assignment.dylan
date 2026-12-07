@@ -69,15 +69,22 @@ define method convert-make-cell
     method make-cell
         (env :: <lambda-lexical-environment>, t :: <temporary>)
      => (first-c :: <computation>, last-c :: <computation>, t :: <cell>);
-      let type
-        = as(<&type>, type-estimate(t));
+      let value-type = as(<&type>, type-estimate(t));
+      // A tagged integer fits directly in the cell. The raw converters
+      // would require calls to be inlined during optimization.
+      let storage-type
+        = if (instance?(value-type, <&limited-integer>))
+            dylan-value(#"<integer>")
+          else
+            value-type
+          end if;
       let (unboxer-c, unboxed-t)
-        = maybe-convert-unbox(env, t, type);
+        = maybe-convert-unbox(env, t, storage-type);
       let (c, tmp)
         = make-with-temporary
             (env, <make-cell>, value: unboxed-t, temporary-class: <cell>);
       let cell = c.temporary;
-      cell-type(cell) := type;
+      cell-type(cell) := storage-type;
       rename-temporary!(t, cell);
       join-1x1-t!(unboxer-c, c, tmp)
     end method;

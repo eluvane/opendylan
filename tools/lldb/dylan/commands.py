@@ -68,6 +68,19 @@ def dylan_bt(debugger, command, result, internal_dict):
       line=line_number
       ))
 
+def _generic_function_value(target, name):
+  symbols = target.FindSymbols(name, lldb.eSymbolTypeData)
+  for index in range(symbols.GetSize()):
+    symbol = symbols.GetContextAtIndex(index).GetSymbol()
+    address = symbol.GetStartAddress()
+    if address.GetLoadAddress(target) == lldb.LLDB_INVALID_ADDRESS:
+      continue
+    # The symbol's address is the generic function object.
+    data = target.CreateValueFromAddress(name, address, target.GetBasicType(lldb.eBasicTypeChar))
+    return data.AddressOf().Cast(target.FindFirstType('dylan_value'))
+  return None
+
+
 def dylan_break_gf(debugger, command, result, internal_dict):
   command_args = shlex.split(command)
   description = "Set a breakpoint that covers every method on the generic function."
@@ -91,20 +104,16 @@ using this command
     except utils.InvalidBindingIdentifier:
       print('Invalid binding name: %s' % (arg,))
       continue
-    expression = '(dylan_value)&%s' % (symbol_name,)
-    gf = target.CreateValueFromExpression(symbol_name, expression)
-    if gf.GetError().Fail():
+    gf = _generic_function_value(target, symbol_name)
+    if gf is None or gf.GetError().Fail():
       print("No generic function %s was found." % (arg,))
       continue
     try:
       methods = dylan_generic_function_methods(gf)
+      entry_points = [dylan_method_entry_point(method) for method in methods]
     except Exception:
       print("Not able to determine methods of %s" % (arg,))
       return
-    ieps = [dylan_method_iep_function(m) for m in methods]
-    # Create a breakpoint for each IEP rather than a single one for
-    # all IEPs since there isn't an appropriate typemap in the SWIG
-    # bindings for SBTarget::BreakpointCreateByNames().
-    for iep in ieps:
-      target.BreakpointCreateByName(iep.name)
-    print("Set breakpoints on %d entry points." % (len(ieps),))
+    for address in entry_points:
+      target.BreakpointCreateByAddress(address)
+    print("Set breakpoints on %d entry points." % (len(entry_points),))

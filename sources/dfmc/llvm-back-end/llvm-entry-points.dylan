@@ -2387,7 +2387,7 @@ define method op--reconstruct-args-from-mepargs
 
   // Store the optionals into the vector
   let optionals-src
-    = op--getslotptr(be, arguments-vector, sov-class,
+    = op--getslotptr(be, optionals-vector, sov-class,
                      #"vector-element", 0);
   call-primitive(be, primitive-replace!-descriptor,
                  dst, nreq, zero,

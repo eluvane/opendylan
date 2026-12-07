@@ -225,7 +225,35 @@ define test test-function-specializers () end;
 define test test-function-arguments () end;
 define test test-function-return-values () end;
 define test test-applicable-method? () end;
-define test test-sorted-applicable-methods () end;
+
+define constant <dispatch-special-value>
+  = type-union(limited(<integer>, min: -2, max: 2), singleton(#"default"));
+
+define open generic classify-dispatch-argument (argument) => (kind :: <symbol>);
+
+define method classify-dispatch-argument (argument) => (kind :: <symbol>)
+  #"other"
+end method;
+
+define method classify-dispatch-argument
+    (argument :: <dispatch-special-value>) => (kind :: <symbol>)
+  #"bounded-or-default"
+end method;
+
+define method classify-dispatch-argument (argument == #"default") => (kind :: <symbol>)
+  #"default"
+end method;
+
+define test test-sorted-applicable-methods ()
+  let (ordered, ambiguous) = sorted-applicable-methods(classify-dispatch-argument, #"default");
+  assert-true(empty?(ambiguous));
+  assert-equal(#[#"default", #"bounded-or-default", #"other"],
+               map-as(<vector>, method (applicable) applicable(#"default") end, ordered));
+  assert-equal(#"default", classify-dispatch-argument(#"default"));
+  assert-equal(#"bounded-or-default", classify-dispatch-argument(-2));
+  assert-equal(#"other", classify-dispatch-argument(3));
+end test;
+
 define test test-find-method () end;
 define test test-remove-method () end;
 

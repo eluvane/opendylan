@@ -4,10 +4,68 @@ Copyright:    Original Code is Copyright (c) 1995-2004 Functional Objects, Inc.
 License:      See License.txt in this distribution for details.
 Warranty:     Distributed WITHOUT WARRANTY OF ANY KIND
 
+define class <flat-file-source-snapshot> (<vector>)
+  constant slot snapshot-header :: <byte-vector>, required-init-keyword: header:;
+  constant slot snapshot-body :: <byte-vector>, required-init-keyword: body:;
+  constant slot snapshot-module-name :: <symbol>, required-init-keyword: module:;
+  constant slot snapshot-language :: <symbol>, required-init-keyword: language:;
+  constant slot snapshot-start-line :: <integer>, required-init-keyword: start-line:;
+end class;
+
+define method size (snapshot :: <flat-file-source-snapshot>) => (size :: <integer>)
+  snapshot.snapshot-header.size + snapshot.snapshot-body.size
+end method;
+
+define method element (snapshot :: <flat-file-source-snapshot>, index :: <integer>,
+                       #key default = unsupplied()) => (byte)
+  let header-size = snapshot.snapshot-header.size;
+  if (index < header-size)
+    element(snapshot.snapshot-header, index, default: default)
+  else
+    element(snapshot.snapshot-body, index - header-size, default: default)
+  end;
+end method;
+
+define method element-type (snapshot :: <flat-file-source-snapshot>) => (type :: <type>)
+  <byte>
+end method;
+
+define method type-for-copy (snapshot :: <flat-file-source-snapshot>) => (type :: <type>)
+  <byte-vector>
+end method;
+
+define class <flat-file-snapshot-stream> (<sequence-stream>, <byte-element-stream>) end;
+
+define method read-to-end (stream :: <flat-file-snapshot-stream>) => (bytes :: <sequence>)
+  read(stream, stream-size(stream) - stream-position(stream))
+end method;
+
+define method read-line (stream :: <flat-file-snapshot-stream>,
+                         #key on-end-of-stream = unsupplied())
+ => (line-or-eof, newline? :: <boolean>)
+  let lf = as(<byte>, '\n');
+  let cr = as(<byte>, '\r');
+  let carriage-return? = #f;
+  let (line, newline?)
+    = read-to(stream, lf, on-end-of-stream: on-end-of-stream,
+              test: method (byte, marker)
+                      carriage-return? := byte == cr;
+                      carriage-return? | byte == marker
+                    end);
+  if (carriage-return? & peek(stream, on-end-of-stream: #f) == lf)
+    read-element(stream);
+  end;
+  values(line, newline?);
+end method;
+
+define constant $file-source-snapshot-lock = make(<lock>);
+
 define class <flat-file-source-record> (<file-source-record>)
+  slot checked-source-record-snapshot :: false-or(<flat-file-source-snapshot>) = #f;
   slot cached-source-record-module-name :: false-or(<symbol>) = #f;
   slot cached-source-record-language :: false-or(<symbol>) = #f;
   slot cached-source-record-start-line :: false-or(<integer>) = #f;
+  slot cached-source-record-start-char :: false-or(<integer>) = #f;
   slot cached-source-record-contents :: false-or(<byte-vector>) = #f;
   slot source-record-removed :: <boolean> = #f;
   slot source-record-modified :: <boolean> = #f;
@@ -152,14 +210,15 @@ end method;
 define method source-record-as-id (sr :: <flat-file-source-record>,
                                    directory :: <locator>)
  => (id :: <flat-file-source-record-proxy>)
+  let snapshot = sr.checked-source-record-snapshot;
   make(<flat-file-source-record-proxy>,
        // TODO: Don't need to cons this string, just store the date
        // and abbrev. locator in the proxy.
        id: flat-file-id(sr.source-record-location, directory,
                         sr.source-record-unique-id),
-       module: sr.cached-source-record-module-name,
-       language: sr.cached-source-record-language,
-       start-line: sr.cached-source-record-start-line)
+       module: (snapshot & snapshot.snapshot-module-name) | sr.cached-source-record-module-name,
+       language: (snapshot & snapshot.snapshot-language) | sr.cached-source-record-language,
+       start-line: (snapshot & snapshot.snapshot-start-line) | sr.cached-source-record-start-line)
 end method;
 
 define method file-source-record-ids (c  == <flat-file-source-record>,
@@ -177,52 +236,95 @@ define method file-source-record-ids (c  == <flat-file-source-record>,
 
 end method;
 
+define function check-flat-file-source-record-date
+    (sr :: <flat-file-source-record>, location :: <locator>) => ();
+  if (source-record-modified?(sr))
+    flat-file-source-record-modified-error(sr, location);
+  end;
+end function;
+
+define function flat-file-source-record-modified-error
+    (sr :: <flat-file-source-record>, location :: <locator>) => (never-returns :: <bottom>)
+  error(make(<source-record-missing>,
+             source-record: sr,
+             format-string: "%s was unexpectedly modified during compilation.",
+             format-arguments: list(location)));
+end function;
+
 define method call-with-source-record-input-stream
     (fn :: <function>, sr :: <flat-file-source-record>,
      #key check-date? = *check-source-record-date?*) => (#rest fn-values);
   let location =
     // If we are not checking the date we have to check if file exists.
     source-record-location(sr, check-if-exists?: ~check-date?);
-  unless (~check-date? | ~source-record-modified?(sr))
-    signal(make(<source-record-missing>,
-                source-record: sr,
-                format-string: "%s was unexpectedly modified during compilation.",
-                format-arguments: list(location)));
-  end;
-  with-open-source-file (stream = location)
-    stream-skip-lines (stream, sr.source-record-start-line);
-    fn(stream);
+  if (check-date?)
+    let existing = sr.checked-source-record-snapshot;
+    let snapshot = if (existing)
+                     check-flat-file-source-record-date(sr, location);
+                     existing
+                   else
+                     ensure-flat-file-source-snapshot(sr, location)
+                   end;
+    let stream = make(<flat-file-snapshot-stream>, contents: snapshot, direction: #"input");
+    // Keep the stream origin at the beginning of the file.
+    stream-position(stream) := snapshot.snapshot-header.size;
+    block ()
+      fn(stream);
+    cleanup
+      close(stream);
+    end;
+  else
+    let start-line = sr.source-record-start-line;
+    with-open-source-file (stream = location)
+      stream-skip-lines(stream, start-line);
+      fn(stream);
+    end;
   end;
 end method;
 
 define method source-record-module-name (sr :: <flat-file-source-record>)
  => module-name :: <symbol>;
-  sr.cached-source-record-module-name | begin
-                                          cache-file-header-data(sr);
-                                          sr.cached-source-record-module-name
-                                        end
+  unless (sr.checked-source-record-snapshot | sr.cached-source-record-module-name)
+    cache-file-header-data(sr);
+  end;
+  let snapshot = sr.checked-source-record-snapshot;
+  (snapshot & snapshot.snapshot-module-name) | sr.cached-source-record-module-name
 end method;
 
 define method source-record-language (sr :: <flat-file-source-record>)
  => language :: <symbol>;
-  sr.cached-source-record-language | begin
-                                       cache-file-header-data(sr);
-                                       sr.cached-source-record-language
-                                     end
+  unless (sr.checked-source-record-snapshot | sr.cached-source-record-language)
+    cache-file-header-data(sr);
+  end;
+  let snapshot = sr.checked-source-record-snapshot;
+  (snapshot & snapshot.snapshot-language) | sr.cached-source-record-language
 end method;
 
 define method source-record-start-line
     (sr :: <flat-file-source-record>) => (line :: <integer>)
-  sr.cached-source-record-start-line | begin
-                                         cache-file-header-data(sr);
-                                         sr.cached-source-record-start-line
-                                       end
+  unless (sr.checked-source-record-snapshot | sr.cached-source-record-start-line)
+    cache-file-header-data(sr);
+  end;
+  let snapshot = sr.checked-source-record-snapshot;
+  (snapshot & snapshot.snapshot-start-line) | sr.cached-source-record-start-line
 end method;
 
 define function cache-file-header-data (sr :: <flat-file-source-record>)
   let location = source-record-location(sr, check-if-exists?: #t);
-  let (headers, lines) = read-file-header(location);
-  sr.cached-source-record-start-line := lines;
+  let (headers, lines, chars) = read-file-header(location);
+  let (module-name, language) = file-header-module-and-language(headers, location);
+  with-lock ($file-source-snapshot-lock)
+    unless (sr.checked-source-record-snapshot)
+      sr.cached-source-record-module-name := module-name;
+      sr.cached-source-record-language := language;
+      sr.cached-source-record-start-line := lines;
+      sr.cached-source-record-start-char := chars;
+    end;
+  end;
+end function;
+
+define function file-header-module-and-language (headers :: <table>, location :: <locator>)
+ => (module-name :: <symbol>, language :: <symbol>)
   let module-strings = element(headers, #"module", default: #f);
   unless (module-strings)
     signal(make(<badly-formed-file-header>,
@@ -237,7 +339,6 @@ define function cache-file-header-data (sr :: <flat-file-source-record>)
                   "module name, which is mandatory",
                 format-arguments: vector(as(<string>, location))))
   end;
-  sr.cached-source-record-module-name := as(<symbol>, module-name);
   let language-strings = element(headers, #"language", default: #f);
   let language-name =
     if (language-strings)
@@ -257,7 +358,69 @@ define function cache-file-header-data (sr :: <flat-file-source-record>)
     else
       "infix-dylan"
     end if;
-  sr.cached-source-record-language := as(<symbol>, language-name);
+  values(as(<symbol>, module-name), as(<symbol>, language-name));
+end function;
+
+define function read-flat-file-source-snapshot
+    (sr :: <flat-file-source-record>, location :: <locator>)
+ => (snapshot :: <flat-file-source-snapshot>)
+  check-flat-file-source-record-date(sr, location);
+  let bytes :: <byte-string>
+    = block ()
+        with-open-file (stream = location)
+          read-to-end(stream)
+        end;
+      exception (condition :: type-union(<end-of-stream-error>, <file-system-error>))
+        check-flat-file-source-record-date(sr, location);
+        error(condition);
+      end;
+  check-flat-file-source-record-date(sr, location);
+  let stream = make(<byte-string-stream>, contents: bytes, direction: #"input");
+  let (headers, lines, chars) = read-file-header-in-stream(location, stream);
+  let (module-name, language) = file-header-module-and-language(headers, location);
+  let header = make(<byte-vector>, size: chars);
+  let body = make(<byte-vector>, size: bytes.size - chars);
+  copy-bytes(header, 0, bytes, 0, chars);
+  copy-bytes(body, 0, bytes, chars, body.size);
+  make(<flat-file-source-snapshot>, header: header, body: body,
+       module: module-name, language: language, start-line: lines)
+end function;
+
+define function flat-file-snapshot-matches-cached-header?
+    (snapshot :: <flat-file-source-snapshot>, sr :: <flat-file-source-record>)
+ => (matches? :: <boolean>)
+  let module-name = sr.cached-source-record-module-name;
+  let language = sr.cached-source-record-language;
+  let lines = sr.cached-source-record-start-line;
+  let chars = sr.cached-source-record-start-char;
+  (~module-name | module-name == snapshot.snapshot-module-name)
+    & (~language | language == snapshot.snapshot-language)
+    & (~lines | lines = snapshot.snapshot-start-line)
+    & (~chars | chars = snapshot.snapshot-header.size)
+end function;
+
+define function ensure-flat-file-source-snapshot
+    (sr :: <flat-file-source-record>, location :: <locator>)
+ => (snapshot :: <flat-file-source-snapshot>)
+  sr.checked-source-record-snapshot
+    | begin
+        let candidate = read-flat-file-source-snapshot(sr, location);
+        // A metadata-only reader may have cached the previous header.
+        let snapshot
+          = with-lock ($file-source-snapshot-lock)
+              sr.checked-source-record-snapshot
+                | begin
+                    if (sr.source-record-modified
+                        | ~flat-file-snapshot-matches-cached-header?(candidate, sr))
+                      sr.source-record-modified := #t;
+                      #f
+                    else
+                      sr.checked-source-record-snapshot := candidate;
+                    end
+                  end
+            end;
+        snapshot | flat-file-source-record-modified-error(sr, location)
+      end
 end function;
 
 define method source-record-name (sr :: <flat-file-source-record>)
@@ -272,15 +435,25 @@ end method;
 
 define method source-record-contents
    (sr :: <flat-file-source-record>) => (bytes :: <byte-vector>)
-  cached-source-record-contents(sr)
-    | (cached-source-record-contents(sr)
-         := with-input-from-source-record (stream = sr)
-              read-to-end(stream);
-            end)
+  if (*check-source-record-date?*)
+    ensure-flat-file-source-snapshot(sr, source-record-location(sr)).snapshot-body
+  else
+    let snapshot = sr.checked-source-record-snapshot;
+    // Keep source locations and contents on the same revision.
+    (snapshot & snapshot.snapshot-body)
+      | sr.cached-source-record-contents
+      | (sr.cached-source-record-contents
+           := call-with-source-record-input-stream(read-to-end, sr, check-date?: #f))
+  end;
 end method;
 
 define method print-object (sr :: <flat-file-source-record>, stream :: <stream>) => ()
   format(stream, "{flat file %=}", sr.source-record-name);
+end method;
+
+define method source-char-offset (sr :: <flat-file-source-record>) => (offset);
+  let snapshot = sr.checked-source-record-snapshot;
+  (snapshot & snapshot.snapshot-header.size) | sr.cached-source-record-start-char | next-method()
 end method;
 
 define method source-char-offset (sr :: <file-source-record>) => (offset);

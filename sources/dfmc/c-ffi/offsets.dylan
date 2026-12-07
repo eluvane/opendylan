@@ -89,12 +89,14 @@ end;
 
 define method initialize-raw-type
     (raw-type :: <abstract-aggregate-raw-type>) => ();
-  unless (raw-type.initialized? & raw-type.back-end == current-back-end())
-    do(compose(assure-initialized, field-raw-type),
-       raw-type.raw-fields)
-  end unless;
-  raw-type.raw-size := compute-aggregate-size(raw-type);
-  raw-type.raw-alignment := compute-aggregate-alignment(raw-type);
+  raw-type.initialized? := #f;
+  do(compose(assure-initialized, field-raw-type), raw-type.raw-fields);
+  let size = compute-aggregate-size(raw-type);
+  let alignment = compute-aggregate-alignment(raw-type);
+  raw-type.raw-size := size;
+  raw-type.raw-alignment := alignment;
+  raw-type.back-end := current-back-end();
+  raw-type.initialized? := #t;
   values();
 end;
 
@@ -278,8 +280,7 @@ define method compute-raw-type-info
      slots :: <sequence>)
  => (raw-type-info :: <struct-aggregate-raw-type>);
   make(<struct-aggregate-raw-type>,
-       fields: map(curry(as, <abstract-aggregate-field-indicator>),
-                   slots),
+       fields: map(curry(compute-aggregate-field, designator), slots),
        options: designator.^options)
 end;
 
@@ -291,50 +292,64 @@ define method compute-raw-type-info
      slots :: <sequence>)
  => (raw-type-info :: <union-aggregate-raw-type>);
   make(<union-aggregate-raw-type>,
-       fields: map(curry(as, <abstract-aggregate-field-indicator>),
-                   slots),
+       fields: map(curry(compute-aggregate-field, designator), slots),
        options: designator.^options)
 end;
 
-define method as (c == <abstract-aggregate-field-indicator>,
-                  slot :: <c-struct/union-slot-descriptor>)
- => (res :: <simple-field-indicator>)
+define function slot-raw-type-info
+    (designator :: <&C-struct/union-designator-class>,
+     slot :: <abstract-c-struct/union-slot-descriptor>)
+ => (raw-info :: <abstract-raw-type>);
   let slot-type-model = ^eval-designator(slot.c-type);
   unless (designator-class?(slot-type-model))
-    slot-type-model := ^eval-designator(#{ <C-void*> });
+    let condition = if (instance?(designator, <&C-struct-designator-class>))
+                      <unresolved-struct-slot-type>
+                    else
+                      <unresolved-union-slot-type>
+                    end;
+    raise(condition,
+          source-location: fragment-source-location(slot.c-type),
+          form-name: form-variable-name(model-definition(designator)),
+          type-name: slot.c-type,
+          other-info: #());
   end unless;
   assure-raw-type-info(slot-type-model);
-  make(<simple-field-indicator>,
-       raw-type: ^raw-type-info(slot-type-model))
+  let raw-info = slot-type-model.^raw-type-info;
+  unless (raw-info)
+    raise(<unavailable-c-aggregate-field-layout>,
+          source-location: fragment-source-location(slot.c-type),
+          type-name: slot.c-type);
+  end unless;
+  raw-info
 end;
 
-define method as (c == <abstract-aggregate-field-indicator>,
-                  slot :: <c-struct/union-array-slot-descriptor>)
+define method compute-aggregate-field
+    (designator :: <&C-struct/union-designator-class>,
+     slot :: <c-struct/union-slot-descriptor>)
+ => (res :: <simple-field-indicator>)
+  make(<simple-field-indicator>, raw-type: slot-raw-type-info(designator, slot))
+end;
+
+define method compute-aggregate-field
+    (designator :: <&C-struct/union-designator-class>,
+     slot :: <c-struct/union-array-slot-descriptor>)
  => (res :: <repeated-field-indicator>)
-  let slot-type-model = ^eval-designator(slot.c-type);
-  unless (designator-class?(slot-type-model))
-    slot-type-model := ^eval-designator(#{ <C-void*> });
-  end unless;
-  assure-raw-type-info(slot-type-model);
+  let raw-info = slot-raw-type-info(designator, slot);
   let len = ^top-level-eval(slot.array-length);
   unless (instance?(len, <integer>) & len > 0)
     // Don't need to generate an error as expand-slot-accessor will do that
     len := 1;
   end unless;
   make(<repeated-field-indicator>,
-       raw-type: ^raw-type-info(slot-type-model),
+       raw-type: raw-info,
        repeat-count: len)
 end;
 
-define method as (c == <abstract-aggregate-field-indicator>,
-                  slot :: <c-struct/union-bitfield-slot-descriptor>)
+define method compute-aggregate-field
+    (designator :: <&C-struct/union-designator-class>,
+     slot :: <c-struct/union-bitfield-slot-descriptor>)
  => (res :: <bitfield-field-indicator>)
-  let slot-type-model = ^eval-designator(slot.c-type);
-  unless (designator-class?(slot-type-model))
-    // TODO: Shouldn't this be an integer type?
-    slot-type-model := ^eval-designator(#{ <C-void*> });
-  end unless;
-  assure-raw-type-info(slot-type-model);
+  let raw-info = slot-raw-type-info(designator, slot);
   let width = ^top-level-eval(slot.bitfield-width);
   unless (instance?(width, <integer>) & width > 0)
     note(<invalid-bitfield-slot-width>,
@@ -344,7 +359,7 @@ define method as (c == <abstract-aggregate-field-indicator>,
     width := 1;
   end unless;
   make(<bitfield-field-indicator>,
-       raw-type: ^raw-type-info(slot-type-model),
+       raw-type: raw-info,
        field-width: width)
 end;
 

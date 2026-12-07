@@ -719,6 +719,9 @@ end function update-compilation-record-definitions;
 
 define method compute-source-record-top-level-forms (cr :: <compilation-record>)
     with-dependent ($top-level-processing of cr)
+      let sr = compilation-record-source-record(cr);
+      // Use the same source revision for the module lookup and the lexer.
+      source-record-contents(sr);
       let module
         = lookup-compilation-record-module(cr, warn?: #f);
       compilation-record-module(cr) := module;
@@ -738,7 +741,6 @@ define method compute-source-record-top-level-forms (cr :: <compilation-record>)
       // Demand load everything if we may need the modules in order to parse
       // this file.
       dynamic-bind (*demand-load-library-only?* = if (module) #t else #f end)
-        let sr = compilation-record-source-record(cr);
         let cr-name = source-record-module-name(sr);
         with-input-from-source-record (stream = sr)
           local method read (state, record-forms)

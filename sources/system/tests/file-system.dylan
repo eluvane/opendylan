@@ -28,11 +28,33 @@ define test test-<file-error> ()
 end;
 
 define test test-<file-exists-error> ()
-  // ---*** Fill this in.
+  let path = write-test-file("existing.txt", contents: "original");
+  let reported-path
+    = block ()
+        with-open-file (stream = path, direction: #"output", if-exists: #"signal")
+          #f
+        end
+      exception (err :: <file-exists-error>)
+        file-error-locator(err)
+      end;
+  assert-equal(path, reported-path);
+  with-open-file (stream = path, direction: #"input")
+    assert-equal("original", read-to-end(stream));
+  end
 end;
 
 define test test-<file-does-not-exist-error> ()
-  // ---*** Fill this in.
+  let path = file-locator(test-temp-directory(), "missing.txt");
+  let reported-path
+    = block ()
+        with-open-file (stream = as(<string>, path), direction: #"input")
+          #f
+        end
+      exception (err :: <file-does-not-exist-error>)
+        file-error-locator(err)
+      end;
+  assert-equal(path, reported-path);
+  assert-false(file-exists?(path));
 end;
 
 define test test-<invalid-file-permissions-error> ()
@@ -258,7 +280,24 @@ define test test-file-property-setter ()
 end;
 
 define test test-do-directory ()
-  //---*** Fill this in.
+  let directory = test-temp-directory();
+  assert-true(directory-empty?(directory));
+  write-test-file(file-locator(directory, "file.txt"));
+  create-directory(directory, "nested");
+  write-test-file(file-locator(directory, "nested", "child.txt"));
+
+  let entries = make(<string-table>);
+  let resolved = resolve-file(directory);
+  do-directory(method (parent, name, type)
+                 assert-equal(resolved, resolve-file(parent));
+                 assert-false(element(entries, name, default: #f));
+                 entries[name] := type;
+               end,
+               as(<string>, directory));
+  assert-equal(2, entries.size);
+  assert-equal(#"file", entries["file.txt"]);
+  assert-equal(#"directory", entries["nested"]);
+  assert-false(directory-empty?(as(<string>, directory)));
 end;
 
 define test test-directory-contents ()
@@ -348,7 +387,14 @@ define test test-delete-directory ()
 end;
 
 define test test-ensure-directories-exist ()
-  //---*** Fill this in.
+  let parent = subdirectory-locator(test-temp-directory(), "parent");
+  let nested = subdirectory-locator(parent, "nested");
+  let file = file-locator(nested, "file.txt");
+  assert-true(ensure-directories-exist(as(<string>, file)));
+  assert-equal(#"directory", file-type(parent));
+  assert-equal(#"directory", file-type(nested));
+  assert-false(file-exists?(file));
+  assert-false(ensure-directories-exist(file));
 end;
 
 define test test-home-directory ()
@@ -380,7 +426,39 @@ end test;
 /// Macro tests
 
 define test test-with-open-file-test ()
-  // ---*** Fill this in.
+  let path = write-test-file("with-open-file.txt", contents: "x");
+  let opened = #f;
+  let (content, at-end?)
+    = with-open-file (stream = path, direction: #"input")
+        opened := stream;
+        values(read-element(stream), stream-at-end?(stream))
+      end;
+  assert-equal('x', content);
+  assert-true(at-end?);
+  assert-false(stream-open?(opened));
+
+  opened := #f;
+  assert-signals(<end-of-stream-error>,
+                 with-open-file (stream = path, direction: #"input")
+                   opened := stream;
+                   read(stream, 1);
+                   read-element(stream)
+                 end);
+  assert-false(stream-open?(opened));
+end test;
+
+define test test-wrapper-file-accessor-short-read ()
+  let path = write-test-file("wrapper-accessor.txt", contents: "");
+  let bytes = #[1, 2, 3];
+  let source = make(<sequence-stream>, contents: bytes, direction: #"input");
+  let accessor = make(platform-accessor-class(#"file", source), stream: source);
+  let buffer = make(<buffer>, size: 4);
+  with-open-file (stream = path, direction: #"input")
+    assert-equal(1, accessor-read-into!(accessor, stream, 0, 1, buffer: buffer));
+    assert-equal(2, accessor-read-into!(accessor, stream, 1, 3, buffer: buffer));
+    assert-equal(0, accessor-read-into!(accessor, stream, 3, 1, buffer: buffer));
+    assert-equal(bytes, copy-sequence(buffer, end: 3));
+  end
 end test;
 
 
@@ -1835,5 +1913,11 @@ define test test-resolve-file ()
 end test;
 
 define suite file-system-test-suite ()
+  test test-<file-exists-error>;
+  test test-<file-does-not-exist-error>;
+  test test-do-directory;
+  test test-ensure-directories-exist;
   test test-resolve-file;
+  test test-with-open-file-test;
+  test test-wrapper-file-accessor-short-read;
 end suite;

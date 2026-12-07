@@ -282,6 +282,18 @@ define program-error <invalid-pack-value>
   format-arguments pack-expression;
 end;
 
+define program-error <recursive-c-aggregate-layout>
+  slot condition-definition-name, required-init-keyword: definition-name:;
+  format-string "C aggregate %= has a recursive layout dependency.";
+  format-arguments definition-name;
+end;
+
+define program-error <unavailable-c-aggregate-field-layout>
+  slot condition-type-name, required-init-keyword: type-name:;
+  format-string "Cannot determine the layout of C aggregate field type %=.";
+  format-arguments type-name;
+end;
+
 //
 // C-mapped-subtype specific errors
 //

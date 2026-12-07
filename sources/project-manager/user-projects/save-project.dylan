@@ -151,6 +151,15 @@ define function save-lid-info
                    curry(map, rcurry(convert-path-to-relative,
                                      p.project-lid-location.locator-directory))
                  end;
+  let headers = if (flatten-extras? & p.project-platform-name ~== #"x86-win32")
+                  let source = p.project-source-location;
+                  map(method (name)
+                        merge-locators(as(<file-locator>, name), source)
+                      end,
+                      c-header-files)
+                else
+                  relative(c-header-files)
+                end;
   save-single-value(stream, #"executable", executable);
   save-single-value(stream, #"base-address", base-address-string);
   save-single-value(stream, #"debug-command", debug-command);
@@ -160,7 +169,7 @@ define function save-lid-info
   save-single-value(stream, #"start-function", start-function);
   save-list-value(stream, #"linker-options", linker-options);
   save-list-value(stream, #"c-source-files", relative(c-source-files));
-  save-list-value(stream, #"c-header-files", relative(c-header-files));
+  save-list-value(stream, #"c-header-files", headers);
   save-list-value(stream, #"c-object-files", relative(c-object-files));
   save-list-value(stream, #"c-libraries", c-libraries);
   save-list-value(stream, #"c++-source-files", relative(c++-source-files));

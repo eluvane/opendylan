@@ -33,6 +33,11 @@ define c-function struct-minimal-size
   c-name: "struct_minimal_size";
 end;
 
+define c-function struct-minimal-alignment
+  result r :: <C-size-t>;
+  c-name: "struct_minimal_alignment";
+end;
+
 /// ask C what it thinks the size of the maximal struct is.
 define c-function struct-maximal-size
   result r :: <C-size-t>;
@@ -108,6 +113,161 @@ define test c-struct-test ()
   //      for corresponding C structs
 end;
 
+// One metadata read can initialize both slots. Keep each compile-time query
+// and the runtime class on separate designators without field accessors.
+define C-struct <size-only-struct>
+  slot metadata-word :: <C-unsigned-long>, getter: #f, setter: #f;
+  slot metadata-pointer :: <C-unsigned-long*>, getter: #f, setter: #f;
+end;
+
+define C-struct <alignment-only-struct>
+  slot metadata-word :: <C-unsigned-long>, getter: #f, setter: #f;
+  slot metadata-pointer :: <C-unsigned-long*>, getter: #f, setter: #f;
+end;
+
+define C-union <size-only-union>
+  slot metadata-item :: <minimal>, getter: #f, setter: #f;
+  slot metadata-tag :: <C-unsigned-char>, getter: #f, setter: #f;
+end;
+
+define C-union <alignment-only-union>
+  slot metadata-item :: <minimal>, getter: #f, setter: #f;
+  slot metadata-tag :: <C-unsigned-char>, getter: #f, setter: #f;
+end;
+
+define C-union <runtime-only-union>
+  slot metadata-item :: <minimal>, getter: #f, setter: #f;
+  slot metadata-tag :: <C-unsigned-char>, getter: #f, setter: #f;
+end;
+
+define inline-only constant $metadata-struct-size
+  = size-of(<size-only-struct>);
+define inline-only constant $metadata-struct-alignment
+  = alignment-of(<alignment-only-struct>);
+define inline-only constant $metadata-union-size
+  = size-of(<size-only-union>);
+define inline-only constant $metadata-union-alignment
+  = alignment-of(<alignment-only-union>);
+
+define c-function union-metadata-layout
+  output parameter size :: <C-size-t*>;
+  output parameter alignment :: <C-size-t*>;
+  c-name: "union_metadata_layout";
+end;
+
+define not-inline function runtime-aggregate-layout (designator)
+ => (size :: <integer>, alignment :: <integer>);
+  values(size-of(designator), alignment-of(designator))
+end;
+
+define test c-aggregate-metadata-test ()
+  check-equal("Metadata-only struct size",
+              struct-minimal-size(), $metadata-struct-size);
+  check-equal("Metadata-only struct alignment",
+              struct-minimal-alignment(), $metadata-struct-alignment);
+
+  let (union-size, union-alignment) = union-metadata-layout();
+  check-equal("Metadata-only union size", union-size, $metadata-union-size);
+  check-equal("Metadata-only union alignment",
+              union-alignment, $metadata-union-alignment);
+
+  let (runtime-size, runtime-alignment)
+    = runtime-aggregate-layout(<runtime-only-union>);
+  check-equal("Runtime union size", union-size, runtime-size);
+  check-equal("Runtime union alignment", union-alignment, runtime-alignment);
+end;
+
+define C-struct <nested-aggregate>
+  slot nested-tag :: <C-unsigned-char>, getter: #f, setter: #f;
+  slot nested-item :: <minimal>, address-getter: nested-item-address,
+    getter: #f, setter: #f;
+  array slot nested-items :: <minimal>, length: 2, setter: #f;
+  pointer-type-name: <nested-aggregate*>;
+end;
+
+define c-function struct-nested-layout
+  output parameter size :: <C-size-t*>;
+  output parameter alignment :: <C-size-t*>;
+  output parameter item-offset :: <C-size-t*>;
+  output parameter array-offset :: <C-size-t*>;
+  output parameter second-item-offset :: <C-size-t*>;
+  c-name: "struct_nested_layout";
+end;
+
+define function aggregate-field-offset
+    (aggregate :: <C-pointer>, field :: <C-pointer>)
+ => (offset :: <integer>);
+  as(<integer>, \%-(pointer-address(field), pointer-address(aggregate)))
+end;
+
+define test c-nested-structure-layout-test ()
+  let (c-size, c-alignment, item-offset, array-offset, second-item-offset)
+    = struct-nested-layout();
+  check-equal("Nested struct size", c-size, size-of(<nested-aggregate>));
+  check-equal("Nested struct alignment",
+              c-alignment, alignment-of(<nested-aggregate>));
+  with-stack-structure (aggregate :: <nested-aggregate*>)
+    check-equal("Embedded struct offset", item-offset,
+                aggregate-field-offset(aggregate, nested-item-address(aggregate)));
+    check-equal("First array element offset", array-offset,
+                aggregate-field-offset(aggregate, nested-items(aggregate, 0)));
+    check-equal("Second array element offset", second-item-offset,
+                aggregate-field-offset(aggregate, nested-items(aggregate, 1)));
+  end;
+end;
+
+define C-struct <recursive-aggregate>
+  slot recursive-tag :: <C-unsigned-char>, getter: #f, setter: #f;
+  slot recursive-next :: <recursive-aggregate*>, getter: #f, setter: #f;
+  pointer-type-name: <recursive-aggregate*>;
+end;
+
+define c-function struct-recursive-layout
+  output parameter size :: <C-size-t*>;
+  output parameter alignment :: <C-size-t*>;
+  c-name: "struct_recursive_layout";
+end;
+
+define test c-recursive-structure-layout-test ()
+  let (c-size, c-alignment) = struct-recursive-layout();
+  let (runtime-size, runtime-alignment)
+    = runtime-aggregate-layout(<recursive-aggregate>);
+  check-equal("Self-pointer struct size", c-size, runtime-size);
+  check-equal("Self-pointer struct alignment", c-alignment, runtime-alignment);
+end;
+
+define C-struct <packed-aggregate>
+  slot packed-tag :: <C-unsigned-char>, getter: #f, setter: #f;
+  slot packed-value :: <C-unsigned-long>, address-getter: packed-value-address,
+    getter: #f, setter: #f;
+  pack: 1;
+  pointer-type-name: <packed-aggregate*>;
+end;
+
+define c-function struct-packed-layout
+  output parameter size :: <C-size-t*>;
+  output parameter alignment :: <C-size-t*>;
+  output parameter value-offset :: <C-size-t*>;
+  c-name: "struct_packed_layout";
+end;
+
+define test c-packed-structure-layout-test ()
+  let (c-size, c-alignment, value-offset) = struct-packed-layout();
+  check-equal("Packed struct size", c-size, size-of(<packed-aggregate>));
+  check-equal("Packed struct alignment",
+              c-alignment, alignment-of(<packed-aggregate>));
+  with-stack-structure (aggregate :: <packed-aggregate*>)
+    check-equal("Packed field offset", value-offset,
+                aggregate-field-offset(aggregate, packed-value-address(aggregate)));
+  end;
+end;
+
+define test c-abstract-designator-size-test ()
+  check-equal("<C-void> size", 0, size-of(<C-void>));
+  check-equal("<C-value> size", 0, size-of(<C-value>));
+  check-equal("<C-struct> size", 0, size-of(<C-struct>));
+end;
+
 //
 // -------------
 // tests for bug 134
@@ -132,8 +292,7 @@ ignorable(iVal-value, iVal-value-setter);
 ignorable(cyVal-value, cyVal-value-setter);
 ignorable(ptr-value, ptr-value-setter);
 
-define test bug-134 (expected-to-fail-reason:
-                       "https://github.com/dylan-lang/opendylan/issues/1845")
+define test bug-134 ()
   check-true("bug 134 union has full size",
              size-of(<variant-union>) >= size-of(<LARGE-INTEGER>));
   check-true("bug 134 LARGE-INTEGER has full size",
