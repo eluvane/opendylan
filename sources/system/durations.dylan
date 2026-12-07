@@ -115,6 +115,18 @@ define inline function canonicalize-duration (duration :: <duration>)
     %duration-seconds(duration) := new-seconds;
     %duration-days(duration) := %duration-days(duration) + days-change
   end;
+  // Resolve the fraction first. Its borrow can cross a day boundary.
+  let days = %duration-days(duration);
+  let whole-component = if (zero?(days)) %duration-seconds(duration) else days end;
+  unless (negative?(%duration-microseconds(duration)) = negative?(whole-component)
+            | zero?(%duration-microseconds(duration)) | zero?(whole-component))
+    let negative-microseconds? :: <boolean> = negative?(%duration-microseconds(duration));
+    %duration-seconds(duration)
+      := %duration-seconds(duration) + if (negative-microseconds?) -1 else 1 end;
+    %duration-microseconds(duration)
+      := %duration-microseconds(duration) + if (negative-microseconds?) 1000000
+                                            else -1000000 end
+  end;
   unless (negative?(%duration-seconds(duration)) = negative?(%duration-days(duration))
             | zero?(%duration-seconds(duration)) | zero?(%duration-days(duration)))
     let negative-seconds? :: <boolean> = negative?(%duration-seconds(duration));
@@ -122,15 +134,6 @@ define inline function canonicalize-duration (duration :: <duration>)
       := %duration-days(duration) + if (negative-seconds?) -1 else 1 end;
     %duration-seconds(duration)
       := %duration-seconds(duration) + if (negative-seconds?) 86400 else -86400 end
-  end;
-  unless (negative?(%duration-microseconds(duration)) = negative?(%duration-seconds(duration))
-            | zero?(%duration-microseconds(duration)) | zero?(%duration-seconds(duration)))
-    let negative-microseconds? :: <boolean> = negative?(%duration-microseconds(duration));
-    %duration-seconds(duration)
-      := %duration-seconds(duration) + if (negative-microseconds?) -1 else 1 end;
-    %duration-microseconds(duration)
-      := %duration-microseconds(duration) + if (negative-microseconds?) 1000000
-                                            else -1000000 end
   end;
   duration
 end function canonicalize-duration;

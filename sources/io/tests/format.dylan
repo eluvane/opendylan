@@ -43,6 +43,16 @@ define test hex-control-strings ()
               format-to-string("%X", 255), "FF");
 end test hex-control-strings;
 
+define test buffered-hex-control-strings ()
+  let path = file-locator(test-temp-directory(), "hex-output.txt");
+  with-open-file (stream = path, direction: #"output")
+    format(stream, "%x %x %x %x %X", 15, 255, -15, -255, 255);
+  end;
+  with-open-file (stream = path, direction: #"input")
+    assert-equal("f ff -f -ff FF", read-to-end(stream));
+  end;
+end test buffered-hex-control-strings;
+
 define test multiple-basic-control-strings ()
   check-equal("multiple control strings 1",
               format-to-string("Hex: %x, Dec: %d", 234, 567), "Hex: ea, Dec: 567");
@@ -69,6 +79,7 @@ define suite format-test-suite ()
   test binary-control-strings;
   test octal-control-strings;
   test hex-control-strings;
+  test buffered-hex-control-strings;
   test multiple-basic-control-strings;
   test existing-string-messages;
 end suite format-test-suite;
