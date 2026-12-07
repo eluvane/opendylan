@@ -1,13 +1,44 @@
-name: Compiler PHI diagnostics
-on: workflow_dispatch
+name: Checked compiler diagnostics
+on:
+  workflow_dispatch:
+    inputs:
+      measure_richards:
+        description: Measure the candidate Richards baseline on x86-64
+        type: boolean
+        default: false
+      measure_lexer:
+        description: Compare the old and new reader on x86-64
+        type: boolean
+        default: false
+      check_environment:
+        description: Run the compiler environment suite on x86-64
+        type: boolean
+        default: false
+
 permissions:
   contents: read
+
+defaults:
+  run:
+    shell: bash
+
 jobs:
-  inspect:
-    runs-on: ubuntu-24.04-arm
+  build:
+    name: build (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: ubuntu-latest
+            target: x86_64-linux
+            bootstrap_version: '2024.1'
+          - os: ubuntu-24.04-arm
+            target: aarch64-linux
+            bootstrap_version: '2026.2'
     env:
-      BOOTSTRAP_TARGET: aarch64-linux
-      BOOTSTRAP_VERSION: '2026.2'
+      BOOTSTRAP_TARGET: ${{ matrix.target }}
+      BOOTSTRAP_VERSION: ${{ matrix.bootstrap_version }}
     steps:
       - uses: actions/checkout@v7
         with:
@@ -16,7 +47,7 @@ jobs:
           submodules: recursive
       - name: Install dependencies
         run: |
-          packages=(clang llvm-18 libgc-dev pkg-config)
+          packages=(clang libgc-dev pkg-config)
           if [ "$BOOTSTRAP_TARGET" = x86_64-linux ]; then
             packages+=(lldb llvm)
           fi
@@ -57,23 +88,264 @@ jobs:
           else
             ./configure
           fi
-      - name: Build diagnostic compiler
-        run: make bootstrap-stage-1
-      - name: Save project reader intermediate representation
+      - name: Build three-stage candidate
+        id: bootstrap
         run: |
-          if make bootstrap-stage-2-dirs bootstrap-stage-2-compiler; then
-            echo "Stage two built successfully"
-          fi
-          bc=Bootstrap.2/build/environment-commands/projects.bc
-          test -s "$bc"
-          llvm-dis-18 "$bc" -o "$RUNNER_TEMP/projects.ll"
-      - name: Upload compiler intermediate representation
-        if: always()
+          make || {
+            status=$?
+            shopt -s nullglob
+            for log in Bootstrap.*/logs/compile-*.txt; do
+              grep -HnEm 15 '^(Internal error:|emit .+: Error:)' "$log" || true
+            done
+            exit "$status"
+          }
+      - name: Retain compiler logs after bootstrap failure
+        if: ${{ failure() && steps.bootstrap.outcome == 'failure' }}
         uses: actions/upload-artifact@v7
         with:
-          name: project-command-ir
+          name: bootstrap-logs-${{ matrix.target }}
           path: |
+            Bootstrap.*/logs/compile-*.txt
             Bootstrap.2/build/environment-commands/projects.bc
-            ${{ runner.temp }}/projects.ll
-          retention-days: 2
-          if-no-files-found: error
+          retention-days: 3
+          if-no-files-found: warn
+      - name: Run candidate semantic suites
+        id: semantic
+        run: make check
+
+      - name: Record candidate compiler and set Stage 3 paths
+        id: candidate
+        if: ${{ !cancelled() && steps.bootstrap.outcome == 'success' }}
+        run: |
+          compiler="$PWD/Bootstrap.2/bin/dylan-compiler"
+          config=sources/jamfiles/config.jam
+          source_sha=$(git rev-parse HEAD)
+          version=$("$compiler" -shortversion)
+          executable_sha=$(sha256sum "$compiler" | awk '{print $1}')
+          stage_3_sha=$(sha256sum "$PWD/Bootstrap.3/bin/dylan-compiler" | awk '{print $1}')
+          target=$(awk '$1 == "TARGET_PLATFORM" {print $3}' Makefile)
+          backend=$(awk '$1 == "SUPPORTED_COMPILER_BACK_ENDS" {print $3}' "$config")
+          collector=$(awk -v key="${backend^^}_COLLECTOR" '$1 == key {print $3}' "$config")
+          native_cc=$(awk '$1 == "CC" {print $3}' "$config")
+          native_cc_version=$("$native_cc" --version | sed -n '1p')
+          test "$target" = "$BOOTSTRAP_TARGET"
+          test -n "$backend"
+          test -n "$collector"
+          {
+            printf '### Candidate compiler\n\n'
+            printf -- '- Build %s from source SHA %s using bootstrap seed %s\n' "$version" "$source_sha" "$BOOTSTRAP_VERSION"
+            printf -- '- Bootstrap.2 executable SHA-256 %s for Stage 3 library builds\n' "$executable_sha"
+            printf -- '- Bootstrap.3 executable SHA-256 %s for isolated incremental builds and LLDB\n' "$stage_3_sha"
+            printf -- '- Backend %s, target %s, collector %s, default compilation mode tight\n' "$backend" "$target" "$collector"
+            printf -- '- Native C compiler %s\n' "$native_cc_version"
+          } | tee -a "$GITHUB_STEP_SUMMARY"
+          {
+            printf 'CANDIDATE_COMPILER=%s\n' "$compiler"
+            printf 'CANDIDATE_BACKEND=%s\n' "$backend"
+            printf 'CANDIDATE_COLLECTOR=%s\n' "$collector"
+            printf 'OPEN_DYLAN_TARGET_PLATFORM=%s\n' "$target"
+            printf 'OPEN_DYLAN_USER_ROOT=%s\n' "$PWD/Bootstrap.3"
+            printf 'OPEN_DYLAN_USER_SOURCES=%s\n' "$PWD/sources"
+            printf 'OPEN_DYLAN_USER_REGISTRIES=%s\n' "$PWD/sources/registry"
+          } >> "$GITHUB_ENV"
+
+      - name: Compare clean and incremental compiler builds
+        id: incremental
+        if: ${{ !cancelled() && steps.candidate.outcome == 'success' }}
+        run: bash tools/tests/compiler-incremental.sh "$OPEN_DYLAN_USER_ROOT/bin/dylan-compiler"
+
+      - name: Build candidate DFMC tests
+        id: dfmc_testing
+        if: ${{ !cancelled() && steps.candidate.outcome == 'success' }}
+        working-directory: sources
+        run: |
+          perl ../build/fdmake.pl --compiler "\"$CANDIDATE_COMPILER\" -build -verbose -jobs 2" dfmc-testing || {
+            status=$?
+            log="$OPEN_DYLAN_USER_ROOT/logs/compile-dfmc-testing.txt"
+            if [ -f "$log" ]; then
+              tail -n 120 "$log" >&2 || true
+            fi
+            exit "$status"
+          }
+
+      - name: Run compiler optimization trace test
+        id: optimization_trace
+        if: ${{ !cancelled() && steps.dfmc_testing.outcome == 'success' }}
+        working-directory: sources
+        run: |
+          bash ../tools/tests/run-dfmc-tests.sh "$OPEN_DYLAN_USER_ROOT/bin/dfmc-testing" \
+            "$RUNNER_TEMP/optimization-trace.log" optimization-trace-test
+
+      - name: Run compiler primitive folding test
+        id: primitive_folding
+        if: ${{ !cancelled() && steps.dfmc_testing.outcome == 'success' }}
+        working-directory: sources
+        run: |
+          bash ../tools/tests/run-dfmc-tests.sh "$OPEN_DYLAN_USER_ROOT/bin/dfmc-testing" \
+            "$RUNNER_TEMP/primitive-folding.log" test-float-primitive-folding
+
+      - name: Run compiler integer representation tests
+        id: integer_representation
+        if: ${{ !cancelled() && steps.dfmc_testing.outcome == 'success' }}
+        working-directory: sources
+        run: |
+          bash ../tools/tests/run-dfmc-tests.sh "$OPEN_DYLAN_USER_ROOT/bin/dfmc-testing" \
+            "$RUNNER_TEMP/integer-representation.log" \
+            test-limited-integer-closures test-limited-integer-locals
+
+      - name: Run compiler single-float vector division test
+        id: float_vector_division
+        if: ${{ !cancelled() && steps.dfmc_testing.outcome == 'success' && matrix.target == 'x86_64-linux' }}
+        working-directory: sources
+        run: |
+          test "$CANDIDATE_BACKEND" = llvm
+          config="${CANDIDATE_COMPILER%/bin/dylan-compiler}/share/opendylan/build-scripts/config.jam"
+          grep -Eq '^CCFLAGS[[:space:]]+\?=.*[[:space:]]-O2[[:space:]]' "$config"
+          bash ../tools/tests/run-dfmc-tests.sh "$OPEN_DYLAN_USER_ROOT/bin/dfmc-testing" \
+            "$RUNNER_TEMP/float-vector-division.log" test-single-float-vector-division
+
+      - name: Run compiler block and multiple value tests
+        id: block_exception
+        if: ${{ !cancelled() && steps.dfmc_testing.outcome == 'success' }}
+        working-directory: sources
+        run: |
+          bash ../tools/tests/run-dfmc-tests.sh "$OPEN_DYLAN_USER_ROOT/bin/dfmc-testing" \
+            "$RUNNER_TEMP/block-exception.log" \
+            test-block-exception-cleanup-order test-block-exception-parallel-handlers \
+            test-block-exception-values test-local-rest-values test-dispatch-keyword-arguments
+
+      - name: Run compiler float division cleanup test
+        id: float_division_cleanup
+        if: ${{ !cancelled() && steps.dfmc_testing.outcome == 'success' && matrix.target == 'x86_64-linux' }}
+        working-directory: sources
+        run: |
+          bash ../tools/tests/run-dfmc-tests.sh "$OPEN_DYLAN_USER_ROOT/bin/dfmc-testing" \
+            "$RUNNER_TEMP/float-division-cleanup.log" test-float-division-cleanup
+
+      - name: Build candidate djam
+        id: djam
+        if: ${{ !cancelled() && steps.candidate.outcome == 'success' && matrix.target == 'x86_64-linux' }}
+        run: |
+          "$CANDIDATE_COMPILER" -build -jobs 2 djam
+
+      - name: Run Jam pkg-config regression
+        id: jam_pkg_config
+        if: ${{ !cancelled() && steps.djam.outcome == 'success' }}
+        run: sh sources/jamfiles/tests/pkg-config-test.sh "$OPEN_DYLAN_USER_ROOT/bin/djam"
+
+      - name: Run Jam C header dependency regression
+        id: jam_c_headers
+        if: ${{ !cancelled() && steps.djam.outcome == 'success' }}
+        run: sh sources/jamfiles/tests/c-header-dependencies-test.sh "$OPEN_DYLAN_USER_ROOT/bin/djam"
+
+      - name: Run LLVM temporary bitcode regression
+        id: llvm_bitcode
+        if: ${{ !cancelled() && steps.candidate.outcome == 'success' && matrix.target == 'x86_64-linux' }}
+        run: |
+          llvm-as --version
+          llvm-dis --version
+          perl build/fdmake.pl --compiler "\"$CANDIDATE_COMPILER\" -build -verbose -jobs 2" llvm-test-suite-app
+          python3 sources/lib/llvm/tests/check-temporary-bitcode.py "$OPEN_DYLAN_USER_ROOT/bin/llvm-test-suite-app"
+
+      - name: Test LLDB binding lookup with a candidate-built fixture
+        id: lldb_lookup
+        if: ${{ !cancelled() && steps.candidate.outcome == 'success' && matrix.target == 'x86_64-linux' }}
+        run: |
+          lldb --version
+          "$CANDIDATE_COMPILER" -build tools/lldb/tests/lldb-lookup-fixture.lid
+          python3 tools/lldb/check_case_insensitive_lookup.py "$OPEN_DYLAN_USER_ROOT/bin/lldb-lookup-fixture"
+
+      - name: Run LLDB Python tests
+        id: lldb_python
+        if: ${{ !cancelled() && matrix.target == 'x86_64-linux' }}
+        run: python3 -m unittest discover -s tools/tests -p 'test_lldb_*.py'
+
+      - name: Measure candidate Richards baseline
+        id: richards
+        if: >-
+          ${{ !cancelled() && steps.candidate.outcome == 'success' && matrix.target == 'x86_64-linux' &&
+              ((github.event_name == 'workflow_dispatch' && inputs.measure_richards) ||
+               (github.event_name == 'push' && contains(github.event.head_commit.message, '[measure]'))) }}
+        run: |
+          python3 tools/tests/richards-baseline.py "$CANDIDATE_COMPILER" \
+            --backend "$CANDIDATE_BACKEND" --collector "$CANDIDATE_COLLECTOR" \
+            --gc-log "$RUNNER_TEMP/richards-gc.log" |
+            tee -a "$GITHUB_STEP_SUMMARY"
+
+      - name: Upload Richards collector log
+        if: >-
+          ${{ !cancelled() && env.CANDIDATE_COLLECTOR == 'BDW_GC' &&
+              (steps.richards.outcome == 'success' || steps.richards.outcome == 'failure') }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: richards-gc-${{ matrix.target }}
+          path: ${{ runner.temp }}/richards-gc.log
+          retention-days: 3
+          if-no-files-found: ignore
+
+      - name: Compare reader implementations
+        id: lexer_measurement
+        timeout-minutes: 8
+        if: >-
+          ${{ !cancelled() && steps.candidate.outcome == 'success' && matrix.target == 'x86_64-linux' &&
+              ((github.event_name == 'workflow_dispatch' && inputs.measure_lexer) ||
+               (github.event_name == 'push' && contains(github.event.head_commit.message, '[measure]'))) }}
+        run: |
+          base=15e2088a78d7deb3cf6fc7b88a0856fa1d7b497a
+          git fetch --no-tags --depth=1 origin "$base"
+          python3 tools/tests/lexer-ab.py "$CANDIDATE_COMPILER" --base "$base" | tee -a "$GITHUB_STEP_SUMMARY"
+
+      - name: Run compiler environment tests
+        id: environment_suite
+        if: >-
+          ${{ !cancelled() && steps.candidate.outcome == 'success' && matrix.target == 'x86_64-linux' &&
+              ((github.event_name == 'workflow_dispatch' && inputs.check_environment) ||
+               (github.event_name == 'push' && contains(github.event.head_commit.message, '[environment]'))) }}
+        run: make check-environment
+
+      - name: Summarize candidate coverage
+        if: always()
+        env:
+          BOOTSTRAP: ${{ steps.bootstrap.outcome }}
+          SEMANTIC: ${{ steps.semantic.outcome }}
+          INCREMENTAL: ${{ steps.incremental.outcome }}
+          DFMC_TESTING: ${{ steps.dfmc_testing.outcome }}
+          OPTIMIZATION_TRACE: ${{ steps.optimization_trace.outcome }}
+          PRIMITIVE_FOLDING: ${{ steps.primitive_folding.outcome }}
+          INTEGER_REPRESENTATION: ${{ steps.integer_representation.outcome }}
+          FLOAT_VECTOR_DIVISION: ${{ steps.float_vector_division.outcome }}
+          BLOCK_EXCEPTION: ${{ steps.block_exception.outcome }}
+          FLOAT_DIVISION_CLEANUP: ${{ steps.float_division_cleanup.outcome }}
+          DJAM: ${{ steps.djam.outcome }}
+          JAM_PKG_CONFIG: ${{ steps.jam_pkg_config.outcome }}
+          JAM_C_HEADERS: ${{ steps.jam_c_headers.outcome }}
+          LLVM_BITCODE: ${{ steps.llvm_bitcode.outcome }}
+          LLDB_LOOKUP: ${{ steps.lldb_lookup.outcome }}
+          LLDB_PYTHON: ${{ steps.lldb_python.outcome }}
+          RICHARDS: ${{ steps.richards.outcome }}
+          LEXER_MEASUREMENT: ${{ steps.lexer_measurement.outcome }}
+          ENVIRONMENT_SUITE: ${{ steps.environment_suite.outcome }}
+        run: |
+          {
+            printf '### Candidate checks on %s\n\n' "$BOOTSTRAP_TARGET"
+            printf '| Check | Result |\n| --- | --- |\n'
+            printf '| Three-stage bootstrap | %s |\n' "$BOOTSTRAP"
+            printf '| Semantic suites including C-FFI, reader and headless DUIM | %s |\n' "$SEMANTIC"
+            printf '| Clean and incremental builds across libraries (Bootstrap.3 compiler) | %s |\n' "$INCREMENTAL"
+            printf '| Build DFMC test executable | %s |\n' "$DFMC_TESTING"
+            printf '| Compiler optimization trace | %s |\n' "$OPTIMIZATION_TRACE"
+            printf '| Compiler primitive folding | %s |\n' "$PRIMITIVE_FOLDING"
+            printf '| Compiler integer representation | %s |\n' "$INTEGER_REPRESENTATION"
+            printf '| Compiler single-float vector division (x86-64, -O2) | %s |\n' "$FLOAT_VECTOR_DIVISION"
+            printf '| Compiler block and multiple value tests | %s |\n' "$BLOCK_EXCEPTION"
+            printf '| Compiler float division cleanup (x86-64) | %s |\n' "$FLOAT_DIVISION_CLEANUP"
+            printf '| Build djam | %s |\n' "$DJAM"
+            printf '| Jam pkg-config | %s |\n' "$JAM_PKG_CONFIG"
+            printf '| Jam C header dependencies | %s |\n' "$JAM_C_HEADERS"
+            printf '| LLVM temporary bitcode | %s |\n' "$LLVM_BITCODE"
+            printf '| Live LLDB Dylan lookup | %s |\n' "$LLDB_LOOKUP"
+            printf '| LLDB Python tests | %s |\n' "$LLDB_PYTHON"
+            printf '| Richards baseline (opt-in) | %s |\n' "$RICHARDS"
+            printf '| Reader comparison (opt-in) | %s |\n' "$LEXER_MEASUREMENT"
+            printf '| Compiler environment tests (opt-in) | %s |\n' "$ENVIRONMENT_SUITE"
+          } >> "$GITHUB_STEP_SUMMARY"
