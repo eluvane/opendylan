@@ -24,7 +24,7 @@ defaults:
 
 jobs:
   build:
-    name: ${{ matrix.target }} (${{ matrix.variant }})
+    name: build (${{ matrix.os }})
     runs-on: ${{ matrix.os }}
     strategy:
       fail-fast: false
@@ -33,15 +33,9 @@ jobs:
           - os: ubuntu-latest
             target: x86_64-linux
             bootstrap_version: '2024.1'
-            variant: corrected
           - os: ubuntu-24.04-arm
             target: aarch64-linux
             bootstrap_version: '2026.2'
-            variant: corrected
-          - os: ubuntu-latest
-            target: x86_64-linux
-            bootstrap_version: '2024.1'
-            variant: original-block
     env:
       BOOTSTRAP_TARGET: ${{ matrix.target }}
       BOOTSTRAP_VERSION: ${{ matrix.bootstrap_version }}
@@ -51,11 +45,6 @@ jobs:
           fetch-tags: true
           persist-credentials: false
           submodules: recursive
-      - name: Select original block for comparison
-        if: matrix.variant == 'original-block'
-        run: |
-          git fetch --no-tags --depth=1 origin 985861645fc371befcd60747e85d3a42a6ced61d
-          git restore --source=FETCH_HEAD -- sources/dfmc/conversion/convert.dylan
       - name: Install dependencies
         run: |
           packages=(clang libgc-dev pkg-config gdb)
@@ -101,7 +90,15 @@ jobs:
           fi
       - name: Build three-stage candidate
         id: bootstrap
-        run: make
+        run: |
+          make || {
+            status=$?
+            shopt -s nullglob
+            for log in Bootstrap.*/logs/compile-*.txt; do
+              grep -HnEm 15 '^(Internal error:|emit .+: Error:)' "$log" || true
+            done
+            exit "$status"
+          }
       - name: Inspect failing generated stage two executable
         if: ${{ failure() && steps.bootstrap.outcome == 'failure' }}
         run: |
@@ -117,7 +114,7 @@ jobs:
         if: ${{ failure() && steps.bootstrap.outcome == 'failure' }}
         uses: actions/upload-artifact@v7
         with:
-          name: bootstrap-logs-${{ matrix.target }}-${{ matrix.variant }}
+          name: bootstrap-logs-${{ matrix.target }}
           path: Bootstrap.*/logs/compile-*.txt
           retention-days: 3
           if-no-files-found: warn
@@ -216,7 +213,7 @@ jobs:
           bash ../tools/tests/run-dfmc-tests.sh "$OPEN_DYLAN_USER_ROOT/bin/dfmc-testing" \
             "$RUNNER_TEMP/float-vector-division.log" test-single-float-vector-division
 
-      - name: Run compiler block exception tests
+      - name: Run compiler block and multiple value tests
         id: block_exception
         if: ${{ !cancelled() && steps.dfmc_testing.outcome == 'success' }}
         working-directory: sources
@@ -224,7 +221,7 @@ jobs:
           bash ../tools/tests/run-dfmc-tests.sh "$OPEN_DYLAN_USER_ROOT/bin/dfmc-testing" \
             "$RUNNER_TEMP/block-exception.log" \
             test-block-exception-cleanup-order test-block-exception-parallel-handlers \
-            test-block-exception-values
+            test-block-exception-values test-local-rest-values
 
       - name: Run compiler float division cleanup test
         id: float_division_cleanup
@@ -349,7 +346,7 @@ jobs:
             printf '| Compiler primitive folding | %s |\n' "$PRIMITIVE_FOLDING"
             printf '| Compiler integer representation | %s |\n' "$INTEGER_REPRESENTATION"
             printf '| Compiler single-float vector division (x86-64, -O2) | %s |\n' "$FLOAT_VECTOR_DIVISION"
-            printf '| Compiler block exception tests | %s |\n' "$BLOCK_EXCEPTION"
+            printf '| Compiler block and multiple value tests | %s |\n' "$BLOCK_EXCEPTION"
             printf '| Compiler float division cleanup (x86-64) | %s |\n' "$FLOAT_DIVISION_CLEANUP"
             printf '| Build djam | %s |\n' "$DJAM"
             printf '| Jam pkg-config | %s |\n' "$JAM_PKG_CONFIG"

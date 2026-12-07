@@ -383,23 +383,32 @@ define method emit-local-merge-assignment
     (back-end :: <llvm-back-end>, c :: <merge>,
      temp :: <multiple-value-temporary>, results :: <vector>)
  => ();
-  // Determine how many phi instructions we need
-  let (count, rest?)
-    = iterate loop (i :: <integer> = 0, count = temp.required-values,
-                    rest? = #f)
+  let (minimum-count, maximum-count, variable-count?)
+    = iterate loop (i :: <integer> = 0, minimum-count = #f,
+                    maximum-count = 0, variable-count? = #f)
         if (i < results.size)
           let mv = temporary-value(results[i]);
           if (instance?(mv, <llvm-local-mv>))
+            let fixed-count = mv.llvm-mv-fixed.size;
             loop(i + 2,
-                 max(count, mv.llvm-mv-fixed.size),
-                 rest? | (mv.llvm-mv-rest & temp.rest-values?))
+                 min(minimum-count | fixed-count, fixed-count),
+                 max(maximum-count, fixed-count),
+                 variable-count? | mv.llvm-mv-rest)
           else
-            loop(i + 2, max(count, 1), rest? | temp.rest-values?)
+            loop(i + 2, 0, max(maximum-count, 1), #t)
           end if
         else
-          values(count, rest?)
+          values(minimum-count | 0, maximum-count, variable-count?)
         end if
       end;
+  // When the rest is used, only values present on every edge can be fixed.
+  let count
+    = if (temp.rest-values?)
+        minimum-count
+      else
+        max(temp.required-values, maximum-count)
+      end;
+  let rest? = temp.rest-values? & (variable-count? | minimum-count < maximum-count);
 
   // Create phi instructions for fixed values
   let fixed = make(<stretchy-object-vector>);

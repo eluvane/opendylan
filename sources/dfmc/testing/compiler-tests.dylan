@@ -154,6 +154,40 @@ define test test-limited-integer-locals (tags: #["closure-representation"])
   assert-equal(#[-256, 200, -255, 255], actual);
 end test;
 
+define not-inline function gather-merged-values
+    (use-fixed? :: <boolean>, producer :: <function>)
+ => (result :: <simple-object-vector>)
+  let (#rest result)
+    = if (use-fixed?)
+        values(1, 2)
+      else
+        producer()
+      end if;
+  result
+end function;
+
+define not-inline function remaining-applied-values
+    (arguments :: <simple-object-vector>) => (result :: <simple-object-vector>)
+  let (first, #rest result) = apply(values, arguments);
+  ignore(first);
+  result
+end function;
+
+define test test-local-rest-values (tags: #["llvm-local-rest-values"])
+  let zero-values = method () values() end;
+  let one-value = method () values(#"only") end;
+  let pair-values = method () values(3, 4) end;
+  let triple-values = method () values(5, 6, 7) end;
+  assert-equal(#[1, 2], gather-merged-values(#t, triple-values));
+  assert-equal(#[], gather-merged-values(#f, zero-values));
+  assert-equal(#[#"only"], gather-merged-values(#f, one-value));
+  assert-equal(#[3, 4], gather-merged-values(#f, pair-values));
+  assert-equal(#[5, 6, 7], gather-merged-values(#f, triple-values));
+  assert-equal(#[2, 3], remaining-applied-values(#[1, 2, 3]));
+  assert-equal(#[], remaining-applied-values(#[1]));
+  assert-equal(#[], remaining-applied-values(#[]));
+end test;
+
 define compiler-test reference
   = #{ i=(1, 1) & p=(#f, #f) & p=(#t, #t)
        /* & p=(\+, \+) & p=(#[1], #[1]) */ };

@@ -50,26 +50,53 @@ define method op--mv-extract-rest
     (back-end :: <llvm-back-end>, mv :: <llvm-local-mv>, index :: <integer>)
  => (value :: <llvm-value>);
   let module = back-end.llvm-builder-module;
-  if (index = mv.llvm-mv-fixed.size)
-    mv.llvm-mv-rest
-      | emit-reference(back-end, module, dylan-value(#"%empty-vector"))
-  elseif (~mv.llvm-mv-rest)
-    // FIXME this can be simplified
-    let rest-count = mv.llvm-mv-fixed.size - index;
-    if (rest-count <= 0)
-      emit-reference(back-end, module, dylan-value(#"%empty-vector"))
-    else
-      let rest-vector = op--allocate-vector(back-end, rest-count);
-      for (i from index below mv.llvm-mv-fixed.size)
-        call-primitive(back-end, primitive-vector-element-setter-descriptor,
-                       mv.llvm-mv-fixed[i], rest-vector,
-                       llvm-back-end-value-function(back-end, i - index));
-      end for;
-      rest-vector
-    end if
+  let fixed = mv.llvm-mv-fixed;
+  let rest = mv.llvm-mv-rest;
+  if (index = fixed.size | (index > fixed.size & ~rest))
+    rest | emit-reference(back-end, module, dylan-value(#"%empty-vector"))
   else
-    error("op--mv-extract-rest is hard %= (%d, %=) [%d]",
-          mv, mv.llvm-mv-fixed.size, mv.llvm-mv-rest.true?, index)
+    let prefix-count = max(fixed.size - index, 0);
+    let rest-class :: <&class> = dylan-value(#"<simple-object-vector>");
+    let (rest-cast, rest-start, rest-count)
+      = if (rest)
+          let rest-cast = op--object-pointer-cast(back-end, rest, rest-class);
+          let rest-size
+            = call-primitive(back-end, primitive-vector-size-descriptor, rest-cast);
+          if (index < fixed.size)
+            values(rest-cast, 0, rest-size)
+          else
+            let skip = index - fixed.size;
+            // Clamp the offset before forming an inbounds pointer.
+            let enough-values? = ins--icmp-ult(back-end, skip, rest-size);
+            let rest-start = ins--select(back-end, enough-values?, skip, rest-size);
+            values(rest-cast, rest-start, ins--sub(back-end, rest-size, rest-start))
+          end if
+        else
+          values(#f, #f, #f)
+        end if;
+    let result-count
+      = if (rest-cast) ins--add(back-end, prefix-count, rest-count) else prefix-count end;
+    let result = op--allocate-vector(back-end, result-count);
+    for (i from index below fixed.size)
+      call-primitive(back-end, primitive-vector-element-setter-descriptor,
+                     fixed[i], result,
+                     llvm-back-end-value-function(back-end, i - index));
+    end for;
+    if (rest-cast)
+      let word-size = back-end-word-size(back-end);
+      let result-cast = op--object-pointer-cast(back-end, result, rest-class);
+      let dst = op--getslotptr(back-end, result-cast, rest-class, #"vector-element",
+                               prefix-count);
+      let src = op--getslotptr(back-end, rest-cast, rest-class, #"vector-element",
+                               rest-start);
+      let byte-count = ins--mul(back-end, rest-count, word-size);
+      op--memcpy(back-end,
+                 ins--bitcast(back-end, dst, $llvm-i8*-type),
+                 ins--bitcast(back-end, src, $llvm-i8*-type),
+                 byte-count, $llvm-false,
+                 dst-alignment: word-size, src-alignment: word-size);
+    end if;
+    result
   end if
 end method;
 
