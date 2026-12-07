@@ -55,6 +55,10 @@ Changes to libraries that are part of the `opendylan repository
 Common-Dylan
 ------------
 
+* :gf:`sqrt` and :func:`isqrt` now signal an arithmetic domain error for
+  negative floating-point and integer inputs, respectively, on systems
+  without hardware floating-point traps. The square root of negative zero
+  retains its sign.
 * :gf:`join` has been `changed <https://github.com/dylan-lang/opendylan/pull/1840>`_ to
   be more predictable by always returning a sequence of type
   ``type-for-copy(separator)``.  This change also fixed a bug when joining lists, with a

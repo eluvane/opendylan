@@ -64,7 +64,12 @@ define inline function ilog2 (x :: <integer>) => (result :: <integer>)
   end if
 end function ilog2;
 
-define unary-transcendental sqrt (x) end;
+define unary-transcendental sqrt (x)
+  // A floating-point comparison can signal for NaN.
+  if (~nan?(x) & negative?(x))
+    error(make(<arithmetic-domain-error>));
+  end
+end;
 
 define may-inline function isqrt (x :: <integer>) => (result :: <integer>)
   floor(sqrt(as(<single-float>, x)))
