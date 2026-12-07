@@ -216,7 +216,7 @@ jobs:
           bash ../tools/tests/run-dfmc-tests.sh "$OPEN_DYLAN_USER_ROOT/bin/dfmc-testing" \
             "$RUNNER_TEMP/block-exception.log" \
             test-block-exception-cleanup-order test-block-exception-parallel-handlers \
-            test-block-exception-values test-local-rest-values
+            test-block-exception-values test-local-rest-values test-dispatch-keyword-arguments
 
       - name: Run compiler float division cleanup test
         id: float_division_cleanup

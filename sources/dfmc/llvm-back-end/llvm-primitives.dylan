@@ -155,37 +155,30 @@ end macro;
 // Descriptors for as-yet unimplemented primitives
 define macro &unimplemented-primitive-descriptor-definer
   { define ?adjectives:* &unimplemented-primitive-descriptor ?:name
-        (?parameters:*) => (?values:*);
-      // Empty
-    end }
+        (?parameters:*) => ?results end }
     => { define constant ?name ## "-descriptor"
            = begin
                local
                  method emitter (#rest args) => (no-return :: <bottom>);
                    error(?"name" " is currently unimplemented")
                  end;
+               let declarator
+                 = vector(name: ?"name",
+                          parameter-names:
+                            primitive-parameter-names(?parameters),
+                          parameter-types-spec:
+                            primitive-parameter-types(?parameters),
+                          value-types-spec: ?results);
                make(<llvm-primitive-descriptor>,
                     emitter: emitter,
                     mapped-emitter: emitter,
+                    declarator: declarator,
                     attributes: #[?adjectives]);
              end;
          do-define-llvm-primitive-descriptor(?#"name", ?name ## "-descriptor") }
-  { define ?adjectives:* &unimplemented-primitive-descriptor ?:name
-        (?parameters:*) => (?values:*)
-      // Empty
-    end }
-    => { define constant ?name ## "-descriptor"
-           = begin
-               local
-                 method emitter (#rest args) => (no-return :: <bottom>);
-                   error(?"name" " is currently unimplemented")
-                 end;
-               make(<llvm-primitive-descriptor>,
-                    emitter: emitter,
-                    mapped-emitter: emitter,
-                    attributes: #[?adjectives]);
-             end;
-         do-define-llvm-primitive-descriptor(?#"name", ?name ## "-descriptor") }
+results:
+    { (?values:*) ; } => { primitive-parameter-types(?values) }
+    { (?values:*) } => { primitive-parameter-types(?values) }
 adjectives:
     { } => { }
     { ?adjective:name ...} => { ?#"adjective", ... }
