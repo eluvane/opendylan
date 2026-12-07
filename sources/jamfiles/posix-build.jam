@@ -362,6 +362,7 @@ rule DylanLibraryCSources image : sources {
 
       ObjectHdrs $(_obj) : $(SEARCH_SOURCE) ;
       Cc $(_obj) : $(_i) ;
+      _c_objects_$(image[1]:L) += $(_obj) ;
 
       LinkDLL $(_dll) : $(_obj) ;
       UnifyArchive $(_ulib) : $(_obj) ;
@@ -393,11 +394,18 @@ rule DylanLibraryC++Sources image : sources {
 }
 
 rule DylanLibraryCHeaders image : headers {
-  # DylanLibraryCHeaders image : headers ;
-  #Echo DylanLibraryCHeaders $(image) ":" $(headers) ;
-
-  # Mark the shared library as depending on the given header files.
-  # TODO: The original build-system didn't do anything with this either.
+  local _objects = $(_c_objects_$(image[1]:L)) ;
+  if ! $(SYSTEM) && $(_objects) {
+    local _headers = [ FGristFiles $(headers) ] ;
+    SEARCH on $(_headers) = $(SUBDIR) $(SEARCH_SOURCE) ;
+    # Older .mkf files may contain only the basename of a header.
+    for _header in $(headers) {
+      if ! $(_header:D) {
+        NoCare [ FGristFiles $(_header) ] ;
+      }
+    }
+    Depends $(_objects) : $(_headers) ;
+  }
 }
 
 rule DylanLibraryRCFiles image : rcfiles {
@@ -500,14 +508,23 @@ rule DylanLibraryClosure image : libraries {
 # External package build dependency utilities
 #
 
+rule PkgConfigFlags option : packages
+{
+  local _result = [ COMMAND "pkg-config $(option) $(packages:J= )" : strip-eol : exit-status ] ;
+  if $(_result[2]) != 0 {
+    Exit "pkg-config $(option) failed for $(packages:J= ) (exit status $(_result[2]))" ;
+  }
+  return $(_result[1]) ;
+}
+
 rule LinkPkgConfigLibraries
 {
-  LINKLIBS on $(<) += [ COMMAND "pkg-config --libs $(>:J= )" : strip-eol ] ;
+  LINKLIBS on $(<) += [ PkgConfigFlags --libs : $(>) ] ;
 }
 
 rule ObjectPkgConfigCcFlags
 {
-  local _ccflags = [ COMMAND "pkg-config --cflags $(>:J= )" : strip-eol ] ;
+  local _ccflags = [ PkgConfigFlags --cflags : $(>) ] ;
   CCFLAGS on [ FGristFiles $(<:S=$(SUFOBJ)) ] += $(_ccflags) ;
 }
 
