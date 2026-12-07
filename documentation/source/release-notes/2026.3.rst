@@ -23,6 +23,10 @@ Compiler
   bitfield slots of :lib:`c-ffi` ``C-struct`` objects.
 * The compiler now reads the full source body when header lines end with a
   carriage return (CR), including files whose body uses LF.
+  A file ending immediately after its header has an empty body.
+* Constant folding now truncates floating-point values toward zero when
+  converting them to integers. For example, ``truncate/(7.0, 4.0)`` returns
+  a quotient of 1 and a remainder of 3.0.
 
 Bundled Library Updates
 =======================
@@ -52,6 +56,9 @@ I/O
 
 * On buffered streams, ``format`` writes lowercase hexadecimal digits for
   ``%x`` and uppercase digits for ``%X``, as it does on string streams.
+* ``read`` on a buffered stream accepts an integer as its end-of-stream
+  value even when that integer equals the requested count. A successful read
+  still returns the sequence. ``read-into!`` stops at the end of the destination.
 
 System
 ------
@@ -76,6 +83,10 @@ C-FFI
 -----
 
 * The :lib:`c-ffi` library now has a test suite that can be run via ``make check``.
+* ``size-of`` and ``alignment-of`` compute the layout of a concrete
+  ``C-struct`` or ``C-union`` even when its field accessors are unused.
+  Rebuild libraries and applications that embedded an incorrect value with an
+  older compiler.
 
 Submoduled Library Updates
 ==========================

@@ -292,8 +292,7 @@ ignorable(iVal-value, iVal-value-setter);
 ignorable(cyVal-value, cyVal-value-setter);
 ignorable(ptr-value, ptr-value-setter);
 
-define test bug-134 (expected-to-fail-reason:
-                       "https://github.com/dylan-lang/opendylan/issues/1845")
+define test bug-134 ()
   check-true("bug 134 union has full size",
              size-of(<variant-union>) >= size-of(<LARGE-INTEGER>));
   check-true("bug 134 LARGE-INTEGER has full size",
