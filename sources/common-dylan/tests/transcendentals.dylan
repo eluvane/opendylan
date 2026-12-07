@@ -158,29 +158,54 @@ define test test-^ ()
 end test;
 
 
-// This uses when: rather than expected-to-fail-test: because (IIRC) it only fails on
-// certain versions of Darwin.  https://github.com/dylan-lang/opendylan/issues/1678
-define test test-sqrt (when: method ()
-                               $os-name ~== #"darwin"
-                             end)
+define test test-sqrt ()
   check-condition("sqrt(-1) errors",
                   <error>,
                   sqrt(-1));
 
+  let cleanup-ran? = #f;
   check-condition("sqrt(-1.0s0) errors",
-                  <error>,
-                  sqrt(-1.0s0));
+                  <arithmetic-domain-error>,
+                  block ()
+                    sqrt(-1.0s0)
+                  cleanup
+                    cleanup-ran? := #t;
+                  end);
+  assert-true(cleanup-ran?);
 
   check-condition("sqrt(-1.d0) errors",
-                  <error>,
+                  <arithmetic-domain-error>,
                   sqrt(-1.d0));
+
+  assert-equal(2.0s0, sqrt(4.0s0));
+  assert-equal(3.0d0, sqrt(9.0d0));
 end test;
 
-define test test-isqrt (when: method ()
-                                $os-name ~== #"darwin"
-                              end)
+define test test-sqrt-special-values ()
+  let low = as(<machine-word>, 0);
+  let negative-zero = as(<machine-word>, #x80000000);
+  assert-equal(negative-zero, decode-single-float(sqrt(encode-single-float(negative-zero))));
+  let (result-low, result-high)
+    = decode-double-float(sqrt(encode-double-float(low, negative-zero)));
+  assert-equal(low, result-low);
+  assert-equal(negative-zero, result-high);
+
+  let single-infinity = encode-single-float(as(<machine-word>, #x7f800000));
+  let double-infinity = encode-double-float(low, as(<machine-word>, #x7ff00000));
+  assert-equal(single-infinity, sqrt(single-infinity));
+  assert-equal(double-infinity, sqrt(double-infinity));
+  assert-signals(<arithmetic-domain-error>, sqrt(-single-infinity));
+  assert-signals(<arithmetic-domain-error>, sqrt(-double-infinity));
+
+  let single-nan = encode-single-float(as(<machine-word>, #xffc00000));
+  let double-nan = encode-double-float(low, as(<machine-word>, #xfff80000));
+  assert-equal(#"nan", classify-float(sqrt(single-nan)));
+  assert-equal(#"nan", classify-float(sqrt(double-nan)));
+end test;
+
+define test test-isqrt ()
   check-condition("isqrt(-1) errors",
-                  <error>,
+                  <arithmetic-domain-error>,
                   isqrt(-1));
 
   // Compare isqrt to floor(sqrt)
@@ -218,5 +243,6 @@ define suite transcendentals-test-suite ()
   test test-ilog2;
   test test-^;
   test test-sqrt;
+  test test-sqrt-special-values;
   test test-isqrt;
 end suite;

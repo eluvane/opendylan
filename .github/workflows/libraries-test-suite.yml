@@ -1,73 +1,84 @@
-name: Native arithmetic comparison
+name: Square root library checks
 on: workflow_dispatch
 permissions:
   contents: read
+
+defaults:
+  run:
+    shell: bash
+
 jobs:
-  compare:
-    runs-on: ubuntu-24.04-arm
+  libraries-test-suite:
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [macos-15-intel, ubuntu-24.04-arm]
     steps:
-      - name: Compare exact binary products with AArch64 status flags
+      - uses: actions/checkout@v7
+        with:
+          path: od
+          fetch-tags: true
+          persist-credentials: false
+          submodules: recursive
+
+      - uses: dylan-lang/install-opendylan@v3
+        if: matrix.os == 'macos-15-intel'
+      - uses: dylan-lang/install-opendylan@v3.4.0
+        if: matrix.os == 'ubuntu-24.04-arm'
+
+      - name: Record installed release compiler
+        working-directory: od
         run: |
-          cat >"$RUNNER_TEMP/compare.c" <<'C'
-          #define _GNU_SOURCE
-          #include <fenv.h>
-          #include <inttypes.h>
-          #include <math.h>
-          #include <stdint.h>
-          #include <stdio.h>
-          #include <string.h>
-          #pragma STDC FENV_ACCESS ON
-          static uint64_t state=0x93f1acc5d021beUL;
-          static uint64_t next_bits(void) { state^=state<<13;state^=state>>7;state^=state<<17;return state; }
-          static int expectation(uint64_t a, uint64_t b, int f, int bias) {
-            uint64_t implicit=UINT64_C(1)<<f, fraction=implicit-1, all=2*bias+1;
-            int da=(a>>f)&all, db=(b>>f)&all;
-            uint64_t x=(a&fraction)|(da?implicit:0), y=(b&fraction)|(db?implicit:0);
-            if (!x || !y || da==all || db==all) return 0;
-            int E=(da?da:1)+(db?db:1);
-            __uint128_t P=(__uint128_t)x*y;
-            uint64_t lo=(uint64_t)P, hi=(uint64_t)(P>>64);
-            int k=hi?127-__builtin_clzll(hi):63-__builtin_clzll(lo);
-            int trailing=__builtin_ctzll(x)+__builtin_ctzll(y);
-            if (E>3*bias || (E==3*bias && (P>>(f-1))>=((UINT64_C(1)<<(f+2))-1))) return FE_OVERFLOW;
-            if (E+k < bias+2*f+1 && E+trailing < bias+f+1) return FE_UNDERFLOW;
-            return 0;
-          }
-          static __attribute__((noinline)) int actual(uint64_t a,uint64_t b,int f) {
-            feclearexcept(FE_ALL_EXCEPT);
-            if (f==23) {
-              uint32_t aa=a, bb=b;float x,y;memcpy(&x,&aa,4);memcpy(&y,&bb,4);
-              volatile float result=x*y;(void)result;
-            } else {
-              double x,y;memcpy(&x,&a,8);memcpy(&y,&b,8);volatile double result=x*y;(void)result;
-            }
-            return fetestexcept(FE_UNDERFLOW|FE_OVERFLOW);
-          }
-          static unsigned mismatches=0;
-          static void check(uint64_t a,uint64_t b,int f,int bias) {
-            int expected=expectation(a,b,f,bias), got=actual(a,b,f);
-            if(expected!=got && mismatches++<8) printf("f=%d x=%#" PRIx64 " y=%#" PRIx64 " predicted=%d hardware=%d\n",f,a,b,expected,got);
-          }
-          int main(void) {
-            fenv_t original;feholdexcept(&original);fesetround(FE_TONEAREST);
-            for(int mode=0;mode<2;mode++) {
-              int f=mode?52:23,bias=mode?1023:127;
-              uint64_t h=UINT64_C(1)<<f, mask=h-1, maxfield=2*bias;
-              uint64_t v[]={0,1,2,h-1,h,h+1,h+2,(bias-1)*h,(uint64_t)bias*h-1,
-                            (uint64_t)bias*h,(uint64_t)bias*h+1,(uint64_t)(bias+1)*h,maxfield*h+mask-1,maxfield*h+mask,(maxfield+1)*h,(maxfield+1)*h+h/2};
-              for(size_t a=0;a<sizeof(v)/sizeof(*v);a++)for(size_t b=0;b<sizeof(v)/sizeof(*v);b++)check(v[a],v[b],f,bias);
-              for(int j=0;j<120000;j++) {
-                int ea=next_bits()%(maxfield+1), eb=next_bits()%(maxfield+1);
-                if(j%3) {
-                  int near=(j%3==1?bias:3*bias)-ea+(int)(next_bits()%5)-2;
-                  if(near>=0 && near<=(int)maxfield) eb=near;
-                }
-                check((uint64_t)ea*h+(next_bits()&mask),(uint64_t)eb*h+(next_bits()&mask),f,bias);
-              }
-              printf("width=%d minnormal * nextDown(1) => flags=%d; predicted=%d\n",f,actual(h,bias*h-1,f),expectation(h,bias*h-1,f,bias));
-            }
-            fesetenv(&original);printf("checked=240512 mismatches=%u\n",mismatches); return mismatches!=0;
-          }
-          C
-          clang -std=c17 -O2 -ffp-model=strict "$RUNNER_TEMP/compare.c" -lm -o "$RUNNER_TEMP/compare"
-          "$RUNNER_TEMP/compare"
+          compiler=$(command -v dylan-compiler)
+          compiler=$(python3 -c 'from pathlib import Path; import sys; print(Path(sys.argv[1]).resolve())' "$compiler")
+          version=$("$compiler" -shortversion)
+          tag="v$version.0"
+          source_sha=$(git rev-parse --verify "refs/tags/$tag^{commit}" 2>/dev/null || echo unavailable)
+          executable_sha=$(shasum -a 256 "$compiler" | awk '{print $1}')
+          suite_sha=$(git rev-parse HEAD)
+          os=$(uname -s | tr '[:upper:]' '[:lower:]')
+          arch=$(uname -m)
+          if [ "$os" = darwin ]; then
+            arch=$(lipo -archs "$compiler")
+          fi
+          arch=${arch/#arm64/aarch64}
+          target=${OPEN_DYLAN_TARGET_PLATFORM:-$arch-$os}
+          config="${OPEN_DYLAN_RELEASE_INSTALL:-$(dirname "$compiler")/..}/share/opendylan/build-scripts/config.jam"
+          backend=$(awk '$1 == "SUPPORTED_COMPILER_BACK_ENDS" {print $3}' "$config")
+          collector=$(awk -v key="$(printf '%s' "$backend" | tr '[:lower:]' '[:upper:]')_COLLECTOR" '$1 == key {print $3}' "$config")
+          test -n "$backend"
+          test -n "$collector"
+          {
+            printf '### Installed release compiler\n\n'
+            printf -- '- Release %s, source SHA %s at tag %s\n' "$version" "$source_sha" "$tag"
+            printf -- '- Executable SHA-256 %s\n' "$executable_sha"
+            printf -- '- Backend %s, target %s, collector %s, default compilation mode tight\n' "$backend" "$target" "$collector"
+            printf -- '- Library suite (excluding benchmarks) from source SHA %s\n' "$suite_sha"
+          } | tee -a "$GITHUB_STEP_SUMMARY"
+
+      - name: Build libraries-test-suite-app
+        id: build
+        run: |
+          # We want to use the registry in the sources directory...
+          cd od/sources
+          dylan-compiler -build -jobs 3 libraries-test-suite-app
+
+      - name: Run libraries-test-suite-app
+        id: test
+        run: |
+          # The pinned Testworks version applies tags only with an explicit run or skip.
+          bash od/tools/tests/run-dfmc-tests.sh od/sources/_build/bin/libraries-test-suite-app "$RUNNER_TEMP/sqrt.log" test-sqrt test-isqrt test-sqrt-special-values
+
+      - name: Summarize installed release checks
+        if: always()
+        env:
+          BUILD: ${{ steps.build.outcome }}
+          TEST: ${{ steps.test.outcome }}
+        run: |
+          {
+            printf '\n### Installed release checks\n\n'
+            printf '| Check | Result |\n| --- | --- |\n'
+            printf '| Build library suite | %s |\n' "$BUILD"
+            printf '| Run library suite | %s |\n' "$TEST"
+          } >> "$GITHUB_STEP_SUMMARY"
