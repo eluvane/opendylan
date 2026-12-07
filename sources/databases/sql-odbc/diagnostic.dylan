@@ -76,7 +76,7 @@ define sealed generic assert-diagnostic-goodness(diag :: <object>,
 define method assert-diagnostic-goodness(diagnostic :: <object>,
                                          return-code :: <object>)
  => ()
-  if (return-code ~= $sql-success)
+  when (return-code ~= $sql-success)
     select (return-code)
       $sql-success-with-info
         => signal(make(<odbc-diagnostic-warning>,
@@ -92,7 +92,7 @@ define method assert-diagnostic-goodness(diagnostic :: <object>,
         => error(make(<odbc-unexpected-return-code>,
                       unexpected-return-code: return-code));
     end select;
-  end if;
+  end when;
 end method;
 
 

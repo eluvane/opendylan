@@ -328,7 +328,7 @@ define pentium-template (bmvset, bmvunset)
     harp-out (be) pop(be, ecx) end; // pop it into ecx
     emit(be, #x80, #xe5);           // AND CH with 4
     emit-one-byte(be, 4);
-    emit-branch-sdi(be, b,tag);
+    emit-branch-sdi(be, b, tag);
 
 end pentium-template;
 
@@ -882,7 +882,7 @@ end method;
 define method pea-32
     (self :: <new-sdi>, span :: <integer>, codep :: <boolean>)
   if (codep)
-    concatenate(#(#x81, #x04,#x24),           // add2 [esp] span32
+    concatenate(#(#x81, #x04, #x24),          // add2 [esp] span32
 	        four-bytes(span));
   else
     7;

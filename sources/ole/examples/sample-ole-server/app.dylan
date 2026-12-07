@@ -164,7 +164,7 @@ define function fInitApplication (this :: <CSimpSvrApp>,
       return( #f );
     end if;
 
-    wc.style-value := logior($CS-VREDRAW,$CS-HREDRAW); // Class style(s).
+    wc.style-value := logior($CS-VREDRAW, $CS-HREDRAW); // Class style(s).
     wc.lpfnWndProc-value := DocWndProc;  // Function to retrieve messages for
 					 //   windows of this class.
     wc.cbClsExtra-value := 0;            // No per-class extra data.
@@ -366,7 +366,7 @@ define method lCommandHandler(this :: <CSimpSvrApp>, hWnd :: <HWND>,
        InvalidateRect(GethDocWnd(this.m-lpDoc), $NULL-RECT, #t);
 
      $IDM-GREEN =>
-       SetColor(GetObj(this.m-lpDoc), 0,128, 0);
+       SetColor(GetObj(this.m-lpDoc), 0, 128, 0);
        InvalidateRect(GethDocWnd(this.m-lpDoc), $NULL-RECT, #t);
 
      $IDM-BLUE =>
@@ -423,7 +423,7 @@ define method lSizeHandler(this :: <CSimpSvrApp>, hWnd :: <HWND>,
     /* CStabilize stabilize(this); */
 
   let lpRect :: <LPRECT> = make(<LPRECT>);
-  GetClientRect(this.m-hAppWnd,lpRect);
+  GetClientRect(this.m-hAppWnd, lpRect);
   lResizeDoc(this.m-lpDoc, lpRect);
 end method lSizeHandler;
 
@@ -466,7 +466,7 @@ define function lCreateDoc(this :: <CSimpSvrApp>, hWnd :: <HWND>,
 
   let lpRect :: <LPRECT> = make(<LPRECT>);
 
-  GetClientRect(hWnd,lpRect);
+  GetClientRect(hWnd, lpRect);
 
   this.m-lpDoc := /* CSimpSvrDoc:: */ Create(this, lpRect, hWnd);
 

@@ -28,8 +28,12 @@ define macro with-application-output
            let ?stream :: <file-stream> = ostream;
            ?body;
          cleanup
-           if (_process) wait-for-application-process(_process) end;
-           if (_stream & stream-open?(_stream)) close(_stream) end;
+           when (_process)
+             wait-for-application-process(_process);
+           end when;
+           when (_stream & stream-open?(_stream))
+             close(_stream);
+           end when;
          end
        end }
 end macro with-application-output;

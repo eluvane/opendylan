@@ -52,7 +52,7 @@ end method;
 
 define sealed method forward-iteration-protocol
     (seq :: <compiler-source-record-sequence>)
- => (i, s, n :: <function>, f? :: <function>,k :: <function>,
+ => (i, s, n :: <function>, f? :: <function>, k :: <function>,
      e :: <function>, es :: <function>, c :: <function>);
   local method next (seq, i) => res; i + 1 end;
   local method finished? (seq, i, limit) => res; i == limit end;
@@ -147,7 +147,7 @@ end method;
 
 define function make-variable (name, module-name)
   make(<unresolved-variable>,
-       name: as(<symbol>,name),
+       name: as(<symbol>, name),
        module: as(<symbol>, module-name))
 end function;
 
@@ -577,7 +577,7 @@ define function functional-parameters (form :: <functional-definition>)
             if (specs) map(var, specs) end
           end;
     values(vars(reqs), var(rest), var(next), vars(keys),
-           vars(req-vals),var(rest-val))
+           vars(req-vals), var(rest-val))
   end;
 end function;
 

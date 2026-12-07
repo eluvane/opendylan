@@ -93,10 +93,10 @@ using:
   { using ?protocol:expression } => protocol;
 keyset:
   { } => pair(#f, #f);
-  { keyed-by ?kv:variable set-by ?sv:variable } => pair(kv,sv);
-  { set-by ?sv:variable keyed-by ?kv:variable } => pair(kv,sv);
-  { keyed-by ?kv:variable } => pair(kv,#f);
-  { set-by ?sv:variable } => pair(#f,sv);
+  { keyed-by ?kv:variable set-by ?sv:variable } => pair(kv, sv);
+  { set-by ?sv:variable keyed-by ?kv:variable } => pair(kv, sv);
+  { keyed-by ?kv:variable } => pair(kv, #f);
+  { set-by ?sv:variable } => pair(#f, sv);
 to:
   { to ?limit:expression ?by }    => vector(#"to", limit, by);
   { above ?limit:expression ?by } => vector(#"above", limit, by);
@@ -387,7 +387,7 @@ define method generate-step-1(cc :: <collection-clause>, env :: <environment>)
   let using = cc.collection-using;
 
   // TODO: COULD BE MORE PRECISE IN VALUE-CONTEXT HERE
-  let (fip-f,fip-l,fip) = convert(env, $all-rest, #{ ?using(?collection) });
+  let (fip-f, fip-l, fip) = convert(env, $all-rest, #{ ?using(?collection) });
   let (c-f, c-l) = join-2x2!(c-f, c-l, fip-f, fip-l);
 
   for (i from 0, setter in $fip-setters)

@@ -50,7 +50,7 @@ define method connect(database :: <odbc-database>,
   => (connection :: <odbc-connection>)
   let env-handle = dbms.%environment-handle;
   let (return-code, connection-handle) =
-    SQLAllocHandle($sql-handle-dbc,env-handle);
+    SQLAllocHandle($sql-handle-dbc, env-handle);
   assert-odbc-goodness(return-code, env-handle, connection-handle,
                        $null-statement-handle);
 
@@ -123,7 +123,7 @@ define method disconnect(connection :: <odbc-connection>,
   connection.%connection-handle := $null-connection-handle;
 
   with-lock(*all-connections-lock*)
-    remove!(*all-connections*,connection);
+    remove!(*all-connections*, connection);
   end with-lock;
 end method;
 

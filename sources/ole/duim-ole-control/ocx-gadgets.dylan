@@ -398,7 +398,7 @@ define function set-ocx-color
   let obj :: <DUIM-OLE-server> = dispatch.controlling-unknown;
   let native-color = OLE-util-translate-color(obj, ole-color);
   let duim-color = duim/native-color->color(native-color, medium);
-  setter(duim-color,medium);
+  setter(duim-color, medium);
   ole-color
 end;
 

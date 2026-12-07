@@ -48,7 +48,7 @@ define method create-standard-palette() => value :: <HPALETTE>;
     if ( cpeSysPal > cpeReserved )
 
       let logpal :: <PLOGPAL> = make(<PLOGPAL>);
-      let cpeReserved2 :: <fixnum> = truncate/(cpeReserved,2);
+      let cpeReserved2 :: <fixnum> = truncate/(cpeReserved, 2);
 
       // Get the system palette entries at the beginning and end.
       GetSystemPaletteEntries( hdc, 0, cpeReserved2, logpal.rgpe);

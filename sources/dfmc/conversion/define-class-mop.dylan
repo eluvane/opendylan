@@ -227,7 +227,7 @@ define function lambda-returns-constant? (lambda :: <&lambda>)
   if (instance?(values-c, <values>) &
       instance?(next-computation(values-c), <return>))
     let values-temps = fixed-values(values-c);
-    if (size(values-temps) > 0)
+    if (~empty?(values-temps))
       let temp = values-temps[0];
       let (constant?, constant) = extractable-constant-value?(temp);
       if (constant?)

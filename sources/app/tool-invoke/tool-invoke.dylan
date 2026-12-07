@@ -17,16 +17,16 @@ define method main () => ()
   let handler <tool-warning-condition> =
     method (c :: <tool-warning-condition>, next :: <function>) => ()
       format-out("%s.\n", c);
-      if (~ c.tool-warning-recoverable?)
+      unless (c.tool-warning-recoverable?)
         exit-application(2);
-      end if;
+      end unless;
     end method;
   local
     method yn-handler (c :: <tool-yes-no-question>, next :: <function>) => (answer :: <boolean>)
       format-out("%s (y/n) ", c);
       force-out();
       let resp = read-line(*standard-input*);
-      if (resp.size = 0)
+      if (empty?(resp))
         yn-handler(c, next)
       elseif (resp.first = 'y' | resp.first = 'Y')
         #t
@@ -39,31 +39,31 @@ define method main () => ()
   let handler <tool-yes-no-question> = yn-handler;
 
   let args = application-arguments();
-  if (size(args) < 1
-        | size(args) > 2
-        | member?(args[0], #("help", "-help", "-h", "--help"), test: \=))
+  when (empty?(args)
+          | size(args) > 2
+          | member?(args[0], #("help", "-help", "-h", "--help"), test: \=))
     format-out("Usage: %s <specification-file-name> [<project-file-name>]\n",
                locator-base(as(<file-locator>, application-name())));
     exit-application(1);
-  end if;
+  end when;
   let spec-file = as(<file-locator>, args[0]);
   let project-file = element(args, 1, default: #f);
-  if (project-file)
+  when (project-file)
     project-file := as(<file-locator>, project-file);
-  end if;
+  end when;
 
   let tool-name = tool-name-from-specification(spec-file);
-  if (tool-name == #"dylan")
+  when (tool-name == #"dylan")
     // The #"dylan" default for files with no extension is not useful to us here.
     tool-name := #f;
-  end;
+  end when;
   let tool = tool-name & tool-find(tool-name);
   if (tool)
     let (success?, modified-projects) = tool(spec-file, project-file, #f);
-    if (~success?)
+    unless (success?)
       format-out("Tool failed!\n");
       exit-application(3);
-    end if;
+    end unless;
     format-out("Modified projects: %=.\n", modified-projects);
   else
     format-out("Tool for file %s could not be found.\n", as(<string>, spec-file))

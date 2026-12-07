@@ -320,18 +320,18 @@ define open generic lock-stream
     (stream :: <stream>) => ();
 
 define method lock-stream (stream :: <stream>) => ()
-  if (stream-lock(stream))
+  when (stream-lock(stream))
     wait-for(stream-lock(stream));
-  end
+  end when;
 end method lock-stream;
 
 define open generic unlock-stream
     (stream :: <stream>) => ();
 
 define method unlock-stream (stream :: <stream>) => ()
-  if (stream-lock(stream))
-    release(stream-lock(stream))
-  end
+  when (stream-lock(stream))
+    release(stream-lock(stream));
+  end when;
 end method unlock-stream;
 
 define macro with-stream-locked

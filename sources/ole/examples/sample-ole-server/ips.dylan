@@ -454,14 +454,14 @@ define method OpenStreams(this :: <CPersistStorage>, lpStg :: <LPSTORAGE>)
   // open the color stream
   let ( status, ppstm ) =
     IStorage/OpenStream(lpStg, OLESTR("RGB"), $NULL-VOID,
-		     logior($STGM-READWRITE,$STGM-SHARE-EXCLUSIVE),
+                     logior($STGM-READWRITE, $STGM-SHARE-EXCLUSIVE),
 		     0);
   lpObj.m-lpColorStm := pointer-cast(<LPSTREAM>, ppstm);
 
   // open the color stream
   let ( status, ppstm ) =
     IStorage/OpenStream(lpStg, OLESTR("size"), $NULL-VOID,
-		     logior($STGM-READWRITE,$STGM-SHARE-EXCLUSIVE),
+                     logior($STGM-READWRITE, $STGM-SHARE-EXCLUSIVE),
 		     0);
   lpObj.m-lpSizeStm := pointer-cast(<LPSTREAM>, ppstm);
   values();

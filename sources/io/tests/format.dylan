@@ -31,7 +31,7 @@ define test octal-control-strings ()
   check-equal("format %o with a positive integer",
               format-to-string("%O", 28), "34");
   check-equal("format %o with a negative integer",
-              format-to-string("%o", -9483672),"-44132630");
+              format-to-string("%o", -9483672), "-44132630");
 end test octal-control-strings;
 
 define test hex-control-strings ()

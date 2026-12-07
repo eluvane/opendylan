@@ -32,10 +32,10 @@ define method Main-program() => exit-status :: <signed-int>;
   let button = lookup-control(main-win, $ID-DRAW-LINE);
   describe-resource(button);
 
-  let (x,y) = window-position(main-win);
-  debug-out("Main win pos %d,%d\n", x,y);
-  let (x1,y1) = window-position(button);
-  debug-out("Button win pos %d,%d\n", x1,y1);
+  let (x, y) = window-position(main-win);
+  debug-out("Main win pos %d,%d\n", x, y);
+  let (x1, y1) = window-position(button);
+  debug-out("Button win pos %d,%d\n", x1, y1);
 
   if ( Init-Application(*app-instance*)  // Initialize shared things
 	// Perform initializations that apply to a specific instance

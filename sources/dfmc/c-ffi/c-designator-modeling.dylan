@@ -32,7 +32,7 @@ define primary &class <designator-class> (<class>)
          init-keyword: raw-dereferencer-name:, init-value: #f;
   lazy slot ^bitfield-dereferencer-name, // <name>
          init-keyword: bitfield-dereferencer-name:, init-value: #f;
-  lazy slot ^boxer-function-name,// <name>? maybe unnecessary.
+  lazy slot ^boxer-function-name, // <name>? maybe unnecessary.
          init-keyword: boxer-function-name:, init-value: #f;
   lazy slot ^import-function, init-value: #f; // false-or(<name>)
 

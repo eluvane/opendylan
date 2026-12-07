@@ -431,15 +431,15 @@ define function make-primitive-mapped-emitter
                 end,
                 arguments,
                 parameter-types-spec);
-        let (#rest results) = apply(emitter, be, arguments);
-        let results
+        let (#rest emitted-results) = apply(emitter, be, arguments);
+        let mapped-results
           = map(method (value, type-name)
                   let type = dylan-value(type-name);
                   emit-mapped-primitive-result(be, value, type)
                 end,
-                results,
+                emitted-results,
                 value-types-spec);
-        apply(values, results)
+        apply(values, mapped-results)
       end;
     mapped-parameters? =>
       method (be :: <llvm-back-end>, #rest arguments)
@@ -454,15 +454,15 @@ define function make-primitive-mapped-emitter
       end;
     mapped-results? =>
       method (be :: <llvm-back-end>, #rest arguments)
-        let (#rest results) = apply(emitter, be, arguments);
-        let results
+        let (#rest emitted-results) = apply(emitter, be, arguments);
+        let mapped-results
           = map(method (value, type-name)
                   let type = dylan-value(type-name);
                   emit-mapped-primitive-result(be, value, type)
                 end,
-                results,
+                emitted-results,
                 value-types-spec);
-        apply(values, results)
+        apply(values, mapped-results)
       end;
     otherwise =>
       emitter;

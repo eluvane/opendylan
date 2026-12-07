@@ -55,7 +55,7 @@ define method handle-gtk-motion-event
     let state = key-flags->button-state(native-state);
     let (x, y)
       = untransform-position(sheet-native-transform(sheet), native-x, native-y);
-    if (logand(state, logior($left-button,$middle-button,$right-button))  ~= 0)
+    if (logand(state, logior($left-button, $middle-button, $right-button)) ~= 0)
       distribute-event(_port,
         make(<pointer-drag-event>,
              sheet: sheet,

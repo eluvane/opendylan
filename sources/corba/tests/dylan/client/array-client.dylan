@@ -44,7 +44,7 @@ define test short-array-test ()
   let counter = 0;
   for (i from 0 below 4)
     for (j from 0 below 4)
-      array[i,j] := counter;
+      array[i, j] := counter;
       counter := counter + 1;
     end for;
   end for;

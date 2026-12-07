@@ -58,8 +58,8 @@ define method initialize(record :: <odbc-record>, #key)
                              scale: scale,
                              nullable: if (nullable = 0) #f else #t end if);
 
-          if (null-pointer?(binding.storage) = #f &
-              null-pointer?(binding.data-length) = #f)
+          when (~null-pointer?(binding.storage)
+                & ~null-pointer?(binding.data-length))
             let return-code = nice-SQLBindCol(statement-handle,
                                               column-number,
                                               binding.c-data-type,
@@ -68,7 +68,7 @@ define method initialize(record :: <odbc-record>, #key)
                                               binding.data-length);
             assert-odbc-goodness(return-code, environment-handle,
                                  connection-handle, statement-handle);
-          end if;
+          end when;
 
           binding;
         end method;

@@ -8,10 +8,10 @@ Warranty:     Distributed WITHOUT WARRANTY OF ANY KIND
 
 define method main ()
   format-out("The Dylan playground.\n\n"
-	       "If you see this message you have probably started the "
-	       "dylan-playground project unintentionally.  Use the "
-	       "Open Playground command in the Help menu to interact "
-	       "with the dylan-playground instead.");
+             "If you see this message you have probably started the "
+             "dylan-playground project unintentionally.  Use the "
+             "Open Playground command in the Help menu to interact "
+             "with the dylan-playground instead.");
 end method main;
 
 main();

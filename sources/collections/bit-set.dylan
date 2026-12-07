@@ -27,22 +27,22 @@ define sealed method initialize
                             all-members-from :: false-or(<integer>) = #f)
  => ()
   next-method();
-  if (~supplied?(member-vector))
+  unless (supplied?(member-vector))
     let pad :: <bit> = 0;
-    if (all-members-from)
+    when (all-members-from)
       upper-bound-hint := all-members-from;
       pad := 1;
-    end if;
-    if (supplied?(upper-bound-hint))
+    end when;
+    when (supplied?(upper-bound-hint))
       let vector :: <bit-vector> = make(<bit-vector>, size: upper-bound-hint);
       set.member-vector-pad := pad;
       set.member-vector := vector;
-    end if;
-  end if;
-  if (supplied?(members))
+    end when;
+  end unless;
+  when (supplied?(members))
 //    do(method(i :: <integer>) set-add!(set, i) end, members);
     do(curry(set-add!, set), members);
-  end if;
+  end when;
 end method;
 
 
@@ -79,9 +79,9 @@ end method;
 //
 define sealed method member?
     (i :: <integer>, set :: <bit-set>, #key test) => (result :: <boolean>)
-  if (i < 0)
+  when (i < 0)
     element-range-error(set, i);
-  end if;
+  end when;
   if (i < size(set.member-vector))
     element-no-bounds-check(set.member-vector, i) = 1;
 //    set.member-vector[i] = 1;
@@ -98,21 +98,21 @@ end method;
 //
 define sealed method set-add
     (set :: <bit-set>, i :: <integer>) => (new-set :: <bit-set>)
-  if (i < 0)
+  when (i < 0)
     element-range-error(set, i);
-  end if;
-  let vector
+  end when;
+  let bits
     = if (i >= size(set.member-vector) & set.member-vector-pad = 0)
 	make(<bit-vector>, size: (i + 1), round-up-size?: #t, fill: 0,
 	     copy-from: set.member-vector);
       else
 	copy-sequence(set.member-vector);
       end if;
-  if (i < size(vector))
-    element-no-bounds-check-setter(1, vector, i);
-//    vector[i] := 1;
-  end if;
-  make(<bit-set>, pad: set.member-vector-pad, member-vector: vector);
+  when (i < size(bits))
+    element-no-bounds-check-setter(1, bits, i);
+//    bits[i] := 1;
+  end when;
+  make(<bit-set>, pad: set.member-vector-pad, member-vector: bits);
 end method;
 
 
@@ -121,9 +121,9 @@ end method;
 //
 define sealed method set-add!
     (set :: <bit-set>, i :: <integer>) => (set :: <bit-set>)
-  if (i < 0)
+  when (i < 0)
     element-range-error(set, i);
-  end if;
+  end when;
   if (i >= size(set.member-vector))
     if (set.member-vector-pad = 0)
       set.member-vector := make(<bit-vector>, size: (i + 1),
@@ -154,21 +154,21 @@ end method;
 //
 define sealed method set-remove
     (set :: <bit-set>, i :: <integer>) => (new-set :: <bit-set>)
-  if (i < 0)
+  when (i < 0)
     element-range-error(set, i);
-  end if;
-  let vector
+  end when;
+  let bits
     = if (i >= size(set.member-vector) & set.member-vector-pad = 1)
 	make(<bit-vector>, size: (i + 1), round-up-size?: #t, fill: 1,
 	     copy-from: set.member-vector);
       else
 	copy-sequence(set.member-vector);
       end if;
-  if (i < size(vector))
-    element-no-bounds-check-setter(0, vector, i);
-//    vector[i] := 0;
-  end if;
-  make(<bit-set>, pad: set.member-vector-pad, member-vector: vector);
+  when (i < size(bits))
+    element-no-bounds-check-setter(0, bits, i);
+//    bits[i] := 0;
+  end when;
+  make(<bit-set>, pad: set.member-vector-pad, member-vector: bits);
 end method;
 
 
@@ -177,9 +177,9 @@ end method;
 //
 define sealed method set-remove!
     (set :: <bit-set>, i :: <integer>) => (new-set :: <bit-set>)
-  if (i < 0)
+  when (i < 0)
     element-range-error(set, i);
-  end if;
+  end when;
   if (i >= size(set.member-vector))
     if (set.member-vector-pad = 1)
       set.member-vector := make(<bit-vector>, size: (i + 1),

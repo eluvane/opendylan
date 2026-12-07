@@ -38,7 +38,7 @@ end with-ops-in;
 with-ops-in pentium-instructions (copy-words-down)   info := #() end;
 with-ops-in pentium-instructions (copy-words-up)     info := list(#"up") end;
 with-ops-in pentium-instructions (copy-words-down-w) info := list(#"w") end;
-with-ops-in pentium-instructions (copy-words-up-w)   info := list(#"w",#"up") end;
+with-ops-in pentium-instructions (copy-words-up-w)   info := list(#"w", #"up") end;
 
 define method is-copy-up? (info :: <list>)
   member?(#"up", info);

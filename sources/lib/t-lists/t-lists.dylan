@@ -35,7 +35,7 @@ end method;
 define method print-object (the-t-list :: <t-list>, the-stream :: <stream>)
  => ();
   let (initial-state, limit, next-state, finished?, current-key,
-       current-element,current-element-setter)
+       current-element, current-element-setter)
     = forward-iteration-protocol(the-t-list);
   if (~empty?(the-t-list))
     format(the-stream, "(<t-list> of (");
@@ -288,7 +288,7 @@ define method element
      #key default = $unsupplied-default)
  => (result :: <object>);
   let (initial-state, limit, next-state, finished?, current-key,
-       current-element,current-element-setter)
+       current-element, current-element-setter)
     = forward-iteration-protocol(the-t-list);
   for (state = initial-state then next-state(the-t-list, state),
        counter = index then counter - 1,

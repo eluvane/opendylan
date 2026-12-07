@@ -14,7 +14,7 @@ define constant <U16> = limited(<integer>, min: 0, max: #xFFFF);
 // Note:  $LOCALE-USER-DEFAULT indicates the default for doing a lookup,
 // but the following is the default for implementing a type.
 define constant $default-locale =
-  MAKELCID(MAKELANGID($LANG-NEUTRAL,$SUBLANG-NEUTRAL),$SORT-DEFAULT);
+  MAKELCID(MAKELANGID($LANG-NEUTRAL, $SUBLANG-NEUTRAL), $SORT-DEFAULT);
 
 define constant $default-type-id = $IID-IDispatch;
 
@@ -980,7 +980,7 @@ define method ole-instance? ( object :: <string>,
   #t
 end method;
 
-define method ole-instance? ( object :: type-union(<HRESULT>,<integer>),
+define method ole-instance? ( object :: type-union(<HRESULT>, <integer>),
 			      type == <C-HRESULT> )
  => ( satisifies? :: <boolean> );
   #t

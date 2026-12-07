@@ -178,7 +178,7 @@ define method Draw(this :: <CSimpSvrObj>, hDC :: <HDC>, fMeta :: <boolean>)
   let scale :: <real> = this.m-scale;
 
   OutputDebugString("In CSimpSvrObj::Draw\r\n");
-  OutputDebugString( format-to-string( "Drawing Scale %d\r\n",scale) );
+  OutputDebugString( format-to-string( "Drawing Scale %d\r\n", scale) );
 
   let x-size :: <integer> = this.m-pSize.x-value;
   let y-size :: <integer> = this.m-pSize.y-value;
@@ -222,9 +222,9 @@ define method Draw(this :: <CSimpSvrObj>, hDC :: <HDC>, fMeta :: <boolean>)
 
   // write a label in the rectangle
   begin
-    let old-color = SetTextColor(hDC, RGB(#xC0,#xC0,#xC0));
+    let old-color = SetTextColor(hDC, RGB(#xC0, #xC0, #xC0));
     let old-mode = SetBkMode(hDC, $TRANSPARENT);
-    TextOut(hDC, 12, truncate/(y-size,2) - 8, $message, size($message));
+    TextOut(hDC, 12, truncate/(y-size, 2) - 8, $message, size($message));
     SetTextColor(hDC, old-color);
     SetBkMode(hDC, old-mode);
   end;
@@ -275,7 +275,7 @@ define method GetMetaFilePict(this :: <CSimpSvrObj>, kind :: <integer> )
   OutputDebugString("In CSimpSvrObj::GetMetaFilePict\r\n");
 
   // allocate the memory for the METAFILEPICT structure
-  let hMFP :: <HANDLE> = GlobalAlloc(logior($GMEM-SHARE,$GHND),
+  let hMFP :: <HANDLE> = GlobalAlloc(logior($GMEM-SHARE, $GHND),
 				     size-of(<METAFILEPICT>));
   let lpMFP :: <LPMETAFILEPICT> =
     pointer-cast(<LPMETAFILEPICT>, GlobalLock(hMFP));
@@ -676,7 +676,7 @@ define method AssembleMenus(this :: <CSimpSvrObj>) => ();
 
     // insert the server menus
     InsertMenu( this.m-hmenuShared, nFirstGroup,
-	       logior($MF-BYPOSITION,$MF-POPUP),
+               logior($MF-BYPOSITION, $MF-POPUP),
 	       pointer-address( GetColorMenu(GetApp(this.m-lpDoc))),
 	       "&Color");
     pointer-value(widths, index: 1) := 1;
@@ -806,7 +806,7 @@ define method DoInPlaceHide(this :: <CSimpSvrObj>) => ();
 
    // change the parenting
    SetParent(GethDocWnd(this.m-lpDoc), GethAppWnd(this.m-lpDoc));
-   SetParent(GethHatchWnd(this.m-lpDoc),GethDocWnd(this.m-lpDoc));
+   SetParent(GethHatchWnd(this.m-lpDoc), GethDocWnd(this.m-lpDoc));
 
    // rip down the combined menus
    DisassembleMenus(this);
@@ -977,7 +977,7 @@ define method DeactivateUI(this :: <CSimpSvrObj>) => ();
 
     // remove hatching
     SetParent(GethDocWnd(this.m-lpDoc), GethAppWnd(this.m-lpDoc));
-    SetParent(GethHatchWnd(this.m-lpDoc),GethDocWnd(this.m-lpDoc));
+    SetParent(GethHatchWnd(this.m-lpDoc), GethDocWnd(this.m-lpDoc));
 
     // if in an MDI container, call SetActiveObject on the DOC.
     unless ( null?(this.m-lpCntrDoc) )

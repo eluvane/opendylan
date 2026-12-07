@@ -117,7 +117,7 @@ end method;
 //    them. This function returns a handle on that thread.
 
 define method get-debug-event-thread
-    (conn :: <local-access-connection>)=> (thr :: <NUBTHREAD>)
+    (conn :: <local-access-connection>) => (thr :: <NUBTHREAD>)
   nub-stop-reason-thread (conn.connection-process);
 end method;
 

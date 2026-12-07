@@ -248,7 +248,7 @@ define method parse-c-mapped-subtype-specs (form, name, specs :: <sequence>)
          end;
 
     { ?options:* }
-      => as(<list>,parse-options($c-mapped-subtype-options, options, name));
+      => as(<list>, parse-options($c-mapped-subtype-options, options, name));
 /*
     { ?other:* }
       => begin
@@ -277,7 +277,7 @@ define &macro simple-c-mapped-subtype-definer
   =>
   unless-ffi-definition-dynamic (form)
     apply(method
-              (#key import-function, export-function,import-type,
+              (#key import-function, export-function, import-type,
                export-type, pointer-type-name) => (template);
             unless (pointer-type-name)
               pointer-type-name := gensym("mapped-pointer-to-", name);

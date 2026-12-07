@@ -803,9 +803,9 @@ end function;
 
 define inline function current-library-model ()
   let ld = current-library-description();
-  if (~ld)
+  unless (ld)
     error("No current library context selected");
-  end;
+  end unless;
   ld.language-definition
 end function;
 

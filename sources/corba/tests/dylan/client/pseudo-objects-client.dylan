@@ -84,7 +84,7 @@ define test object-test ()
   let two = PseudoObjectsTest/TestObjectA-factory(PseudoObjectsTest, 1);
   let (i, ii, iii) = PseudoObjectsTest/object-operation(PseudoObjectsTest, one, two);
   check-true("Object operation first return value", CORBA/Object/is-equivalent(one, i));
-  check-true("Object operation second return value",CORBA/Object/is-equivalent(one, ii));
+  check-true("Object operation second return value", CORBA/Object/is-equivalent(one, ii));
   check-true("Object operation third return value", CORBA/Object/is-equivalent(two, iii));
 end test;
 

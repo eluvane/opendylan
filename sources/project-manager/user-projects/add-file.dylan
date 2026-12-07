@@ -141,7 +141,7 @@ define method project-add-file-of-type
     if (subproject)
       note-used-project(project, subproject);
     else
-      project-add-list-property(project, #"broken-files", as(<string>,project-locator));
+      project-add-list-property(project, #"broken-files", as(<string>, project-locator));
       user-warning("Cannot open project in %s", project-locator);
     end;
 

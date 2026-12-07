@@ -21,7 +21,7 @@ define method report (condition :: <odbc-error>)
              condition.function-name, condition.sqlstate,
              condition.error-code, condition.error-message);
   if (slot-initialized?(condition, warning-message))
-    format-out("Warning:  %s\n",condition.warning-message);
+    format-out("Warning:  %s\n", condition.warning-message);
   end if;
 end method;
 

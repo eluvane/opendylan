@@ -317,7 +317,7 @@ define method make-top-level-embedded-window
         ($WS-EX-NOPARENTNOTIFY,
          $window-class-name,            // See RegisterClass call
          $null-string,                  // no title
-         %logior($WS-CHILD, $WS-TABSTOP),// no border or title bar
+         %logior($WS-CHILD, $WS-TABSTOP), // no border or title bar
          x | $CW-USEDEFAULT,            // x position
          y | $CW-USEDEFAULT,            // y position
          right - left,                  // width

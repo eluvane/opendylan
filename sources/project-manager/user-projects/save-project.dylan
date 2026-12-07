@@ -367,28 +367,28 @@ define method destructure-flat-assoc-list (list-seq :: <sequence>, rank == 1,
 end;
 
 define method destructure-flat-assoc-list (list-seq :: <sequence>, rank == 2,
-                                           #key convert = method (a,b) values(a,b) end,
+                                           #key convert = method (a, b) values(a, b) end,
                                                 collection-class = <stretchy-vector>)
  => (collection :: <collection>)
   let collection = make(collection-class);
   for (i from 0 below size(list-seq) by rank)
-    let (a,b) = convert(list-seq[i], list-seq[i + 1]);
-    add!(collection, list(a,b));
+    let (a, b) = convert(list-seq[i], list-seq[i + 1]);
+    add!(collection, list(a, b));
   end;
   collection
 end;
 
 define method destructure-flat-assoc-list (list-seq :: <sequence>, rank == 3,
-                                           #key convert = method (a,b,c)
-                                                            values(as(<symbol>, a),b,c)
+                                           #key convert = method (a, b, c)
+                                                            values(as(<symbol>, a), b, c)
                                                           end,
                                                 table-class = <table>)
  => (table :: <table>)
   let table = make(table-class);
 
   for (i from 0 below size(list-seq) by rank)
-    let (a,b,c) = convert(list-seq[i], list-seq[i + 1], list-seq[i + 2]);
-    table[a] := list(b,c)
+    let (a, b, c) = convert(list-seq[i], list-seq[i + 1], list-seq[i + 2]);
+    table[a] := list(b, c)
   end;
 
   table

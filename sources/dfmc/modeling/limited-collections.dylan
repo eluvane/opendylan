@@ -86,15 +86,15 @@ define method lookup-limited-collection-concrete-class
           = head(limited-integer-mapping);
         let limited-integer
           = ^limited-integer(min: head(limited-integer-min-max), max: tail(limited-integer-min-max));
-        if (^subtype?(element-type, limited-integer))
+        when (^subtype?(element-type, limited-integer))
           return(dylan-value(tail(limited-integer-mapping)), default);
-        end if
+        end when
       end for;
     else
       for (class-mapping in limited-class-element-type-mappings(mappings))
-        if (element-type == dylan-value(head(class-mapping)))
+        when (element-type == dylan-value(head(class-mapping)))
           return(dylan-value(tail(class-mapping)), default);
-        end if
+        end when
       end for;
     end if;
     values(default, default)
@@ -106,15 +106,15 @@ define method lookup-limited-collection-element-type
  => (element-type :: false-or(<&type>))
   block (return)
     for (class-mapping in limited-class-element-type-mappings(mappings))
-      if (concrete-class == dylan-value(tail(class-mapping)))
+      when (concrete-class == dylan-value(tail(class-mapping)))
         return(dylan-value(head(class-mapping)));
-      end if
+      end when
     end for;
     for (limited-integer-mapping in limited-limited-integer-element-type-mappings(mappings))
       let limited-integer = head(limited-integer-mapping);
-      if (concrete-class == dylan-value(tail(limited-integer-mapping)))
+      when (concrete-class == dylan-value(tail(limited-integer-mapping)))
         return(^limited-integer(min: head(limited-integer), max: tail(limited-integer)))
-      end if
+      end when
     end for;
     if (concrete-class == dylan-value(limited-element-type-mapping-default(mappings)))
       dylan-value(#"<object>")

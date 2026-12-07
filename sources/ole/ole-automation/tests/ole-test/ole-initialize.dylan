@@ -178,7 +178,7 @@ end method make-ole-server-typeinfo;
 define constant $single-index-value :: <vector> = #[7000, 7001];
 define variable $mult-index-value :: <array> =
   make(<array>, dimensions: #(3, 4), fill: 999);
-$mult-index-value[1,2] := 777;
+$mult-index-value[1, 2] := 777;
 
 define class <string-table> ( <mutable-collection> )
   slot string-table-slot :: <table> = make(<table>), setter: #f;

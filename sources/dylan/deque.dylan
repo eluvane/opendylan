@@ -246,8 +246,8 @@ define sealed method size-setter (new-size :: <integer>, collection :: <object-d
  => (new-size :: <integer>)
   // TODO: write a faster version of this method.
   check-nat(new-size);
-  let size = size(collection);
-  unless (new-size <= size)
+  let current-size = size(collection);
+  unless (new-size <= current-size)
     // expected to fail when #f is incompatible with element-type
     check-type(#f, element-type(collection))
   end unless;

@@ -348,8 +348,8 @@ define function tablegen-gen-intrinsic () => ();
       if ((~empty?(target-prefix) & def-name ~= "int_x86_int")
             | starts-with?(def-name, "int_nvvm_")
             | starts-with?(def-name, "int_ptx_")
-	    | any?(llvm-type-vector?, parameter-types)
-	    | any?(llvm-type-vector?, return-types))
+            | any?(llvm-type-vector?, parameter-types)
+            | any?(llvm-type-vector?, return-types))
         // FIXME: For now, only generate target-independent intrinsics,
         // and target-dependent intrinsics that we know we need
       elseif (any?(llvm-type-overloaded?, parameter-types)

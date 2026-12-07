@@ -22,7 +22,7 @@ end;
 ///--- Maybe put in some win32-XXX library if we ever use more related stuff.
 
 define constant <HRESULT> = <machine-word>;
-define constant $NOERROR :: <HRESULT> = as(<HRESULT>,0);
+define constant $NOERROR :: <HRESULT> = as(<HRESULT>, 0);
 
 define constant <C-HRESULT> = <C-raw-signed-long>;
 
@@ -34,8 +34,8 @@ define constant $BFFM-SETSELECTION    = $BFFM-SETSELECTIONA;
 define constant <LPBFFCALLBACK> = <C-function-pointer>;
 
 define macro <LPBFFCALLBACK>-callback-wrapper
-  { <LPBFFCALLBACK>-callback-wrapper(?new:name,?old:name) }
-    => { <WNDPROC>-callback-wrapper(?new,?old) }
+  { <LPBFFCALLBACK>-callback-wrapper(?new:name, ?old:name) }
+    => { <WNDPROC>-callback-wrapper(?new, ?old) }
 end macro <LPBFFCALLBACK>-callback-wrapper;
 
 define C-struct <SHITEMID>              // mkid
@@ -109,7 +109,7 @@ end;
 /// Timer proc
 
 define macro <TIMERPROC>-callback-wrapper
-  { <TIMERPROC>-callback-wrapper(?new:name,?old:name) } =>
+  { <TIMERPROC>-callback-wrapper(?new:name, ?old:name) } =>
     { define C-callable-wrapper ?new of ?old
         parameter hWnd :: <HWND>;
         parameter uMsg :: <UINT>;

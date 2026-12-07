@@ -563,7 +563,7 @@ define function string-contains?
               // Return whether a character is a word-break character
               //--- cpage: 1998.06.26 Do we have any library functions
               //           for this type of thing?
-              member?(c, #[' ',',','\'','"','#','(',')','[',']'])
+              member?(c, #[' ', ',', '\'', '"', '#', '(', ')', '[', ']'])
             end method;
       let end-position = position + size(pattern) - 1;
       let end-string   = size(string) - 1;
@@ -1288,10 +1288,11 @@ define function note-search-domains-changed () => ()
   //              quite jive with how we're using them here. We really need
   //              to reorganize the set of functions and their names.
 //  search-frame & note-search-frame-description-changed(search-frame);
-  search-frame
-    & call-in-frame(search-frame,
-                    note-search-frame-current-search-target-frame-changed,
-                    search-frame);
+  when (search-frame)
+    call-in-frame(search-frame,
+                  note-search-frame-current-search-target-frame-changed,
+                  search-frame)
+  end;
 end function note-search-domains-changed;
 
 // Update search frame UI to show new domain
@@ -1398,7 +1399,9 @@ define function current-search-description-setter
  => (description :: <search-description>)
   *current-search-description* := shallow-copy(description);
   let search-frame = current-search-options-frame();
-  search-frame & note-search-frame-description-changed(search-frame);
+  when (search-frame)
+    note-search-frame-description-changed(search-frame)
+  end;
   description
 end function current-search-description-setter;
 
@@ -1432,7 +1435,9 @@ define method current-search-target-index-setter
   end;
   *current-search-target-index* := target-index;
   let search-frame = current-search-options-frame();
-  search-frame & note-search-frame-status-changed(search-frame);
+  when (search-frame)
+    note-search-frame-status-changed(search-frame)
+  end;
   target-index
 end method current-search-target-index-setter;
 
@@ -1553,7 +1558,9 @@ define method frame-search-description-setter
  => (description :: <search-description>)
   *current-search-description* := description;
   let search-frame = current-search-options-frame();
-  search-frame & note-search-frame-description-changed(search-frame);
+  when (search-frame)
+    note-search-frame-description-changed(search-frame)
+  end;
   description
 end method frame-search-description-setter;
 
@@ -1953,7 +1960,9 @@ define method frame-copy-selection-to-search (frame :: <frame-search-mixin>) => 
   when (string)
     frame.frame-search-description.search-description-search-string := string;
     let search-frame = current-search-options-frame();
-    search-frame & note-search-frame-description-changed(search-frame);
+    when (search-frame)
+      note-search-frame-description-changed(search-frame)
+    end;
   end
 end method frame-copy-selection-to-search;
 
@@ -1962,7 +1971,9 @@ define method frame-copy-selection-to-replace (frame :: <frame-search-mixin>) =>
   when (string)
     frame.frame-search-description.search-description-replace-string := string;
     let search-frame = current-search-options-frame();
-    search-frame & note-search-frame-description-changed(search-frame);
+    when (search-frame)
+      note-search-frame-description-changed(search-frame)
+    end;
   end
 end method frame-copy-selection-to-replace;
 

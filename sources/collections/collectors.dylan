@@ -66,7 +66,7 @@ define inline sealed method collector-protocol
       collection         :: <function>)
   values(begin
            let head-pair = pair(#f, #()); // The collector is #(final-pair . collection)
-	   head(head-pair) := head-pair;  // except when the collection is empty.
+           head(head-pair) := head-pair;  // except when the collection is empty.
          end,
          method (collector :: <pair>, value)
            let t = collector.tail;
@@ -78,10 +78,10 @@ define inline sealed method collector-protocol
            value;
          end,
          method (collector :: <pair>, value)
-	   let new-pair = pair(value, #());
+           let new-pair = pair(value, #());
            let c-head :: <pair> = head(collector);
-	   tail(c-head) := new-pair;
-	   head(collector) := new-pair;
+           tail(c-head) := new-pair;
+           head(collector) := new-pair;
          end,
          sequence-collection-not-yet-implemented,
          sequence-collection-not-yet-implemented,

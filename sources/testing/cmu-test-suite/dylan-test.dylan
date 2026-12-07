@@ -108,16 +108,16 @@ define method tautology(arg == #"numbers")
   (negative(1) = -1)			| signal("negative(1) is not -1!\n");
   (abs(1) = 1)				| signal("abs(1) is not 1!: it's %=\n", abs(1));
   (abs(-1) = 1)				| signal("abs(-1) is not 1!: it's %=\n", abs(-1));
-  (logior(1,2) = 3)			| signal("logior(1,2) is not 3!: it's %=\n", logior(1,2));
-  (logxor(1,3) = 2)			| signal("logxor(1,3) is not 2!: it's %=\n", logxor(1,3));
-  (logand(1,3) = 1)			| signal("logand(1,3) is not 1!: it's %=\n", logand(1,3));
+  (logior(1, 2) = 3)			| signal("logior(1,2) is not 3!: it's %=\n", logior(1, 2));
+  (logxor(1, 3) = 2)			| signal("logxor(1,3) is not 2!: it's %=\n", logxor(1, 3));
+  (logand(1, 3) = 1)			| signal("logand(1,3) is not 1!: it's %=\n", logand(1, 3));
   (lognot(4660) = -4661)		| signal("lognot(4660) is not -4661!: it's %=\n", lognot(4660));
 //  logbit?(15,#x8000) 			| signal("logbit?(15,#x8000) is not true!\n");
-  (ash(1,3) = 8)			| signal("ash(1,3) is not 8!: it's %=\n", ash(1,3));
-  (lcm(6,8) = 24)			| signal("lcm(6,8) is not 24!: it's %=\n", lcm(6,8));
-  (gcd(6,8) = 2)			| signal("gcd(6,8) is not 2!: it's %=\n", gcd(6,8));
-  (min(1,2) = 1)			| signal("min(1,2) is not 1!: it's %=\n", min(1,2));
-  (max(1,2) = 2)			| signal("max(1,2) is not 2!: it's %=\n", max(1,2));
+  (ash(1, 3) = 8)			| signal("ash(1,3) is not 8!: it's %=\n", ash(1, 3));
+  (lcm(6, 8) = 24)			| signal("lcm(6,8) is not 24!: it's %=\n", lcm(6, 8));
+  (gcd(6, 8) = 2)			| signal("gcd(6,8) is not 2!: it's %=\n", gcd(6, 8));
+  (min(1, 2) = 1)			| signal("min(1,2) is not 1!: it's %=\n", min(1, 2));
+  (max(1, 2) = 2)			| signal("max(1,2) is not 2!: it's %=\n", max(1, 2));
 end method;
 
 define method tautology(arg == #"characters")
@@ -145,17 +145,17 @@ define method tautology(arg == #"collections")
     | signal("list() is not empty!\n");
   empty?(vector())
     | signal("vector() is not empty!\n");
-  do(\+, #(1,2), #(3, 2))
+  do(\+, #(1, 2), #(3, 2))
     & signal("do returned #t!\n");
   (map(\+, #(100, 100, 200, 200), #(1, 2, 3, 4)) = #(101, 102, 203, 204))
     | signal("map(\\+, #(100, 100, 200, 200), #(1, 2, 3, 4)) is not #(101, 102, 203, 204)! It's %=\n",
 	     map(\+, #(100, 100, 200, 200), #(1, 2, 3, 4)));
-  (map(\+, #(1,2), #(3,2)) = #(4,4))
+  (map(\+, #(1, 2), #(3, 2)) = #(4, 4))
     | signal("map(\\+, #(1,2), #(3,2)) is not equal to #(4,4)! It's %=\n",
-	     map(\+, #(1,2), #(3,2)));
-  (map-as(<vector>, \+, #(1,2), #(3,2)) = #[4,4])
+             map(\+, #(1, 2), #(3, 2)));
+  (map-as(<vector>, \+, #(1, 2), #(3, 2)) = #[4, 4])
     | signal("map-as(<vector>, \\+, #(1,2), #(3,2)) is not equal to #[4,4]! It's %=\n",
-	     map-as(<vector>, \+, #(1,2), #(3,2)));
+             map-as(<vector>, \+, #(1, 2), #(3, 2)));
   // NB - the DIRM example for map-into is in error.
   let x = list(100, 100, 200, 200);
   (map-into(x, \+, #(100, 100, 200, 200), #(1, 2, 3, 4)) = #(101, 102, 203, 204))
@@ -163,11 +163,11 @@ define method tautology(arg == #"collections")
 	     map-into (x, \+, x, #(1, 2, 3, 4)));
   (x = #(101, 102, 203, 204))
     | signal("map-into'ed x is not equal to #(101, 102, 203, 204)! It's %=\n", x);
-  any?(\>, #(1,2,3,4), #(5,4,3,2))
+  any?(\>, #(1, 2, 3, 4), #(5, 4, 3, 2))
     | signal("any?(\\>, #(1,2,3,4), #(5,4,3,2)) is not true!\n");
   any?(even?, #(1, 3, 5, 7))
     & signal("any?(even?, #(1, 3, 5, 7)) is not false!\n");
-  every?(\>, #(1,2,3,4), #(5,4,3,2))
+  every?(\>, #(1, 2, 3, 4), #(5, 4, 3, 2))
     & signal("every?(\\>, #(1,2,3,4), #(5,4,3,2)) is true!\n");
   every? (odd?, #(1, 3, 5, 7))
     | signal("every? (odd?, #(1, 3, 5, 7)) is false!\n");

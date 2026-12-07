@@ -56,16 +56,20 @@ end class;
 define abstract class <harp-binary-assembler-outputter> (<harp-assembler-outputter>)
 end class;
 
-define sealed class <harp-mnemonic-streamed-assembler-outputter> (<harp-streamed-assembler-outputter>,<harp-mnemonic-assembler-outputter>)
+define sealed class <harp-mnemonic-streamed-assembler-outputter>
+    (<harp-streamed-assembler-outputter>, <harp-mnemonic-assembler-outputter>)
 end class;
 
-define sealed class <harp-mnemonic-unstreamed-assembler-outputter> (<harp-unstreamed-assembler-outputter>,<harp-mnemonic-assembler-outputter>)
+define sealed class <harp-mnemonic-unstreamed-assembler-outputter>
+    (<harp-unstreamed-assembler-outputter>, <harp-mnemonic-assembler-outputter>)
 end class;
 
-define sealed class <harp-binary-streamed-assembler-outputter> (<harp-streamed-assembler-outputter>,<harp-binary-assembler-outputter>)
+define sealed class <harp-binary-streamed-assembler-outputter>
+    (<harp-streamed-assembler-outputter>, <harp-binary-assembler-outputter>)
 end class;
 
-define sealed class <harp-binary-unstreamed-assembler-outputter> (<harp-unstreamed-assembler-outputter>,<harp-binary-assembler-outputter>)
+define sealed class <harp-binary-unstreamed-assembler-outputter>
+    (<harp-unstreamed-assembler-outputter>, <harp-binary-assembler-outputter>)
 end class;
 
 define sealed method make (class == <harp-binary-assembler-outputter>, #rest keys, #key, #all-keys)

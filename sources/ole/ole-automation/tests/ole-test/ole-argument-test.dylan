@@ -256,14 +256,14 @@ define test ole-argument-test
 	      dimensions(expected-values.the-multi-dimensional-array-value));
 
   if ( instance?(mda, <array>) & rank(mda) = 2 ) // When Bug 1768 is fixed
-    check-equal("mda[0,0]", mda[0,0],
-		expected-values.the-multi-dimensional-array-value[0,0]);
-    check-equal("mda[0,1]", as(<byte-string>, mda[0,1]),
-		expected-values.the-multi-dimensional-array-value[0,1]);
-    check-equal("mda[1,0]", as(<byte-string>, mda[1,0]),
-		expected-values.the-multi-dimensional-array-value[1,0]);
-    check-equal("mda[1,1]", as(<byte-string>, mda[1,1]),
-		expected-values.the-multi-dimensional-array-value[1,1]);
+    check-equal("mda[0,0]", mda[0, 0],
+                expected-values.the-multi-dimensional-array-value[0, 0]);
+    check-equal("mda[0,1]", as(<byte-string>, mda[0, 1]),
+                expected-values.the-multi-dimensional-array-value[0, 1]);
+    check-equal("mda[1,0]", as(<byte-string>, mda[1, 0]),
+                expected-values.the-multi-dimensional-array-value[1, 0]);
+    check-equal("mda[1,1]", as(<byte-string>, mda[1, 1]),
+                expected-values.the-multi-dimensional-array-value[1, 1]);
   end if;
 
   // checking passing $SQL-NULL
@@ -302,13 +302,13 @@ define test ole-argument-test
     let mi-disp-id = get-id-of-name(*disp-interface*, "multindex");
     check-equal("get multi-index prop",
 		get-indexed-property(*disp-interface*, mi-disp-id, 1, 2),
-		$mult-index-value[1,2]);
+                $mult-index-value[1, 2]);
     let some-value = 444;
     check-equal("set multi-index prop",
 		begin
 		  get-indexed-property(*disp-interface*, mi-disp-id, 2, 1)
 		     := some-value;
-		  $mult-index-value[2,1]
+                  $mult-index-value[2, 1]
 		end,
 		some-value);
     check-equal("check multi-index prop",

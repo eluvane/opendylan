@@ -41,9 +41,9 @@ define method main () => ()
                extension: "bc");
       llvm-save-bitcode-file(module, output-locator)
     end if;
-    if (get-option-value(parser, "output-builder"))
+    when (get-option-value(parser, "output-builder"))
       llvm-write-builder(module, *standard-output*);
-    end if;
+    end when;
 
     exit-application(0);
   exception (e :: <simple-error>)

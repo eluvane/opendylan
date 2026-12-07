@@ -75,10 +75,10 @@ define method remote-call-spy-on-connection
   // Construct the vector of arguments
   let arg-count :: <integer>
     = size(arguments);
-  if (arg-count > $max-spy-function-arguments)
+  when (arg-count > $max-spy-function-arguments)
     error("Serious internal debugger error: Exceeded maximum arg count "
           "in a spy call.")
-  end if;
+  end when;
 
   for (i from 0 below arg-count)
     pointer-value(arg-vector, index: i) := arguments[i];

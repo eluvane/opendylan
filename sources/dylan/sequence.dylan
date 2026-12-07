@@ -361,7 +361,7 @@ end method remove!;
 define method choose
     (test :: <function>, sequence :: <sequence>)
  => (result :: <sequence>);
-  for (result = #() then if (test(item)) pair(item,result) else result end,
+  for (result = #() then if (test(item)) pair(item, result) else result end,
        item in sequence)
   finally
     as(sequence.type-for-copy, reverse!(result))
@@ -378,7 +378,7 @@ define method choose-by
      test-sequence :: <sequence>, value-sequence :: <sequence>)
  => (result-sequence :: <sequence>);
   for (result = #()
-         then if (test(test-item)) pair(value-item,result) else result end,
+         then if (test(test-item)) pair(value-item, result) else result end,
        test-item in test-sequence,
        value-item in value-sequence)
   finally
@@ -396,7 +396,7 @@ define method intersection
      #key test :: <function> = \==)
  => (result-sequence :: <list>);
   for (result = #() then if (member?(item, sequence2, test: test))
-                           pair(item,result)
+                           pair(item, result)
                          else result
                          end,
        item in sequence1)
@@ -418,7 +418,7 @@ define method union
          then if (member?(item, sequence2, test: test))
                 new
               else
-                pair(item,new)
+                pair(item, new)
               end,
        item in sequence1)
   finally
@@ -438,7 +438,7 @@ define method remove-duplicates
   for (new = #()
          then if (any?(method (el) test(el, item) end, new))
                 duplicates := #t; new
-              else pair(item,new) end,
+              else pair(item, new) end,
        item in sequence)
   finally
     if (duplicates) // Not forced to preserve order or type here, but it's

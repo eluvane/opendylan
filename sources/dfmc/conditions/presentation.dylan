@@ -183,7 +183,7 @@ define method terminate-and-choose-restart
   do-handlers
     (method (type, applicable?, handler-fn, init-arguments)
        if (subtype?(type, <program-restart>)
-           & key-value(init-arguments, default?:))
+           & key-value(init-arguments, #"default?"))
          let restart = apply(make, type, init-arguments);
          if (applicable?(restart))
            report-condition(condition);
@@ -239,7 +239,7 @@ define method gather-restarts-and-handlers (condition :: <condition>)
        if (subtype?(type, <program-restart>))
          let restart = apply(make, type, init-arguments);
          if (applicable?(restart))
-           if (~default-index & key-value(init-arguments, default?:))
+           if (~default-index & key-value(init-arguments, #"default?"))
              default-index := restarts.size;
            end if;
            add!(restarts, restart);

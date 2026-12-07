@@ -84,8 +84,7 @@ end method slot-init-kind;
 define sealed method slot-init-keyword
     (server :: <dfmc-database>, slot :: <slot-object>)
  => (keyword :: false-or(<symbol>), required? :: <boolean>)
-  let (keyword, required?) = slot-definition-keyword(slot.compiler-object-proxy);
-  values(keyword, required?)
+  slot-definition-keyword(slot.compiler-object-proxy)
 end method slot-init-keyword;
 
 define sealed method slot-allocation

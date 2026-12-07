@@ -173,7 +173,7 @@ end method;
 define not-inline method nice-SQLFetch(statement-handle :: <statement-handle>)
   => (return-code :: <return-code>)
   let return-code = SQLFetch(statement-handle);
-  format-out("sqlfetch: %=\n",statement-handle);
+  format-out("sqlfetch: %=\n", statement-handle);
   return-code;
 end method;
 
@@ -354,7 +354,7 @@ define method nice-SQLGetDiagRec(handle-type :: <object>,
         SQLGetDiagRec(handle-type, handle, rec-number,
                       sql-state, message, message-length);
       values(return-code, as(<byte-string>, sql-state),
-             native-error, as(<byte-string>,message));
+             native-error, as(<byte-string>, message));
     end with-stack-structure;
   end with-stack-structure;
 end method;

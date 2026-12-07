@@ -234,9 +234,9 @@ define method OLE-util-part-hidden (obj :: <basic-ole-server>) => ()
   let oo :: <COleObject> = server-IOleObject(obj);
   oo.open-as-separate-window := #f;
   let site = container-IOleClientSite(obj);
-  if (~null-pointer?(site))
+  unless (null-pointer?(site))
     IOleClientSite/OnShowWindow(site, #f);
-  end;
+  end unless;
 end;
 
 

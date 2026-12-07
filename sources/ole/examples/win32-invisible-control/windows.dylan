@@ -87,7 +87,7 @@ define method create-windows(hInstance :: <HINSTANCE>)
   let document-window =
     CreateWindow($doc-window-class, // class name
 		 $NULL-string,	// title not applicable
-		 %logior($WS-CHILD,$WS-CLIPSIBLINGS), // style
+                 %logior($WS-CHILD, $WS-CLIPSIBLINGS), // style
 		 0,		// x position
 		 0,		// y position
 		 $image-width,	// width
@@ -184,11 +184,11 @@ define function draw-image(hDC :: <HDC>,
 
   // write a label in the rectangle
   begin
-    let old-color = SetTextColor(hDC, RGB(0,0,0)); // black
+    let old-color = SetTextColor(hDC, RGB(0, 0, 0)); // black
     let old-mode = SetBkMode(hDC, $TRANSPARENT);
     let message = $caption-message;
     TextOut(hDC, x-org + 10,
-	    y-org + truncate/(y-size,2) - 8,
+            y-org + truncate/(y-size, 2) - 8,
 	    message, size(message));
     SetTextColor(hDC, old-color);
     SetBkMode(hDC, old-mode);

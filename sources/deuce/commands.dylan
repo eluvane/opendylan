@@ -2591,8 +2591,7 @@ define command undo-command (frame)
   let (history, home-buffer)
     = buffer & buffer-undo-history(buffer, section: section);
   when (history)
-    let (n-undo, n-redo) = undo-history-state(history);
-    ignore(n-redo);
+    let n-undo = undo-history-state(history);
     if (n-undo > 0)
       let n :: <integer> = min(frame-numeric-arg(frame), n-undo);
       for (i :: <integer> from 0 below n)
@@ -2964,15 +2963,14 @@ define command insert-file (frame)
       let section = make(<section>,
                          container: #f,
                          start-line: #f, end-line: #f);
-      let stream  = make(<file-stream>,
-                         locator: pathname, direction: #"input");
+      let stream = make(<file-stream>, locator: pathname, direction: #"input");
       block ()
         read-section-contents-from-stream(section, stream)
       cleanup
-        when (stream & stream-open?(stream))
+        when (stream-open?(stream))
           close(stream)
         end
-      end;
+      end block;
       // Splice all the lines into the current buffer
       let bp = point();
       let interval = make-interval(line-start(section-start-line(section)),
@@ -2998,8 +2996,7 @@ define command save-file (frame)
   if (saves-like-file-buffer?(buffer))
     if (buffer-modified?(buffer))
       with-busy-cursor (window)
-        let (pathname, condition) = save-buffer(buffer, frame: frame);
-        ignore(condition);
+        let pathname = save-buffer(buffer, frame: frame);
         if (pathname)
           display-message(window, "Saved to %s", as(<string>, pathname));
           note-buffer-changed-everywhere(buffer, #f);

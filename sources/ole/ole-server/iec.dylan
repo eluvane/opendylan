@@ -36,7 +36,7 @@ define method IExternalConnection/ReleaseConnection
 
   Output-Debug-String("IExternalConnection/ReleaseConnection\r\n");
 
-  if ( logand(extconn,$EXTCONN-STRONG) ~= 0 )
+  if ( logand(extconn, $EXTCONN-STRONG) ~= 0 )
 
     let count :: <fixnum> =
       (this.strong-connection-count := this.strong-connection-count - 1);

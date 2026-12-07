@@ -94,9 +94,9 @@ define method invoke-with-server-socket
     let server :: class = server;
     body(server);
   cleanup
-    if (server & socket-open?(server))
-      close(server)
-    end if;
+    when (server & socket-open?(server))
+      close(server);
+    end when;
   end block;
 end method;
 

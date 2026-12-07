@@ -430,7 +430,7 @@ define open generic get-debug-event-library
 //    them. This function returns a handle on that thread.
 
 define open generic get-debug-event-thread
-    (conn :: <access-connection>)=> (thr :: <NUBTHREAD>);
+    (conn :: <access-connection>) => (thr :: <NUBTHREAD>);
 
 
 ///// GET-DEBUG-EVENT-PROCESS

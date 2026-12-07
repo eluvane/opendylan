@@ -103,7 +103,7 @@ end method;
 ///// GET-DEBUG-EVENT-THREAD
 
 define method get-debug-event-thread
-    (conn :: <remote-access-connection>)=> (thr :: <NUBTHREAD>)
+    (conn :: <remote-access-connection>) => (thr :: <NUBTHREAD>)
   as-remote-pointer(Rtmgr/RemoteNub/stop-reason-thread(conn.nub));
 end method;
 

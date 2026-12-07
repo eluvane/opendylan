@@ -86,7 +86,7 @@ define method tautology(arg == #"arrays")
     | signal("size(a) is not 16!  It's %=\n", size(a));
   for (i from 0 below 4)
     for (j from 0 below 4)
-      a[i,j] := i * 4 + j;
+      a[i, j] := i * 4 + j;
     end;
   end;
   (aref(a, 1, 1) = 5)

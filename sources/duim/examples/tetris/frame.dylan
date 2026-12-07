@@ -147,7 +147,7 @@ define method handle-repaint (me :: <game-pane>, med :: <medium>, reg :: <region
   for (y :: <integer> from 0 below me.game.height)
     cx := 0;
     for (x :: <integer> from 0 below me.game.width)
-      with-drawing-options (med, brush: me.game.wall[x,y])
+      with-drawing-options (med, brush: me.game.wall[x, y])
         draw-rectangle(med, cx, cy, cx + cs + 1, cy + cs + 1, filled?: #t);
       end;
       cx := cx + cs;

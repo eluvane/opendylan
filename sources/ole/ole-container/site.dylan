@@ -65,7 +65,7 @@ define method close-OLE-object(site :: <contained-object>,
 	  QueryInterface(ole-object, $IID-IOleInPlaceObject);
 	unless ( null?(object) )
 	  let lpObject :: <LPOLEINPLACEOBJECT> =
-	    pointer-cast(<LPOLEINPLACEOBJECT>,object);
+            pointer-cast(<LPOLEINPLACEOBJECT>, object);
 	  IOleInPlaceObject/UIDeactivate(lpObject);
 	  // don't need to worry about inside-out because the object
 	  // is going away.
@@ -308,7 +308,7 @@ define method paint-contained-document (site :: <contained-object>, hDC :: <HDC>
 
     // if the object is open, draw a hatch rect.
     if ( site.document-open-out-of-place? )
-      let hBrush :: <HBRUSH> = CreateHatchBrush($HS-BDIAGONAL, RGB(0,0,0));
+      let hBrush :: <HBRUSH> = CreateHatchBrush($HS-BDIAGONAL, RGB(0, 0, 0));
       let hOldBrush :: <HANDLE> = SelectObject(hDC, hBrush);
       SetROP2(hDC, $R2-MASKPEN);
       Rectangle(hDC, pRect.left-value, pRect.top-value,

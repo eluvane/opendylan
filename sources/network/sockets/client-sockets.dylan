@@ -104,27 +104,27 @@ end function output-buffer-dirty?;
 define method read-element
     (stream :: <buffered-socket>, #key on-end-of-stream)
  => (element :: <object>)
-  if (stream.force-output-before-read? & output-buffer-dirty?(stream))
-    force-output(stream)
-  end;
+  when (stream.force-output-before-read? & output-buffer-dirty?(stream))
+    force-output(stream);
+  end when;
   next-method(stream)
 end method read-element;
 
 define method peek
     (stream :: <buffered-socket>, #key on-end-of-stream)
  => (element :: <object>)
-  if (stream.force-output-before-read? & output-buffer-dirty?(stream))
-    force-output(stream)
-  end;
+  when (stream.force-output-before-read? & output-buffer-dirty?(stream))
+    force-output(stream);
+  end when;
   next-method(stream)
 end method peek;
 
 define method read
     (stream :: <buffered-socket>, n :: <integer>, #key on-end-of-stream)
  => (elements-or-eof :: <object>)
-  if (stream.force-output-before-read? & output-buffer-dirty?(stream))
-    force-output(stream)
-  end;
+  when (stream.force-output-before-read? & output-buffer-dirty?(stream))
+    force-output(stream);
+  end when;
   next-method()
 end method read;
 
@@ -132,9 +132,9 @@ define method read-into!
     (stream :: <buffered-socket>, n :: <integer>,
      sequence :: <mutable-sequence>, #key start = 0, on-end-of-stream)
  => (count-or-eof :: <object>)
-  if (stream.force-output-before-read? & output-buffer-dirty?(stream))
-    force-output(stream)
-  end;
+  when (stream.force-output-before-read? & output-buffer-dirty?(stream))
+    force-output(stream);
+  end when;
   next-method()
 end method read-into!;
 
@@ -142,11 +142,10 @@ end method read-into!;
 define method read-line
     (stream :: <buffered-socket>, #key on-end-of-stream)
  => (line-or-eof-object :: <object>, newline? :: <boolean>)
-  if (stream.force-output-before-read? & output-buffer-dirty?(stream))
-    force-output(stream)
-  end;
-  let (line-or-eof-object, newline?) = next-method();
-  values(line-or-eof-object, newline?)
+  when (stream.force-output-before-read? & output-buffer-dirty?(stream))
+    force-output(stream);
+  end when;
+  next-method()
 end method read-line;
 
 
@@ -208,7 +207,9 @@ define macro with-socket
            let ?socket-var :: <socket> = _socket;
            ?body
          cleanup
-           if (_socket & socket-open?(_socket)) close(_socket) end;
+           when (_socket & socket-open?(_socket))
+             close(_socket);
+           end when;
          end
        end }
   { with-socket (?socket-var:name \:: ?socket-class:expression,
@@ -222,7 +223,9 @@ define macro with-socket
            let ?socket-var :: ?socket-class = _socket;
            ?body
          cleanup
-           if (_socket & socket-open?(_socket)) close(_socket) end;
+           when (_socket & socket-open?(_socket))
+             close(_socket);
+           end when;
          end
        end }
 end macro with-socket;

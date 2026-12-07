@@ -87,7 +87,7 @@ define constant $default-coercion = #"default-coercion";
 define constant $no-coercion = #"no-coercion";
 
 define constant <coercion-policy>
-  = type-union(singleton($default-coercion),singleton($no-coercion),
+  = type-union(singleton($default-coercion), singleton($no-coercion),
                <sequence>, <object>);
 
 

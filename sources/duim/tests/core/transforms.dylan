@@ -20,11 +20,11 @@ end test;
 
 /// Transform test suites
 
-define constant *translate-up-10+10*   = make-translation-transform(+10,+10);
-define constant *translate-down-10+10* = make-translation-transform(-10,-10);
+define constant *translate-up-10+10*   = make-translation-transform(+10, +10);
+define constant *translate-down-10+10* = make-translation-transform(-10, -10);
 
-define constant *scale-up-4x4*   = make-scaling-transform(4,4);
-define constant *scale-down-4x4* = make-scaling-transform(0.25,0.25);
+define constant *scale-up-4x4*   = make-scaling-transform(4, 4);
+define constant *scale-down-4x4* = make-scaling-transform(0.25, 0.25);
 
 define constant *rotate-up-1/4*   = make-rotation-transform(+0.25);
 define constant *rotate-down-1/4* = make-rotation-transform(-0.25);
@@ -99,11 +99,11 @@ end test transform-box-test;
 
 define constant *transform-position-tests*
   = list(list(make-translation-transform(10, 10),
-              make-point(0,0), make-point(10,10)),
+              make-point(0, 0), make-point(10, 10)),
          list(make-scaling-transform(10, 10),
-              make-point(10,10), make-point(100,100)),
+              make-point(10, 10), make-point(100, 100)),
          list(make-reflection-transform*(make-point(10, 0), make-point(10, 10)),
-              make-point(20,10), make-point(0,10)));
+              make-point(20, 10), make-point(0, 10)));
 
 define method printable-value
     (transform :: <transform>) => (string :: <string>)

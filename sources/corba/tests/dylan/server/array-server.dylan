@@ -33,7 +33,7 @@ define method ArrayTest/check-short-array-attribute (object :: <ArrayTest-implem
   let counter = 0;
   for (i from 0 below 4)
     for (j from 0 below 4)
-      unless (object.ArrayTest/short-array-attribute[i,j] = counter)
+      unless (object.ArrayTest/short-array-attribute[i, j] = counter)
 	error(make(ArrayTest/<failure>));
       end unless;
       counter := counter + 1;
@@ -53,7 +53,7 @@ define method ArrayTest/check-float-array-attribute (object :: <ArrayTest-implem
   for (i from 0 below 3)
     for (j from 0 below 3)
       for (k from 0 below 3)
-	unless (object.ArrayTest/float-array-attribute[i,j,k] = number)
+        unless (object.ArrayTest/float-array-attribute[i, j, k] = number)
 	  error(make(ArrayTest/<failure>));
 	end unless;
 	number := number + 0.7;

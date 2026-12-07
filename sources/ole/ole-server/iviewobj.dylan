@@ -55,7 +55,7 @@ end method terminate;
 // like in Common Lisp
 define inline function logtest (a :: <fixnum>, b :: <fixnum>)
 				=> (result :: <boolean>)
-  ~ zero?(logand(a,b))
+  ~ zero?(logand(a, b))
 end logtest;
 
 define open generic OLE-part-draw(obj, hDC, pRectBounds);

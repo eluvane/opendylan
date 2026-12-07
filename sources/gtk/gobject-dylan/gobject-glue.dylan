@@ -141,7 +141,7 @@ define function all-subclasses (x :: <class>)
   let subclasses = #[];
   while (size(classes-to-visit) > 0)
     let current-class = pop(classes-to-visit);
-    map(curry(push, classes-to-visit), current-class.direct-subclasses);
+    do(curry(push, classes-to-visit), current-class.direct-subclasses);
     subclasses := add(subclasses, current-class);
   end while;
   subclasses
@@ -187,9 +187,9 @@ end function find-closest-gtype;
 define variable $all-gtype-instances = #[];
 
 define function all-gtype-instances () => (instances :: <collection>)
-  if (empty?($all-gtype-instances))
+  when (empty?($all-gtype-instances))
     $all-gtype-instances := all-subclasses(<GTypeInstance>);
-  end if;
+  end when;
   $all-gtype-instances
 end function all-gtype-instances;
 
@@ -233,7 +233,7 @@ define function dylan-meta-marshaller (closure :: <GClosure>,
   end for;
   values := reverse!(values);
   let res = apply(import-c-dylan-object(c-type-cast(<C-dylan-object>, marshal-data)), values);
-  if (return-value ~= null-pointer(<gvalue>))
+  unless (null-pointer?(return-value))
     select (g-value-type(return-value))
       $G-TYPE-BOOLEAN => g-value-set-boolean(return-value, res);
       $G-TYPE-NONE, $G-TYPE-INVALID => ;
@@ -241,7 +241,7 @@ define function dylan-meta-marshaller (closure :: <GClosure>,
         error("Unsupported GType in return from signal handler: %=.",
               g-value-type(return-value));
     end select;
-  end if;
+  end unless;
 end;
 
 define C-callable-wrapper _dylan-meta-marshaller of dylan-meta-marshaller

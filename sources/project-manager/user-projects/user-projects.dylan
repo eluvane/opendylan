@@ -486,7 +486,7 @@ define function new-user-project
            directory: location,
            base:      name,
            extension: $lid-project-suffix);
-  let library-file-name = concatenate(name,"-library");
+  let library-file-name = concatenate(name, "-library");
   // create prj file
   with-open-file(stream = project-location, direction: #"output")
     save-single-value(stream, #"Library", name);

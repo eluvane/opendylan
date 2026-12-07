@@ -61,7 +61,7 @@ define method duim/handle-button-event
 	      pmsg.w/hwnd-value := duim/window-handle(sheet);
 	      pmsg.w/message-value := w/$WM-LBUTTONDBLCLK;
 	      pmsg.w/wParam-value := 0;
-	      pmsg.w/lParam-value := w/MAKELONG(x,y);
+              pmsg.w/lParam-value := w/MAKELONG(x, y);
 	      container-do-verb(obj, $OLEIVERB-PRIMARY, pmsg);
 	    end with-stack-structure;
 	  if ( SUCCEEDED?(status) )

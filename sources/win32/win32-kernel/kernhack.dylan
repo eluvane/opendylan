@@ -86,9 +86,9 @@ end;
 // signal an error in case of failure.
 define method check-win32-result
     (name :: <string>, handle :: <C-pointer>) => (value :: <C-pointer>)
-  if (null-pointer?(handle))
+  when (null-pointer?(handle))
     report-win32-error(name)
-  end;
+  end when;
   handle
 end method check-win32-result;
 

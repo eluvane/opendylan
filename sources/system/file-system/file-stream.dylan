@@ -30,7 +30,9 @@ define macro with-open-file
            let ?stream :: <file-stream> = _stream;
            ?body
          cleanup
-           if (_stream & stream-open?(_stream)) close(_stream) end;
+           when (_stream & stream-open?(_stream))
+             close(_stream);
+           end when;
          end
        end }
 end macro with-open-file;

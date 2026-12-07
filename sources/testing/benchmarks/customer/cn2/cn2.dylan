@@ -433,7 +433,7 @@ define function toss-onto-heap
   			         & node.node-cover = item.node-cover
   			     end method))
       if (*heap*.size < *heap-size*)
-        *heap* := add!(*heap*,item)
+        *heap* := add!(*heap*, item)
       else
         *heap* := sort!(*heap*, test: worse?);
         if (better?(item, *heap*.first))
@@ -487,7 +487,7 @@ define function node-print
     format-out("%d ", qq.size)
   end;
   format-out("\n");
-  let (class,index,length,total) = majority-class(node.node-qqs);
+  let (class, index, length, total) = majority-class(node.node-qqs);
   format-out("class= %s, index = %d, length = %d, total = %d\n",
 	     class, index, length, total)
 end function node-print;

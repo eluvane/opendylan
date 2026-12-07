@@ -307,10 +307,10 @@ end method;
 define class <proper-list-fragment> (<list-fragment>) end;
 
 define inline method initialize (f :: <proper-list-fragment>, #key)
-  if (~fragment-value(f))
+  unless (fragment-value(f))
     fragment-value(f)
       := map-as(<list>, fragment-value, fragment-elements(f));
-  end;
+  end unless;
 end method;
 
 define class <improper-list-fragment> (<list-fragment>)
@@ -319,23 +319,23 @@ define class <improper-list-fragment> (<list-fragment>)
 end class;
 
 define inline method initialize (f :: <improper-list-fragment>, #key)
-  if (~fragment-value(f))
+  unless (fragment-value(f))
     for (val = fragment-value(fragment-improper-tail(f))
            then pair(fragment-value(next), val),
          next in reverse(fragment-elements(f)))
     finally
       fragment-value(f) := val;
     end;
-  end;
+  end unless;
 end method;
 
 define class <vector-fragment> (<literal-sequence-fragment>) end;
 
 define inline method initialize (f :: <vector-fragment>, #key)
-  if (~fragment-value(f))
+  unless (fragment-value(f))
     fragment-value(f)
       := map-as(<vector>, fragment-value, fragment-elements(f));
-  end;
+  end unless;
 end method;
 
 define method fragment-kind (f :: <vector-fragment>) => kind;

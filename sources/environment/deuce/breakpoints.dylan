@@ -42,7 +42,9 @@ define method deuce-note-project-sources-updated
     (project :: <project-object>) => ()
   for (buffer in editor-buffers($environment-editor))
     let buffer-table = get-property(buffer-properties(buffer), #"breakpoints");
-    buffer-table & remove-key!(buffer-table, project)
+    when (buffer-table)
+      remove-key!(buffer-table, project)
+    end
   end;
   //--- This is a bit overly aggressive, but it will ensure that all files
   //--- will recompute their current project etc.
@@ -53,7 +55,9 @@ define method deuce-note-project-closed
     (project :: <project-object>) => ()
   for (buffer in editor-buffers($environment-editor))
     let buffer-table = get-property(buffer-properties(buffer), #"breakpoints");
-    buffer-table & remove-key!(buffer-table, project)
+    when (buffer-table)
+      remove-key!(buffer-table, project)
+    end
   end
 end method deuce-note-project-closed;
 
@@ -88,7 +92,9 @@ define method note-line-breakpoint-state-changed
      breakpoint :: <source-location-breakpoint-object>, state :: <breakpoint-state>) => ()
   let info = element(table, line, default: #f);
   if (state = #"destroyed")
-    info & remove-key!(table, line)
+    when (info)
+      remove-key!(table, line)
+    end
   else
     let state = breakpoint-state(breakpoint);
     when (~info | state ~= info.info-state | breakpoint ~= info.info-breakpoint)
@@ -159,7 +165,9 @@ define method deuce-note-all-breakpoints-changed
   do-environment-editor-windows
     (method (window :: <window>)
        queue-redisplay(window, $display-all);
-       sheet-mapped?(window) & redisplay-window(window)
+       when (sheet-mapped?(window))
+         redisplay-window(window)
+       end
      end method,
      project: project)
 end method deuce-note-all-breakpoints-changed;
@@ -189,7 +197,9 @@ define method deuce-note-single-breakpoint-changed
            let dline = find-display-line(window, line);
            when (dline)
              queue-redisplay(window, $display-line, line: line, index: 0, centering: #f);
-             sheet-mapped?(window) & redisplay-window(window)
+             when (sheet-mapped?(window))
+               redisplay-window(window)
+             end
            end
          end
        end method,

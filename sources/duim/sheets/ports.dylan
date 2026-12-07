@@ -201,7 +201,7 @@ end method initialize;
 define method register-port-class
     (name :: <symbol>, class :: subclass(<port>), #key default? :: <boolean> = #f) => ()
   *port-classes*[name] := class;
-  if (default?)
+  when (default?)
     *default-port-class-name* := name
   end
 end method register-port-class;
@@ -372,7 +372,7 @@ define method port-input-focus-setter
   unless (new == old)
     let new-frame = new & sheet-frame(new);
     _port.%input-focus := new;
-    if (new-frame)
+    when (new-frame)
       frame-input-focus(new-frame) := new
     end;
     when (old)

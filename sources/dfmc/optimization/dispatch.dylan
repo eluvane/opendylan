@@ -305,7 +305,7 @@ define method guaranteed-disjoint? (c1 :: <type-estimate-class>,
  => (res :: <boolean>)
   // Going through the typist would involve wrapping & then unwrapping the
   // <type-estimate>, so just apply directly to the eventual oracle.
-  ^classes-guaranteed-disjoint?(type-estimate-class(c1),type-estimate-class(c2))
+  ^classes-guaranteed-disjoint?(type-estimate-class(c1), type-estimate-class(c2))
 end;
 
 define method guaranteed-disjoint? (c1 :: <type-estimate-limited-collection>,

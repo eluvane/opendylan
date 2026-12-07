@@ -68,7 +68,7 @@ define function multiple-collection
   if (empty?(colls)) coll
   else
     let coll-class =
-      if (instance?(coll,<sequence>)) <sequence>
+      if (instance?(coll, <sequence>)) <sequence>
       else <explicit-key-collection> end;
 
     let kt = coll.key-test;
@@ -413,7 +413,7 @@ define method forward-iteration-protocol
   end;
 
   values (
-    skip-until-common(pair(0,inits)),
+    skip-until-common(pair(0, inits)),
 
     limits,
 

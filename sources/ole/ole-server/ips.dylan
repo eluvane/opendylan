@@ -62,7 +62,7 @@ end method;
 
 define method OLE-util-open-stream (storage :: <LPSTORAGE>,
 				    name :: <LPOLESTR>,
-     #key mode :: <integer> = logior($STGM-READWRITE,$STGM-SHARE-EXCLUSIVE))
+     #key mode :: <integer> = logior($STGM-READWRITE, $STGM-SHARE-EXCLUSIVE))
  => stream :: <LPSTREAM>;
 
   let ( status, stream-interface ) =

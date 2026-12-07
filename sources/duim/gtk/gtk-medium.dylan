@@ -323,7 +323,7 @@ define sealed method establish-pen
   let (dashed?, dash)
     = select (dashes by instance?)
         singleton(#f) => values(#f, #f);
-        singleton(#t) => values(#t, #[4,4]);
+        singleton(#t) => values(#t, #[4, 4]);
         <vector>      => values(#t, dashes);
         <list>        => values(#t, as(<vector>, dashes));
       end;
