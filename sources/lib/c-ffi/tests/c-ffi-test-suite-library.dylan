@@ -10,6 +10,7 @@ define library c-ffi-test-suite
   use common-dylan;
   use c-ffi;
   use big-integers;
+  use memory-manager;
   use testworks;
 
   export c-ffi-test-suite
@@ -20,6 +21,7 @@ define module c-ffi-test-suite
   use testworks;
   use machine-words;
   use c-ffi;
+  use memory-manager, import: { collect-garbage };
 
   export c-ffi-test-suite;
 end;

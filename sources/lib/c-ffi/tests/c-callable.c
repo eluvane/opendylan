@@ -19,6 +19,13 @@ extern void dylan_check(const char *description, long want, long got);
 extern signed long dylan_int_identity(signed long);
 extern signed long dylan_always_one(void);
 
+extern int dylan_read_registered_object(void *handle);
+
+int call_registered_object(void *handle)
+{
+  return dylan_read_registered_object(handle);
+}
+
 void callback_tests()
 {
   int i;

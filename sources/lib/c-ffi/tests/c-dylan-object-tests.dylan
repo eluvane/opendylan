@@ -29,3 +29,39 @@ define test c-dylan-object-test ()
   unregister-c-dylan-object(obj);
   destroy(struct);
 end;
+
+define C-function call-registered-object
+  parameter handle :: <C-dylan-object>;
+  result value :: <C-int>;
+  c-name: "call_registered_object";
+end;
+
+define C-callable-wrapper read-registered-object of
+    method (handle :: <C-dylan-object>) => (value :: <integer>)
+      collect-garbage();
+      let payload = import-c-dylan-object(handle);
+      payload.head + payload.tail
+    end
+  parameter handle :: <C-dylan-object>;
+  result value :: <C-int>;
+  c-name: "dylan_read_registered_object";
+end;
+ignore(read-registered-object);
+
+define not-inline function make-registered-handle () => (handle :: <C-dylan-object>)
+  let payload = pair(19, 23);
+  register-c-dylan-object(payload);
+  register-c-dylan-object(payload);
+  unregister-c-dylan-object(payload);
+  export-c-dylan-object(payload)
+end;
+
+define test registered-object-in-callback-test ()
+  let handle = make-registered-handle();
+  block ()
+    check-equal("Registered object survives collection inside a callback",
+                42, call-registered-object(handle));
+  cleanup
+    unregister-c-dylan-object(import-c-dylan-object(handle));
+  end;
+end;
