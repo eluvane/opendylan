@@ -36,6 +36,11 @@ Compiler
 * The LLVM back end on x86-64 Linux signals ``<division-by-zero-error>``
   through the normal unwind path when a finite nonzero float is divided by
   either signed zero. This lets intervening cleanup clauses run.
+* On AArch64 Linux, multiplying finite single- or double-floats now signals
+  an error on overflow or inexact underflow under the default rounding
+  mode. This also works on processors without hardware floating-point
+  traps. Exact subnormal products are returned normally. Rebuild affected
+  code to use the checks.
 * Incremental builds on file systems with subsecond timestamps now rebuild
   object files when a dependency changes within the same second.
 * A ``block`` runs intervening cleanup clauses before running the selected
@@ -55,6 +60,10 @@ Changes to libraries that are part of the `opendylan repository
 Common-Dylan
 ------------
 
+* :gf:`sqrt` and :func:`isqrt` now signal an arithmetic domain error for
+  negative floating-point and integer inputs, respectively, on systems
+  without hardware floating-point traps. The square root of negative zero
+  retains its sign.
 * :gf:`join` has been `changed <https://github.com/dylan-lang/opendylan/pull/1840>`_ to
   be more predictable by always returning a sequence of type
   ``type-for-copy(separator)``.  This change also fixed a bug when joining lists, with a

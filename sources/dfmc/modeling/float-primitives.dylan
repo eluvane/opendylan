@@ -55,17 +55,29 @@ define side-effect-free stateless dynamic-extent &primitive-and-override primiti
     (x :: <raw-single-float>, y :: <raw-single-float>) => (difference :: <raw-single-float>)
   raw-sf-op(\-, x, y)
 end;
-define side-effect-free stateless dynamic-extent &primitive-and-override primitive-single-float-multiply
+define constant $unfolded-float-operation = make(<unknown>);
+
+define function check-float-product-at-runtime? () => (check? :: <boolean>)
+  // The host may not signal the conditions required by the target.
+  let library = current-library-description();
+  library
+    & library.library-description-compiler-back-end-name == #"llvm"
+    & library.library-description-platform-name == #"aarch64-linux"
+end function;
+
+define side-effecting stateful dynamic-extent &primitive-and-override primitive-single-float-multiply
     (x :: <raw-single-float>, y :: <raw-single-float>) => (product :: <raw-single-float>)
-  raw-sf-op(\*, x, y)
+  if (check-float-product-at-runtime?())
+    $unfolded-float-operation
+  else
+    raw-sf-op(\*, x, y)
+  end if
 end;
 // Let the target handle division by zero in the active condition context.
-define constant $unfolded-float-division = make(<unknown>);
-
 define side-effecting stateful dynamic-extent &primitive-and-override primitive-single-float-divide
     (x :: <raw-single-float>, y :: <raw-single-float>) => (ratio :: <raw-single-float>)
   if (zero?(^raw-object-value(y)))
-    $unfolded-float-division
+    $unfolded-float-operation
   else
     raw-sf-op(\/, x, y)
   end if
@@ -152,14 +164,18 @@ define side-effect-free stateless dynamic-extent &primitive-and-override primiti
     (x :: <raw-double-float>, y :: <raw-double-float>) => (difference :: <raw-double-float>)
   raw-df-op(\-, x, y)
 end;
-define side-effect-free stateless dynamic-extent &primitive-and-override primitive-double-float-multiply
+define side-effecting stateful dynamic-extent &primitive-and-override primitive-double-float-multiply
     (x :: <raw-double-float>, y :: <raw-double-float>) => (product :: <raw-double-float>)
-  raw-df-op(\*, x, y)
+  if (check-float-product-at-runtime?())
+    $unfolded-float-operation
+  else
+    raw-df-op(\*, x, y)
+  end if
 end;
 define side-effecting stateful dynamic-extent &primitive-and-override primitive-double-float-divide
     (x :: <raw-double-float>, y :: <raw-double-float>) => (ratio :: <raw-double-float>)
   if (zero?(^raw-object-value(y)))
-    $unfolded-float-division
+    $unfolded-float-operation
   else
     raw-df-op(\/, x, y)
   end if
