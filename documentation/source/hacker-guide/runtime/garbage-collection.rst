@@ -80,10 +80,10 @@ predicate after waking. See :doc:`/library-reference/dylan/threads`.
 
 BDWGC enqueues objects for Dylan finalization. Dylan runs finalizers when
 it drains that queue, so use explicit cleanup for timely release of foreign
-resources. The queue's ``CONDITIONAL_UPDATE`` uses compare-and-swap on
-GCC-compatible compilers. The fallback for other C compilers warns and
-performs a non-atomic update. Concurrency checks must use a toolchain with
-the atomic path. See ``sources/lib/run-time/boehm-collector.c`` and
+resources. The queue uses acquire loads and compare-and-swap on
+GCC-compatible compilers. Other C compilers use the collector's allocator
+lock for both enqueue and dequeue. BDWGC releases this lock before calling
+its finalizers. See ``sources/lib/run-time/boehm-finalization.c`` and
 :doc:`/library-reference/dylan/finalization`.
 
 The LLVM ``primitive-allocation-count`` reads a per-thread byte counter.

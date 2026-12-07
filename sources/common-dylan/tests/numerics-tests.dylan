@@ -175,16 +175,12 @@ define not-inline function store-float (x :: <float>) => (the-x :: <float>)
   *temp*;
 end function;
 
-define test test-truncate-float-constants ()
-  let (#rest constant-single-result) = truncate/(7.0s0, 4.0s0);
-  let (#rest runtime-single-result) = truncate/(store-float(7.0s0), 4.0s0);
-  assert-equal(#[1, 3.0s0], runtime-single-result);
-  assert-equal(runtime-single-result, constant-single-result);
+define test test-truncate-floats ()
+  let (#rest single-result) = truncate/(store-float(7.0s0), 4.0s0);
+  assert-equal(#[1, 3.0s0], single-result);
 
-  let (#rest constant-double-result) = truncate/(-7.0d0, 4.0d0);
-  let (#rest runtime-double-result) = truncate/(store-float(-7.0d0), 4.0d0);
-  assert-equal(#[-1, -3.0d0], runtime-double-result);
-  assert-equal(runtime-double-result, constant-double-result);
+  let (#rest double-result) = truncate/(store-float(-7.0d0), 4.0d0);
+  assert-equal(#[-1, -3.0d0], double-result);
 end test;
 
 define test test-float-radix-single-float ()
@@ -405,5 +401,5 @@ define suite common-dylan-numerics-test-suite ()
   test test-integer-length;
   test test-scale-float;
   test test-sequential-float-division;
-  test test-truncate-float-constants;
+  test test-truncate-floats;
 end suite;

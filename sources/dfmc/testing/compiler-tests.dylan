@@ -5,7 +5,7 @@ Copyright:    Original Code is Copyright (c) 1995-2004 Functional Objects, Inc.
 License:      See License.txt in this distribution for details.
 Warranty:     Distributed WITHOUT WARRANTY OF ANY KIND
 
-define test optimization-trace-test ()
+define test optimization-trace-test (tags: #["optimization-trace"])
   let events = make(<stretchy-vector>);
   with-testing-context (#f)
     dynamic-bind (*progress-stream* = #f,
@@ -46,6 +46,20 @@ define test optimization-trace-test ()
                          & instance?(get-property(event, #"line"), <integer>)
                      end,
                      events));
+  end;
+end test;
+
+define test test-float-primitive-folding (tags: #["primitive-folding"])
+  with-testing-context (#f)
+    let single = make-raw-literal(1.75s0);
+    let double = make-raw-literal(-1.75d0);
+    assert-instance?(<&raw-single-float>, single);
+    assert-instance?(<&raw-double-float>, double);
+
+    let convert-single = primitive-value(dylan-value(#"primitive-single-float-as-integer"));
+    let convert-double = primitive-value(dylan-value(#"primitive-double-float-as-integer"));
+    assert-equal(1, ^raw-object-value(convert-single(compile-stage(single))));
+    assert-equal(-1, ^raw-object-value(convert-double(compile-stage(double))));
   end;
 end test;
 
