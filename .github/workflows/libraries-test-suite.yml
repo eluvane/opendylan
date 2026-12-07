@@ -89,6 +89,7 @@ jobs:
               "deft-tests.xml": {
                   "test-install-stages-downloads",
                   "test-install-restores-previous-checkout",
+                  "test-install-preserves-published-checkout",
               },
           }
           for report, required in reports.items():

@@ -33,7 +33,7 @@ index eb9658988b963084d1800980a774b874a88f5c4b..cade9520ba8d950d901bc9ce4a3c2925
      string-parser,                 // #string:...
      string-to-version, version-to-string;
 diff --git a/sources/pacman/install-test.dylan b/sources/pacman/install-test.dylan
-index 58da4fa42e6be22d95351e80527400f47c8d8af0..1c1814dc9d4e9261e2fa178027d47f875afacc16 100644
+index 58da4fa42e6be22d95351e80527400f47c8d8af0..5b31544464666e237937ec0af6d27a56ddfc793e 100644
 --- a/sources/pacman/install-test.dylan
 +++ b/sources/pacman/install-test.dylan
 @@ -1,5 +1,121 @@
@@ -135,23 +135,23 @@ index 58da4fa42e6be22d95351e80527400f47c8d8af0..1c1814dc9d4e9261e2fa178027d47f87
 +
 +define test test-install-preserves-published-checkout ()
 +  let directory = test-temp-directory();
-+  let package = make-test-package("concurrent-install-test", versions: #("1.0.0"));
-+  let release = find-release(package, string-to-version("1.0.0"));
++  let package = make-test-package("concurrent-install-test", versions: #("1.0.0", "2.0.0"));
 +  dynamic-bind (*package-manager-directory* = directory)
 +    let parent = package-directory(package);
 +    let current = file-locator(parent, "current");
-+    let destination = source-directory(release);
-+    let payload = file-locator(destination, "payload");
 +    let download-fixture
 +      = method (release, checkout)
-+          ignore(release);
 +          write-install-fixture(checkout, "staged");
-+          write-install-fixture(destination, "published by another installation");
++          write-install-fixture(source-directory(release), "published by another installation");
 +        end method;
-+    assert-signals(<package-error>, install-release(release, download-fixture));
++    for (version in #("1.0.0", "2.0.0"), force? in #[#f, #t])
++      let release = find-release(package, string-to-version(version));
++      let payload = file-locator(source-directory(release), "payload");
++      assert-signals(<package-error>, install-release(release, download-fixture, force?: force?));
++      assert-equal("published by another installation", file-content(payload));
++    end;
 +    assert-false(fs/file-exists?(current, follow-links?: #f));
-+    assert-equal("published by another installation", file-content(payload));
-+    assert-equal(1, size(fs/directory-contents(parent, resolve-links?: #f)));
++    assert-equal(2, size(fs/directory-contents(parent, resolve-links?: #f)));
 +  end;
 +end test;
 +
@@ -159,10 +159,10 @@ index 58da4fa42e6be22d95351e80527400f47c8d8af0..1c1814dc9d4e9261e2fa178027d47f87
  // access.
  define test test-install (tags: #["net"])
 diff --git a/sources/pacman/install.dylan b/sources/pacman/install.dylan
-index c814117a712eab346763cea7044c70478a1c9300..242554173debe4e39bf37a5a7b9f268b0f5ba1c9 100644
+index c814117a712eab346763cea7044c70478a1c9300..8dea4989f15f8b5e076f7460c5a2d3131148f2bb 100644
 --- a/sources/pacman/install.dylan
 +++ b/sources/pacman/install.dylan
-@@ -77,30 +77,152 @@ define method %download
+@@ -77,30 +77,153 @@ define method %download
    end;
  end method;
  
@@ -221,6 +221,7 @@ index c814117a712eab346763cea7044c70478a1c9300..242554173debe4e39bf37a5a7b9f268b
 +                 os/run-application(command,
 +                                    working-directory: parent,
 +                                    outputter: method (text, #rest ignored)
++                                                 ignore(ignored);
 +                                                 write(output, text);
 +                                               end)
 +               exception (err :: <error>)
@@ -334,7 +335,7 @@ index c814117a712eab346763cea7044c70478a1c9300..242554173debe4e39bf37a5a7b9f268b
      end;
    end;
  end function;
-@@ -112,7 +234,7 @@ define function create-symbolic-link
+@@ -112,7 +235,7 @@ define function create-symbolic-link
    let command
      = if (os/$os-name == #"win32")
          // https://github.com/dylan-lang/opendylan/issues/1504
@@ -343,7 +344,7 @@ index c814117a712eab346763cea7044c70478a1c9300..242554173debe4e39bf37a5a7b9f268b
        else
          vector("/bin/ln", "-s",
                 as(<byte-string>, target),
-@@ -152,28 +274,79 @@ define method install
+@@ -152,28 +275,80 @@ define method install
    if (deps?)
      install-deps(release, force?: force?, actives: actives);
    end;
@@ -373,7 +374,8 @@ index c814117a712eab346763cea7044c70478a1c9300..242554173debe4e39bf37a5a7b9f268b
 +define function install-release
 +    (release :: <release>, downloader :: <function>, #key force? :: <bool>)
 + => (installed? :: <bool>)
-+  if (~force? & installed?(release))
++  let previously-installed? = installed?(release);
++  if (~force? & previously-installed?)
 +    debug("Package %s is already installed.", release);
 +    ensure-current-link(release);
 +    #f
@@ -398,7 +400,7 @@ index c814117a712eab346763cea7044c70478a1c9300..242554173debe4e39bf37a5a7b9f268b
 +        end;
 +        created-directory? := fs/ensure-directories-exist(directory);
 +        if (fs/file-exists?(destination, follow-links?: #f))
-+          if (force?)
++          if (force? & previously-installed?)
 +            fs/rename-file(destination, backup);
 +            backed-up? := #t;
 +          else
@@ -443,7 +445,7 @@ index c814117a712eab346763cea7044c70478a1c9300..242554173debe4e39bf37a5a7b9f268b
  // Install dependencies of `release`. If `force?` is true, remove and
  // re-install all dependencies.
  define method install-deps
-@@ -194,7 +367,7 @@ define function installed-versions
+@@ -194,7 +369,7 @@ define function installed-versions
      = subdirectory-locator(package-manager-directory(),
                             lowercase(package-name));
    let files = block ()
@@ -452,7 +454,7 @@ index c814117a712eab346763cea7044c70478a1c9300..242554173debe4e39bf37a5a7b9f268b
                exception (fs/<file-system-error>)
                  #[]
                end;
-@@ -203,7 +376,8 @@ define function installed-versions
+@@ -203,7 +378,8 @@ define function installed-versions
      if (instance?(file, <directory-locator>))
        let name = locator-name(file);
        if (lowercase(name) ~= "current"
