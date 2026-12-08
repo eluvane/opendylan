@@ -25,12 +25,12 @@ define program-error <calling-raw-value-function-out-of-line>
 end program-error;
 
 define method check-optimized-computations (o :: <&lambda>)
-  let checker = if (lambda-initializer?(o))
-                  rcurry(check-optimized-reference, #t);
-                else
-                  rcurry(check-optimized-reference, #f);
-                end if;
-  walk-lambda-references(checker, o);
+  let check-forward-refs? = lambda-initializer?(o);
+  walk-lambda-references
+    (method (c, ref, object)
+       check-optimized-reference(c, ref, object, check-forward-refs?);
+     end,
+     o);
 end method;
 
 define method check-optimized-reference

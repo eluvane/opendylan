@@ -474,12 +474,14 @@ define function enumerate-types-constants-metadata-attributes
   let attributes-exemplars = make(<stretchy-object-vector>);
   local
     method do-attribute-list (attribute-list :: <llvm-attribute-list>)
-      let encoding = encode-attribute-list(attribute-list);
-      element(attributes-index-table, encoding, default: #f)
-        | begin
-            add!(attributes-exemplars, encoding);
-            attributes-index-table[encoding] := attributes-exemplars.size;
-          end;
+      let encoding = maybe-encode-attribute-list(attribute-list);
+      when (encoding)
+        element(attributes-index-table, encoding, default: #f)
+          | begin
+              add!(attributes-exemplars, encoding);
+              attributes-index-table[encoding] := attributes-exemplars.size;
+            end;
+      end when;
     end method;
 
   // Assign value indices to global variables
@@ -1013,6 +1015,27 @@ define function encode-attribute-list
   end unless;
 
   encoding
+end function;
+
+define inline function maybe-encode-attribute-list
+    (attribute-list :: <llvm-attribute-list>)
+ => (encoding :: false-or(<sequence>))
+  if (attribute-list == $llvm-empty-attribute-list)
+    #f
+  else
+    encode-attribute-list(attribute-list)
+  end if;
+end function;
+
+define inline function encoded-attribute-list-index
+    (attributes-index-table :: <encoding-sequence-table>,
+     encoding :: false-or(<sequence>))
+ => (index :: <integer>)
+  if (encoding)
+    attributes-index-table[encoding]
+  else
+    0
+  end if;
 end function;
 
 // Ensure partition index is typed as an integer
@@ -2151,9 +2174,9 @@ define method write-instruction-record
   let operands = make(<stretchy-object-vector>);
 
   let attribute-list-encoding
-    = encode-attribute-list(value.llvm-invoke-instruction-attribute-list);
+    = maybe-encode-attribute-list(value.llvm-invoke-instruction-attribute-list);
   add!(operands,
-       attributes-index-table[attribute-list-encoding]);
+       encoded-attribute-list-index(attributes-index-table, attribute-list-encoding));
   add!(operands,
        logior(value.llvm-invoke-instruction-calling-convention, ash(1, 13)));
 
@@ -2484,7 +2507,7 @@ define method write-instruction-record
      value :: <llvm-call-instruction>)
  => ();
   let attribute-list-encoding
-    = encode-attribute-list(value.llvm-call-instruction-attribute-list);
+    = maybe-encode-attribute-list(value.llvm-call-instruction-attribute-list);
   let operands = make(<stretchy-object-vector>);
   add-value-type(operands, instruction-index,
                  type-partition-table, value-partition-table,
@@ -2514,7 +2537,7 @@ define method write-instruction-record
   end if;
 
   write-record(stream, #"INST_CALL",
-               attributes-index-table[attribute-list-encoding],
+               encoded-attribute-list-index(attributes-index-table, attribute-list-encoding),
                logior(ash(value.llvm-call-instruction-calling-convention, 1),
                       if(value.llvm-call-instruction-tail-call?) 1 else 0 end),
                operands);
@@ -2686,12 +2709,13 @@ define function write-function
                 else
                   stream-record-id(stream, #"ENTRY")
                 end if;
-            let abbrev
-              = if (every?(rcurry(member?, $char6-charset), name))
-                  #"entry-6"
+            let char6?
+              = if (instance?(name, <byte-string>))
+                  every?(char6-byte-code, name)
                 else
-                  #"entry-8"
+                  every?(rcurry(member?, $char6-charset), name)
                 end if;
+            let abbrev = if (char6?) #"entry-6" else #"entry-8" end;
             write-abbrev-record(stream, abbrev, id,
                                 encode-partition-index(value-partition-table, value-forward(value)),
                                 name);
@@ -2894,7 +2918,7 @@ define function write-module
       for (function :: <llvm-function> in m.llvm-module-functions)
         let name = function.llvm-global-name;
         let attribute-list-encoding
-          = encode-attribute-list(function.llvm-function-attribute-list);
+          = maybe-encode-attribute-list(function.llvm-function-attribute-list);
     // FUNCTION:  [strtab offset, strtab size, type, callingconv, isproto,
     //             linkage, paramattrs, alignment, section, visibility, gc,
     //             unnamed_addr, prologuedata, dllstorageclass, comdat,
@@ -2909,7 +2933,7 @@ define function write-module
                         0
                       end,
                       linkage-encoding(function.llvm-global-linkage-kind),
-                      attributes-index-table[attribute-list-encoding],
+                      encoded-attribute-list-index(attributes-index-table, attribute-list-encoding),
                       alignment-encoding(function.llvm-global-alignment),
                       if (function.llvm-global-section)
                         section-index-table[function.llvm-global-section]

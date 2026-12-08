@@ -264,7 +264,7 @@ define function %parse-project (project :: <project>,
                              update-used?: update-used?,
                              force-parse-used?: force-parse-used?);
     close-unused-projects();
-    for (subcontext in personal-contexts using backward-iteration-protocol)
+    for (subcontext in reverse(personal-contexts))
       let parsed? = parse-project-sources(subcontext);
       parsed? & %database-invalidated(subcontext.compilation-context-project);
     end;
@@ -439,7 +439,8 @@ define method update-libraries (project :: <project>,
             aborted? := #t;
             finish()
           end;
-          for (cc in contexts-to-recompile using backward-iteration-protocol)
+          // The context list belongs to this build.
+          for (cc in reverse!(contexts-to-recompile))
             block (continue)
               let proj = compilation-context-project(cc);
               let handler <abort-compilation> =

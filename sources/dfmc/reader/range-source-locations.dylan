@@ -200,6 +200,15 @@ end method;
 define constant <range-position> = type-union(<small-range-position>,
                                               <big-range-position>);
 
+define inline function pack-range-position
+    (start-line :: <integer>, start-col :: <integer>,
+     delta-line :: <integer>, delta-col :: <integer>)
+ => (position :: <small-range-position>)
+  logior(ash(start-line, range$v-start-line),
+         ash(delta-line, range$v-delta-line),
+         ash(start-col, range$v-start-col),
+         ash(delta-col, range$v-delta-col))
+end function;
 
 define generic make-range-position
     (start-offset :: <range-source-offset>,
@@ -226,10 +235,7 @@ define method make-range-position
         let ecol = source-offset-column(end-offset);
         let dcol = if (dline == 0) ecol - scol else ecol end;
         if (0 <= dcol & dcol <= range$m-delta-col)
-          logior(ash(sline, range$v-start-line),
-                 ash(dline, range$v-delta-line),
-                 ash(scol, range$v-start-col),
-                 ash(dcol, range$v-delta-col))
+          pack-range-position(sline, scol, dline, dcol)
         end
       end
     end
@@ -238,6 +244,22 @@ define method make-range-position
              end-offset: end-offset)
 end method;
 
+define inline function make-range-position-from-coordinates
+    (start-char :: <integer>, start-line :: <integer>, start-col :: <integer>,
+     end-char :: <integer>, end-line :: <integer>, end-col :: <integer>)
+ => (position :: <range-position>)
+  if (start-line == end-line
+        & 0 <= start-line & start-line <= range$m-start-line
+        & 0 <= start-col & start-col <= range$m-start-col
+        & start-col <= end-col)
+    let delta-col = end-col - start-col;
+    if (delta-col <= range$m-delta-col)
+      pack-range-position(start-line, start-col, 0, delta-col)
+    end if
+  end if
+    | make-range-position(make-source-offset(start-char, start-line, start-col),
+                          make-source-offset(end-char, end-line, end-col))
+end function;
 
 //// Range source locations.
 

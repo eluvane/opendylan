@@ -42,7 +42,11 @@ define method jam-read-mkf
         #["DylanLibraryRCFiles", #"rc-files", #f]];
   for (spec in rule-specs)
     let value = element(variables, spec[1], default: #());
-    let expanded = if (spec[2]) jam-expand-list(jam, value) else value end;
+    let expanded = if (spec[2] & value ~== #())
+                     jam-expand-list(jam, value)
+                   else
+                     value
+                   end;
     unless (expanded.empty?)
       jam-invoke-rule(jam, spec[0], image, expanded);
     end unless;

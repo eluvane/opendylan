@@ -265,6 +265,13 @@ define typist-inference-test typist-merge
           rest: #f
 end;
 
+define typist-inference-test typist-conditional-refinement
+  "define method typist-test (x :: type-union(singleton(#f), <integer>))\n"
+  "  if (x) x else 1 end if\n"
+  "end;"
+    TYPE: fixed: vector(class-te(#"<integer>")), rest: #f;
+end;
+
 define typist-inference-test typist-check
   // Do you know about <check-type> instructions?
   "define variable f = #f; define method typist-test () let x :: <integer> = f(); x end end;"
@@ -387,6 +394,7 @@ define suite dfmc-typist-inference-suite ()
   test typist-values;
   test typist-adjust-multiple-values;
   test typist-merge;
+  test typist-conditional-refinement;
   test typist-check;
   test typist-assign;
   // test typist-lambda;

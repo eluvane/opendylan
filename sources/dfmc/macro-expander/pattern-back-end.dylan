@@ -643,12 +643,11 @@ define function match-property-list
     values("More fragments appear after the property list", remains, #f);
   else
     collecting (key-values, missing-keys)
-      // TODO: PERFORMANCE: Remove this list coercion.
-      for (cursor = as(<list>, key-specs) then cursor.tail.tail.tail,
-             until: cursor == #())
-        let symbol = cursor[0];
-        let constraint = cursor[1];
-        let default-thunk = cursor[2];
+      let count = size(key-specs);
+      for (index :: <integer> from 0 below count - 2 by 3)
+        let symbol = key-specs[index];
+        let constraint = key-specs[index + 1];
+        let default-thunk = key-specs[index + 2];
         if (instance?(constraint, <list>))
           let arg-val = property-list-elements(parsed, symbol);
           if (arg-val ~== #())
@@ -670,7 +669,14 @@ define function match-property-list
             end;
           end;
         end;
-      end;
+      finally
+        if (index < count)
+          // Report the missing field relative to the incomplete triple.
+          let partial = as(<list>, copy-sequence(key-specs, start: index));
+          partial[1];
+          partial[2];
+        end if;
+      end for;
       let missing-keys = collected(missing-keys);
       if (missing-keys == #())
         apply(values, #f, #(), parsed, collected(key-values));
