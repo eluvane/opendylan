@@ -8,6 +8,10 @@ define suite dfmc-test-suite ()
   test test-local-rest-values;
   test test-dispatch-keyword-arguments;
   test test-wildcard-prefix-match;
+  test test-nested-macro-case-bindings;
+  test test-strict-macro-part-splitting;
+  test test-template-fragment-continuations;
+  test test-top-level-initializer-order;
   test test-limited-integer-closures;
   test test-limited-integer-locals;
   suite block-exception-suite;

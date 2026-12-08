@@ -225,6 +225,29 @@ define typist-inference-test typist-values
   // *** Example with rest-values?
 end;
 
+define test typist-adjust-multiple-values ()
+  with-testing-context (#f)
+    let env = make(<lambda-lexical-environment>, lambda: #f, outer: #f);
+    let source = make(<multiple-value-temporary>, environment: env);
+    let fixed-type = class-te(#"<integer>");
+    let rest-type = class-te(#"<object>");
+    let source-type = make-type-estimate(<type-estimate-values>,
+                                        fixed: vector(fixed-type), rest: rest-type);
+    let cache = make(<type-cache>);
+    cache[source] := make(<type-variable>, contents: source-type);
+    let expected-fixed = vector(fixed-type, rest-type, rest-type);
+    let adjustment-classes = vector(<adjust-multiple-values>, <adjust-multiple-values-rest>);
+    for (adjustment-class in adjustment-classes,
+         expected-rest in vector(#f, rest-type))
+      let adjustment = make(adjustment-class,
+                            environment: env, value: source, number-of-required-values: 3);
+      let estimate = type-estimate-in-cache(adjustment, cache);
+      assert-equal(expected-fixed, type-estimate-fixed-values(estimate));
+      assert-equal(expected-rest, type-estimate-rest-values(estimate));
+    end;
+  end;
+end test;
+
 define typist-inference-test typist-merge
   // Is the merge node the union of its sources?
   "define variable x = 1; define method typist-test () if (x) 1 else 2     end end;"
@@ -344,9 +367,25 @@ define typist-inference-test typist-bottom
              rest: #f;
 end;
 
+define test dynamic-extent-call-arguments ()
+  with-testing-context (#f)
+    let method-model
+      = compile-to-method("define not-inline function keep-third (left, middle, result)\n"
+                          "  result\n"
+                          "end;\n"
+                          "define method forward-arguments (once, twice, escaping)\n"
+                          "  values(keep-third(once, #f, #f),\n"
+                          "         keep-third(twice, twice, #f),\n"
+                          "         keep-third(escaping, #f, escaping))\n"
+                          "end;\n");
+    assert-equal(#[0, 1], parameters-dynamic-extent(method-model));
+  end;
+end test;
+
 define suite dfmc-typist-inference-suite ()
   test typist-constants;
   test typist-values;
+  test typist-adjust-multiple-values;
   test typist-merge;
   test typist-check;
   test typist-assign;
@@ -356,4 +395,5 @@ define suite dfmc-typist-inference-suite ()
   test typist-primops;
   test typist-raw-constants;
   test typist-bottom;
+  test dynamic-extent-call-arguments;
 end;

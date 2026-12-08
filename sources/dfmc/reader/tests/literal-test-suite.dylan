@@ -143,6 +143,19 @@ define test float-literal-test ()
   assert-false(read-fragment("1__23.45d10"));
   assert-false(read-fragment("123.45d1__0"));
   assert-false(read-fragment("123.4__5d10"));
+
+  let lexer = make-lexer("  -1_2.5d+1, 0.25s0;");
+  let double = get-token(lexer);
+  verify-literal(double, -125.0d0, <float-fragment>);
+  assert-instance?(<double-float>, double.fragment-value);
+  assert-equal("-1_2.5d+1", get-source(double));
+  assert-instance?(<comma-fragment>, get-token(lexer));
+
+  let single = get-token(lexer);
+  verify-literal(single, 0.25s0, <float-fragment>);
+  assert-instance?(<single-float>, single.fragment-value);
+  assert-equal("0.25s0", get-source(single));
+  assert-instance?(<semicolon-fragment>, get-token(lexer));
 end test float-literal-test;
 
 define test hexadecimal-integer-literal-test ()
@@ -405,6 +418,16 @@ define test test-multi-line-string-eol-handling ()
                "CRLF canonicalized to LF before/after delimiters?");
 end test;
 
+define test test-multi-line-string-line-order ()
+  let lines = map-as(<vector>, integer-to-string, range(from: 1, to: 32));
+  let source = concatenate("\"\"\"\r\n \r\n  ", join(lines, "\r\n  "), "\r\n  \"\"\"");
+  let lexer = make-lexer(concatenate(source, ","));
+  let fragment = get-token(lexer);
+  verify-literal(fragment, concatenate("\n", join(lines, "\n")), <string-fragment>);
+  assert-equal(source, get-source(fragment));
+  assert-instance?(<comma-fragment>, get-token(lexer));
+end test;
+
 define test test-multi-line-string-escaping ()
   let frag1 = read-fragment(#:string:{"""\a\b\e\f\n\r\t\0\'\"\\"""});
   // https://github.com/dylan-lang/opendylan/issues/425
@@ -657,6 +680,7 @@ define suite literal-test-suite ()
   test hash-literal-test;
   test test-multi-line-string-error-source-location;
   test test-multi-line-string-eol-handling;
+  test test-multi-line-string-line-order;
   test test-multi-line-string-basics;
   test test-multi-line-string-escaping;
   test test-multi-line-string-delimiter-rules;

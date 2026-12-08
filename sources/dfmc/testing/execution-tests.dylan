@@ -203,6 +203,16 @@ define execution-test multiple-functions
   => 6
 end;
 
+define execution-test local-closure-use-count
+  "define not-inline function f (x :: <integer>)\n"
+  "  local method once () x + 1 end method,\n"
+  "        method twice () x * 2 end method;\n"
+  "  once() + twice() + twice()\n"
+  "end;\n"
+  "f(3)"
+  => 16
+end;
+
 define suite dfmc-execution-suite ()
   test execution-basic;
   test execution-addition;
@@ -219,4 +229,5 @@ define suite dfmc-execution-suite ()
   test execution-block-exit-1;
   test execution-block-exit-2;
   test execution-multiple-functions;
+  test execution-local-closure-use-count;
 end;

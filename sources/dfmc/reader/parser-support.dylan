@@ -48,10 +48,9 @@ end method;
 // Basics:
 //
 // Existing binops are folded when possible as new binops are appended.
-// You can only fold the top binop if the new binop has a lower
-// precedence (or if their precedence is the same and the ops
-// in question are right-associative) - e.g. in a * b + c, we know
-// we can fold a * b on seeing +.
+// Fold the top binop when the new binop has lower precedence, or when
+// the precedences are equal and the new binop is left-associative.
+// For example, in a * b + c, fold a * b on seeing +.
 //
 // Pending binops on the stack must be of monotonically non-decreasing
 // precedence. A new binop allows all pending binops of higher
@@ -102,19 +101,19 @@ define method append-binop!
   let lead-op   = binop-operator(seq);
   let lead-prec = operator-precedence(lead-op);
   let new-left? = left-associative?(new-op);
-  if (lead-prec < new-prec | (lead-prec = new-prec & ~new-left?))
-    // Have to shift.
-    make(<binop-sequence>,
-         previous: seq,
-         operator: new-op,
-         argument: new-arg);
-  else
-    // We know we have at least one fold under our belts, so do that
-    // one and then see how far we get.
-    let reduced
-      = fold-tighter-binops(fold-one-binop!(seq), new-prec, new-left?);
-    append-binop!(reduced, new-op, new-arg);
-  end;
+  let previous
+    = if (lead-prec < new-prec | (lead-prec = new-prec & ~new-left?))
+        // Have to shift.
+        seq
+      else
+        // We know we have at least one fold under our belts, so do that
+        // one and then see how far we get.
+        fold-tighter-binops(fold-one-binop!(seq), new-prec, new-left?)
+      end;
+  make(<binop-sequence>,
+       previous: previous,
+       operator: new-op,
+       argument: new-arg)
 end method;
 
 define method fold-tighter-binops

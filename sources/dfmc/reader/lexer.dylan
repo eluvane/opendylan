@@ -405,11 +405,26 @@ define function get-token
                 end-line-start-pos := current-line-start-pos;
               elseif (acceptable & bldr)
                 if (bldr == #"whitespace" | bldr == #"comment")
-                  if (bldr == #"comment")
-                    lexer.delimited-comment-start-count := 0;
-                    lexer.delimited-comment-end-count := 0;
-                    // TODO: Optionally attach comments to the AST. For now drop them.
-                  end;
+                  let whitespace? = bldr == #"whitespace";
+                  let following-state
+                    = if (whitespace?)
+                        // The initial state and whitespace state use the default action.
+                        block (end-whitespace)
+                          while (pos < source-length)
+                            let next = next-state($initial-state, pos);
+                            unless (next == state)
+                              end-whitespace(next);
+                            end;
+                            pos := pos + 1;
+                          end;
+                          #f
+                        end
+                      else
+                        lexer.delimited-comment-start-count := 0;
+                        lexer.delimited-comment-end-count := 0;
+                        // TODO: Optionally attach comments to the AST. For now drop them.
+                        #f
+                      end;
                   start-pos := pos;
                   start-line-number := current-line-number;
                   start-line-start-pos := current-line-start-pos;
@@ -417,7 +432,14 @@ define function get-token
                   end-pos := #f;
                   end-line-number := #f;
                   end-line-start-pos := #f;
-                  state := $initial-state;
+                  if (~whitespace?)
+                    state := $initial-state;
+                  elseif (following-state)
+                    state := following-state;
+                    pos := pos + 1;
+                  else
+                    finish(pos);
+                  end;
                   restart();
                 end;
                 select (acceptable)
@@ -890,7 +912,8 @@ define method decode-string
       line
     end method;
   let parts = split(contents, find-line-break, start: bpos, end: epos);
-  select (parts.size)
+  let part-count = parts.size;
+  select (part-count)
     1 =>
       values(as(<string>, process-line(#f, parts[0])), // e.g., """abc"""
              0);
@@ -906,10 +929,16 @@ define method decode-string
         // 3 double quotes.
         | warn("only whitespace may follow the open delimiter \"\"\" on the"
                  " same line, got %=", parts.first);
-      let parts = map(curry(process-line, prefix),
-                      copy-sequence(parts, start: 1, end: parts.size - 1));
-      values(as(<string>, join(parts, make(<byte-vector>, size: 1, fill: $newline-code))),
-             parts.size - 1);
+      let line-count = part-count - 2;
+      let lines = make(<vector>, size: line-count);
+      // The first and last parts belong to the delimiter lines.
+      for (line in parts, index from -1 below line-count)
+        when (index >= 0)
+          lines[index] := process-line(prefix, line);
+        end;
+      end;
+      values(as(<string>, join(lines, make(<byte-vector>, size: 1, fill: $newline-code))),
+             line-count - 1);
   end select
 end method decode-string;
 
@@ -1222,9 +1251,7 @@ define constant <default-float> = <single-float>;
 define constant $max-mantissa-digits = 18;
 
 define method atof
-    (string :: <byte-string>,
-     #key start :: <integer> = 0,
-          end: finish :: <integer> = string.size)
+    (contents :: <byte-vector>, start :: <integer>, finish :: <integer>)
  => (class :: one-of(#f, #"single", #"double", #"extended"),
      value :: <float>)
   let class = #f;
@@ -1239,7 +1266,7 @@ define method atof
 
   // Parse the optional sign.
   if (posn < finish)
-    let char = string[posn];
+    let char = as(<byte-character>, contents[posn]);
     if (char == '-')
       posn := posn + 1;
       sign := -1;
@@ -1252,7 +1279,7 @@ define method atof
     block (parse-exponent)
       // Parse the mantissa.
       while (posn < finish)
-        let char = string[posn];
+        let char = as(<byte-character>, contents[posn]);
         posn := posn + 1;
         if (char >= '0' & char <= '9')
           if (digits < $max-mantissa-digits)
@@ -1297,7 +1324,7 @@ define method atof
 
     // Parse the exponent.
     if (posn < finish)
-      let char = string[posn];
+      let char = as(<byte-character>, contents[posn]);
       if (char == '-')
         exponent-sign := -1;
         posn := posn + 1;
@@ -1306,7 +1333,7 @@ define method atof
       end if;
 
       while (posn < finish)
-        let char = string[posn];
+        let char = as(<byte-character>, contents[posn]);
         if (char >= '0' & char <= '9')
           let digit = as(<integer>, char) - as(<integer>, '0');
           exponent := generic+(generic*(exponent, 10), digit);
@@ -1375,7 +1402,10 @@ end method atof;
 define method parse-fp-literal
     (lexer :: <lexer>, source-location :: <lexer-source-location>)
  => (res :: <float-fragment>)
-  let (class, value) = atof(extract-string(source-location));
+  let start = source-location.start-posn;
+  let finish = source-location.end-posn;
+  let contents = source-location.source-location-record.contents;
+  let (class, value) = atof(contents, start, finish);
 
   // TODO: Decide how to maintain precision and representation,
   // since we lose it here. (CMU used a ratio representation).

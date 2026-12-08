@@ -112,10 +112,10 @@ define method build-system
             wrap-progress-callback(condition-to-string(w), warning?: #t);
           end;
 
-      let jam
-        = make-jam-state(build-script,
-                         compiler-back-end: compiler-back-end,
-                         build-directory: directory);
+      let state = configured-jam-state(build-script,
+                                       compiler-back-end: compiler-back-end,
+                                       build-directory: directory);
+      let jam = jam-state-copy(state);
       with-build-directory (directory)
         jam-read-mkf(jam, as(<file-locator>, $build-system-makefile-name));
 
@@ -139,8 +139,8 @@ define method build-system-variable
  => (value :: false-or(<sequence>));
   configure-build-system();
   let jam
-    = make-jam-state(build-script,
-                     compiler-back-end: compiler-back-end,
-                     build-directory: directory);
+    = configured-jam-state(build-script,
+                           compiler-back-end: compiler-back-end,
+                           build-directory: directory);
   jam-variable(jam, name, default: default)
 end method;

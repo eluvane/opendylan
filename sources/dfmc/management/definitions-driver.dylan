@@ -301,6 +301,27 @@ define function compute-source-compilation-records
   end if;
 end function;
 
+define function compilation-record-order-preserved? (records :: <sequence>)
+ => (preserved? :: <boolean>)
+  let last-index = size(records) - 1;
+  let previous-number :: false-or(<integer>) = #f;
+  block (done)
+    // The last record can form a pair only if an earlier record has forms.
+    for (cr in records, i from 0,
+         while: i < last-index | previous-number)
+      when (cr.compilation-record-top-level-forms)
+        let number = cr.compilation-record-sequence-number;
+        when (~instance?(number, <integer>)
+                | (previous-number & number < previous-number))
+          done(#f);
+        end when;
+        previous-number := number;
+      end when;
+    end for;
+    #t
+  end block
+end function;
+
 // This function must be called within a with-library-context if there is any
 // possibility of retracting.
 define sideways method install-library-description-sources
@@ -331,19 +352,21 @@ define sideways method install-library-description-sources
             // Retract records we'll be removing
             do(retract-compilation-record, removed-cr*);
             // Retract any dependencies on changed sequence positions
-            let n = size(new-cr*);
-            for (i from 0 below n)
-              let cr1 = new-cr*[i];
-              for (j from i + 1 below n,
-                   while: cr1.compilation-record-top-level-forms)
-                let cr2 = new-cr*[j];
-                if (cr2.compilation-record-top-level-forms &
-                      (cr2.compilation-record-sequence-number
-                         < cr1.compilation-record-sequence-number))
-                  retract-compilation-record-order(cr1, cr2);
-                end;
+            unless (compilation-record-order-preserved?(new-cr*))
+              let n = size(new-cr*);
+              for (i from 0 below n)
+                let cr1 = new-cr*[i];
+                for (j from i + 1 below n,
+                     while: cr1.compilation-record-top-level-forms)
+                  let cr2 = new-cr*[j];
+                  if (cr2.compilation-record-top-level-forms &
+                        (cr2.compilation-record-sequence-number
+                           < cr1.compilation-record-sequence-number))
+                    retract-compilation-record-order(cr1, cr2);
+                  end;
+                end for;
               end for;
-            end for;
+            end unless;
             // Might be adding new source records, so defs no longer complete.
             ld.compiled-to-definitions? := #f;
           end dynamic-bind;

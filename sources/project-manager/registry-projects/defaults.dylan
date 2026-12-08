@@ -49,7 +49,7 @@ define function find-registries-internal
   let platform-personal-registries = #();
   let personal-path = lookup-personal-registries();
   personal-path &
-    map(method (path :: <directory-locator>)
+    do(method (path :: <directory-locator>)
           debug-out(#"project-manager",
                     "Making personal registries for %s",
                     as(<string>, path));
@@ -64,7 +64,7 @@ define function find-registries-internal
 
   let generic-system-registries = #();
   let platform-system-registries = #();
-  map(method (path :: <directory-locator>)
+  do(method (path :: <directory-locator>)
         debug-out(#"project-manager",
                   "Making system registries for %s",
                   as(<string>, path));

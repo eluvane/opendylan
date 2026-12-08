@@ -65,7 +65,7 @@ end function;
 
 define function match-body-part-strict (f* :: <fragment-list>)
  => (failure, after-f* :: <fragment-list>, first-part :: <fragment-list>)
-  let (f*-before, f*-after) = split-at-semicolon(f*);
+  let (f*-before, f*-after) = split-at-pattern-separator(f*, <semicolon-fragment>);
   if (f*-after)
     values(#f, f*-after, f*-before);
   else
@@ -81,7 +81,7 @@ end function;
 
 define function match-list-part-strict (f* :: <fragment-list>)
  => (failure, after-f* :: <fragment-list>, first-part :: <fragment-list>)
-  let (f*-before, f*-after) = split-at-comma(f*);
+  let (f*-before, f*-after) = split-at-pattern-separator(f*, <comma-fragment>);
   if (f*-after)
     values(#f, f*-after, f*-before);
   else
@@ -736,6 +736,28 @@ end function;
 
 //// Utils.
 
+// Callers treat an unsplit list as read-only.
+define function split-at-pattern-separator
+    (fragments :: <list>, separator :: <class>)
+ => (left :: <list>, right :: false-or(<list>))
+  local method split (remaining)
+    case
+      remaining == #()
+        => values(#(), #f);
+      remaining.head.object-class == separator
+        => values(#(), remaining.tail);
+      otherwise
+        => let (left, right) = split(remaining.tail);
+           if (right)
+             values(pair(remaining.head, left), right);
+           else
+             values(remaining, #f);
+           end if;
+    end case;
+  end method;
+  split(fragments)
+end function;
+
 define function split-at-semicolon
     (l :: <list>) => (left :: <list>, right :: false-or(<list>))
   local method split (l)
@@ -771,7 +793,7 @@ end function;
 define function split-at-semicolons (l :: <list>)
   collecting (parts)
     local method walk (l, count)
-      let (left, right) = split-at-semicolon(l);
+      let (left, right) = split-at-pattern-separator(l, <semicolon-fragment>);
       collect-into(parts, left);
       if (right)
         walk(right, count + 1)
@@ -817,7 +839,7 @@ end function;
 define function split-at-commas (l :: <list>)
   collecting (parts)
     local method walk (l, count)
-      let (left, right) = split-at-comma(l);
+      let (left, right) = split-at-pattern-separator(l, <comma-fragment>);
       collect-into(parts, left);
       if (right)
         walk(right, count + 1)

@@ -119,17 +119,18 @@ end method function-used-once?;
 
 define function function-reference-used-once?
     (ref :: <value-reference>) => (used-once? :: <boolean>);
-  local method user-count
-            (code :: <value-reference>) => (res :: <integer>)
-          let count :: <integer> = 0;
-          for (user in users(code))
-            unless (instance?(user, <initialize-closure>))
-              count := count + 1;
-            end unless;
-          end for;
-          count
-        end method;
-  user-count(ref) = 1
+  block (return)
+    let used? = #f;
+    for (user in users(ref))
+      unless (instance?(user, <initialize-closure>))
+        when (used?)
+          return(#f);
+        end;
+        used? := #t;
+      end;
+    end;
+    used?
+  end;
 end function;
 
 

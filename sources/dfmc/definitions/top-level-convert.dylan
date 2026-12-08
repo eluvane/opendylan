@@ -45,11 +45,26 @@ end method;
 //// Top-level conversion.
 
 define method top-level-convert* (parent, fragments :: <sequence>)
-  reduce(method (forms, fragment)
-           concatenate(forms, top-level-convert(parent, fragment))
-         end,
-         #(),
-         fragments)
+  let reversed-forms :: <list> = #();
+  // Keep the last nonempty conversion result as a shared tail.
+  let pending-forms :: <list> = #();
+  for (fragment in fragments)
+    let converted-forms = as(<list>, top-level-convert(parent, fragment));
+    unless (empty?(converted-forms))
+      for (form in pending-forms)
+        reversed-forms := pair(form, reversed-forms);
+      end for;
+      pending-forms := converted-forms;
+    end unless;
+  end for;
+  if (instance?(reversed-forms, <pair>))
+    let last-pair :: <pair> = reversed-forms;
+    let forms = reverse!(reversed-forms);
+    last-pair.tail := pending-forms;
+    forms
+  else
+    pending-forms
+  end if
 end method;
 
 define method top-level-convert (parent, fragment :: <fragment>)

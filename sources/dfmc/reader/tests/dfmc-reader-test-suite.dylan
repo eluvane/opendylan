@@ -74,6 +74,34 @@ define test test-token-after-comments-and-whitespace ()
   assert-instance?(<eof-marker>, get-token(lexer));
 end test;
 
+define test test-mixed-whitespace-ranges ()
+  let whitespace = "\t \f\r\n \t ";
+  let lexer = make-lexer(concatenate(whitespace, "x,\f"));
+  let fragment = get-token(lexer);
+  let location = fragment.fragment-source-location;
+  assert-equal("x", location.source-location-string);
+  assert-equal(#[2, 3], vector(location.source-location-start-line,
+                               location.source-location-start-column));
+  assert-instance?(<comma-fragment>, get-token(lexer));
+
+  let eof = get-token(lexer);
+  assert-instance?(<eof-marker>, eof);
+  let location = eof.fragment-source-location;
+  assert-equal(#[2, 6], vector(location.source-location-start-line,
+                               location.source-location-start-column));
+
+  block ()
+    get-token(make-lexer(concatenate(whitespace, "\0")));
+    assert-true(#f, "expected invalid token after whitespace");
+  exception (condition :: <invalid-token>)
+    let location = condition.condition-source-location;
+    assert-equal(#[2, 3], vector(location.source-location-start-line,
+                                 location.source-location-start-column));
+    assert-equal(#[2, 3], vector(location.source-location-end-line,
+                                 location.source-location-end-column));
+  end;
+end test;
+
 define test test-otherwise-transition ()
   expect-condition(<error>,
                    make-transition-table(vector(#(#"otherwise" . #"bar"),
@@ -136,6 +164,7 @@ define suite dfmc-reader-test-suite ()
   test test-token-column-boundaries;
   test test-token-line-boundaries;
   test test-token-after-comments-and-whitespace;
+  test test-mixed-whitespace-ranges;
   test test-otherwise-transition;
   test test-end-of-file-handling;
   test test-name-with-leading-numeric;

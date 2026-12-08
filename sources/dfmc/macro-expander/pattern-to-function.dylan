@@ -90,8 +90,7 @@ define method generate-rule-function (exp, rule-env, set, rule, more-rules)
   let pattern = rule-pattern(rule);
   let template-code = rule-compiled-template(rule);
   let binding-matches = compute-binding-matches(pattern);
-  let bound-names = compute-bound-variable-names(pattern);
-  let bound-names-size = size(bound-names);
+  let binding-count = size(binding-matches);
   let match-code = generate-body-pattern-function(pattern);
   let more-match-code
     = generate-rules-function(exp, rule-env, set, more-rules);
@@ -100,8 +99,8 @@ define method generate-rule-function (exp, rule-env, set, rule, more-rules)
         (exp, rule-env, set, binding-matches);
   method (_f*_)
     // format-out("Trying main rule\n");
-    let env = make(<simple-object-vector>, size: bound-names-size);
-    // format-out("Bound names: %=\n", bound-names);
+    let env = make(<simple-object-vector>, size: binding-count);
+    // format-out("Bound names: %=\n", map(match-variable-name, binding-matches));
     let failure = match-code(env, _f*_);
     // format-out("Matched: failure = %=, env = %=\n", failure, env);
     if (failure)

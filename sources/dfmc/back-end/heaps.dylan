@@ -636,12 +636,14 @@ define method trace-heap-from-roots (heap :: <model-heap>, #key incoming? = #f)
   // is only a problem in the Dylan library, which has no external
   // references, external reference repeated sizes are still recorded
   // as we go along.
-  for (object in heap-defined-object-sequence(heap))
-    // HACK: THIS SHOULD BE A SUBCLASS OF A CATEGORY THAT IS NOT A MODEL
-    unless (instance?(object, <&iep>))
-      record-repeated-size(heap, object);
-    end unless;
-  end;
+  when (heap.heap-record-repeated-object-sizes?)
+    for (object in heap-defined-object-sequence(heap))
+      // HACK: THIS SHOULD BE A SUBCLASS OF A CATEGORY THAT IS NOT A MODEL
+      unless (instance?(object, <&iep>))
+        record-repeated-size(heap, object);
+      end unless;
+    end;
+  end when;
 end method;
 
 define method element-compile-stage-only? (e :: <module-binding>)

@@ -1743,11 +1743,10 @@ define method check-call-compatibility
         // break("Unbalanced!");
         return(#f);
       end;
-      let key-arg-te* = copy-sequence(arg-te*, start: fixed-count);
       let symbol-class = dylan-value(#"<symbol>");
       collecting (non-symbol-te*)
-        for (i :: <integer> from 0 below key-arg-count by 2)
-          let key-te = key-arg-te*[i];
+        for (i :: <integer> from fixed-count below supplied-count by 2)
+          let key-te = arg-te*[i];
           if (guaranteed-disjoint?(key-te, symbol-class))
             collect-into(non-symbol-te*, key-te);
           end;

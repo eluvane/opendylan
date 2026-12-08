@@ -49,6 +49,7 @@ define function conditions-for (description :: <library-description>,
                                       print-conditions? = #t)
  => (warning-count, serious-warning-count, error-count, ignored-count);
   let cond-tab = description.library-conditions-table;
+  let object-table? = object-class(cond-tab) == <object-table>;
   let (ignored-count, error-count, serious-warning-count, warning-count)
     = values(0, 0, 0, 0);
   let print-context = #f;
@@ -90,9 +91,17 @@ define function conditions-for (description :: <library-description>,
   for (cr in description.library-description-compilation-records)
     print-context := cr;
     dump(cr);
-    if (cr.compilation-record-top-level-forms)
-      for (tlf in cr.compilation-record-top-level-forms) dump(tlf) end
-    end
+    // The forms slot can force database reads even with no conditions to print.
+    let forms = cr.compilation-record-top-level-forms;
+    when (forms)
+      unless (object-table?
+                & instance?(forms, <simple-object-vector>)
+                & empty?(cond-tab))
+        for (tlf in forms)
+          dump(tlf);
+        end for;
+      end unless;
+    end when;
   end for;
 
   when (summary?)
