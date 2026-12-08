@@ -232,6 +232,21 @@ define test test-dispatch-keyword-arguments ()
                                         #[1, #"b", #"c", #"marker", #"supplied"]));
 end test;
 
+define macro wildcard-prefix-match
+  { wildcard-prefix-match (?prefix:* ending-with ?last:token) }
+    => { vector(?prefix ?last) }
+  { wildcard-prefix-match (?unmatched:*) }
+    => { #f }
+end macro;
+
+define test test-wildcard-prefix-match ()
+  let ending-with = 20;
+  assert-equal(#[10, 20, 30],
+               wildcard-prefix-match(10, ending-with, ending-with 30));
+  assert-equal(#[30], wildcard-prefix-match(ending-with 30));
+  assert-false(wildcard-prefix-match(10, 20));
+end test;
+
 define compiler-test reference
   = #{ i=(1, 1) & p=(#f, #f) & p=(#t, #t)
        /* & p=(\+, \+) & p=(#[1], #[1]) */ };

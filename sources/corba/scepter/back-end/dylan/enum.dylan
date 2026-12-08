@@ -14,23 +14,19 @@ define method initialize (enum :: <dim-enum>, #key node :: <ast-enum>)
   enum.dim-type-members := map(compose(map-to-dylan-symbol, declarator-local-name), scope-declarators(node));
 end method;
 
-define method emit-typecode-class-name (stream :: <stream>, enum :: <dim-enum>)
- => ()
+define method emit-typecode-class-name (stream :: <stream>, enum :: <dim-enum>) => ()
   format(stream, "<enum-typecode>");
 end method;
 
-define method emit-typecode-member (stream :: <stream>, symbol :: <string>)
- => ()
+define method emit-typecode-member (stream :: <stream>, symbol :: <string>) => ()
   format(stream, symbol);
 end method;
 
-define method make-dim (node :: <ast-enum>)
- => (model :: <dim-enum>)
+define method make-dim (node :: <ast-enum>) => (model :: <dim-enum>)
   make(<dim-enum>, node: node);
 end method;
 
-define method protocol-exports (enum :: <dim-enum>)
- => (exports :: <sequence>)
+define method protocol-exports (enum :: <dim-enum>) => (exports :: <sequence>)
   vector(dim-type-native-type(enum),
 	 concatenate(dim-type-prefix(enum), "successor"),
 	 concatenate(dim-type-prefix(enum), "predecessor"),

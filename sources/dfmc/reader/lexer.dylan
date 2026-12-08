@@ -782,8 +782,8 @@ end method hex-escape-character;
 // just after the start delimiter (", #", #r", """, etc) and epos points to the first
 // character of the end delimiter.
 define method decode-string
-    (source-location :: <lexer-source-location>, bpos :: <integer>,
-     epos :: <integer>, escapes? :: <boolean>)
+    (source-location :: <lexer-source-location>, contents :: <byte-vector>,
+     bpos :: <integer>, epos :: <integer>, escapes? :: <boolean>)
  => (string :: <byte-string>, newline-count :: <integer>)
   local
     method warn (format-string, #rest format-args)
@@ -889,7 +889,6 @@ define method decode-string
       end;
       line
     end method;
-  let contents = source-location.source-location-record.contents;
   let parts = split(contents, find-line-break, start: bpos, end: epos);
   select (parts.size)
     1 =>
@@ -1154,7 +1153,27 @@ define function extract-string-contents
   else
     let bpos = start + dq-start-count + prefix-length;
     let epos = _end - dq-start-count;
-    decode-string(source-location, bpos, epos, escapes?)
+    let contents :: <byte-vector> = source-location.source-location-record.contents;
+    // The lexer rejects CR and LF in strings delimited by one double quote.
+    let plain?
+      = dq-start-count == 1
+          & block (special-character)
+              for (pos from bpos below epos)
+                let code = contents[pos];
+                if (code == $tab-code | (escapes? & code == $escape-code))
+                  special-character(#f);
+                end;
+              end;
+              #t
+            end;
+    if (plain?)
+      let length = epos - bpos;
+      let string = make(<byte-string>, size: length);
+      copy-bytes(string, 0, contents, bpos, length);
+      string
+    else
+      decode-string(source-location, contents, bpos, epos, escapes?)
+    end
   end
 end function;
 

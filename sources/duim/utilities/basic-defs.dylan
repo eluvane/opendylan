@@ -227,8 +227,7 @@ end method position;
 /// Array hacking
 
 // Makes and fills a 2d-array from contents, which is a sequence of sequences
-define method make-array-from-contents
-    (contents :: <sequence>) => (array :: <array>)
+define method make-array-from-contents (contents :: <sequence>) => (array :: <array>)
   let nrows :: <integer> = size(contents);
   let ncols :: <integer> = reduce(method (v, x) max(v, size(x)) end, 0, contents);
   let array :: <array>   = make(<array>, dimensions: list(nrows, ncols));

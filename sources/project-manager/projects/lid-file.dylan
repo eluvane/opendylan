@@ -36,11 +36,6 @@ define function read-file-library-description-internal
     block ()
       let properties = read-file-header(location);
       let lid-entry = element(properties, #"lid", default: #f);
-      local method merge-properties(p1, p2)
-              do(method (key) p2[key] := p1[key] end,
-                 key-sequence(p1));
-              p2
-            end;
 
       if (lid-entry)
         let original-file
@@ -48,7 +43,10 @@ define function read-file-library-description-internal
                  directory: location.locator-directory,
                  name:      lid-entry.first);
         let original-properties = read-file-library-description-internal(original-file);
-        merge-properties(properties, original-properties)
+        for (value keyed-by key in properties)
+          original-properties[key] := value;
+        end;
+        original-properties
       else
         properties
       end;

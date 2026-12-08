@@ -204,9 +204,7 @@ end method;
 define method output-compiled-lambda
     (be :: <harp-back-end>, outputter :: <harp-print-outputter>,
      item :: <fully-compiled-lambda>,
-     #key section = #"code",
-     #all-keys)
-    => ()
+     #key section = #"code", #all-keys) => ()
   let stream = outputter.outputter-stream;
   let name = item.lambda-name;
   unless (section == #"code")

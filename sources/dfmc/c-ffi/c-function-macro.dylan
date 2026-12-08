@@ -349,8 +349,7 @@ end;
 
 
 
-define method c-function-parse-input-output-parameters
-    (name, specs :: <sequence>)
+define method c-function-parse-input-output-parameters (name, specs :: <sequence>)
  => (dylan-function-parameter-list :: <stretchy-vector>,
      dylan-function-extra-returns-list :: <stretchy-vector>,
      stack-allocation-heads :: <stretchy-vector>,

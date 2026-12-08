@@ -7,8 +7,7 @@ Warranty:     Distributed WITHOUT WARRANTY OF ANY KIND
 
 define constant $project-file-format-version = 2;
 
-define function lid-project-build-settings
-    (p :: <lid-project>)
+define function lid-project-build-settings (p :: <lid-project>)
  => (executable :: false-or(<string>),
      base-address,
      debug-command :: false-or(<string>),
@@ -50,8 +49,7 @@ end function lid-project-build-settings;
 /// put those entries of the "deeper" used libraries before those of the "shallower"
 /// libraries.  (I.e., if A uses B and C, B uses D, and C uses D and E, the order of
 /// C libraries should be from D, B, E, C, A.)
-define function all-c-libraries
-    (project :: <lid-project>)
+define function all-c-libraries (project :: <lid-project>)
  => (c-libraries :: <sequence>)
   let all-c-libraries = make(<stretchy-vector>);
   local method doit (p)
@@ -71,18 +69,13 @@ end function all-c-libraries;
 
 // This is a define method and out here rather than a local method in
 // the above to work around an emulator bug in #all-keys handling.
-define method ldbs-c-libraries
-    (#key c-libraries = #(), #all-keys)
+define method ldbs-c-libraries (#key c-libraries = #(), #all-keys)
  => (c-libraries :: <sequence>)
   c-libraries
 end method ldbs-c-libraries;
 
 define function save-source-files-list-in-lid (p :: <lid-project>, stream :: <stream>)
-  save-list-value(stream, #"Files",
-                  map(method (l)
-                        locator-base(l)
-                      end,
-                      p.project-source-files))
+  save-list-value(stream, #"Files", map(locator-base, p.project-source-files))
 end function save-source-files-list-in-lid;
 
 define method save-source-files-in-hdp (p :: <user-project>, stream :: <stream>)
@@ -133,8 +126,7 @@ end method project-relative-file;
 define method project-relative-file
     (project :: <user-project>, file :: <file-locator>)
  => (relative-file :: <string>)
-  let project-directory = project.user-disk-project-file.locator-directory;
-  convert-path-to-relative(file, project-directory)
+  convert-path-to-relative(file, project.user-disk-project-file.locator-directory)
 end method project-relative-file;
 
 define function save-lid-info

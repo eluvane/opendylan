@@ -9,8 +9,7 @@ Warranty:     Distributed WITHOUT WARRANTY OF ANY KIND
 
 define function make-id () => (id :: <REFGUID>);
   let id-ptr :: <REFGUID> = make(<REFGUID>);
-  let status = CoCreateGuid(id-ptr);
-  check-ole-status(status, "CoCreateGuid", $null-interface);
+  check-ole-status(CoCreateGuid(id-ptr), "CoCreateGuid", $null-interface);
   id-ptr
 end make-id;
 
@@ -23,8 +22,7 @@ end make-id-string;
 
 define function show-ids (n :: <integer>) => ();
   for (i from 0 below n)
-    let id = make-id-string();
-    format-out(" \"%s\"\n", id);
+    format-out(" \"%s\"\n", make-id-string());
   end for;
 end show-ids;
 

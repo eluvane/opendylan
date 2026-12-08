@@ -199,19 +199,14 @@ define method compute-aggregate-size
 end;
 
 define method compute-aggregate-field-offset
-    (raw-type :: <union-aggregate-raw-type>,
-     field :: <integer>)
- => (byte-offset :: <integer>, bit-offset :: <integer>,
-     bit-size :: <integer>);
+    (raw-type :: <union-aggregate-raw-type>, field :: <integer>)
+ => (byte-offset :: <integer>, bit-offset :: <integer>, bit-size :: <integer>);
   values(0, 0, 0);
 end;
 
 define method compute-aggregate-field-offset
-    (raw-type :: <struct-aggregate-raw-type>,
-     field-index :: <integer>)
- => (byte-offset :: <integer>,
-     bit-offset :: <integer>,
-     bit-size :: <integer>);
+    (raw-type :: <struct-aggregate-raw-type>, field-index :: <integer>)
+ => (byte-offset :: <integer>, bit-offset :: <integer>, bit-size :: <integer>);
   let fields = raw-type.raw-fields;
   if (field-index = 0)
     values(0, 0, field-width(fields[0]))

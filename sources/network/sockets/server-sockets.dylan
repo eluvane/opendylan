@@ -49,9 +49,8 @@ define method accept
   end with-lock;
 end method;
 
-define open generic client-class-for-server
-    (server-socket :: <server-socket>)
-=> (class :: subclass(<socket>));
+define open generic client-class-for-server (server-socket :: <server-socket>)
+ => (class :: subclass(<socket>));
 
 define method close (the-server :: <server-socket>, #rest keys, #key) => ()
   let manager = current-socket-manager();

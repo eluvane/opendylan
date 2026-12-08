@@ -169,8 +169,7 @@ end MAKEWORD;
 
 // Macros in "winnt.h":
 
-define inline function MAKELANGID(p :: <U16>, s :: <U16>)
-  => (value :: <integer>);
+define inline function MAKELANGID(p :: <U16>, s :: <U16>) => (value :: <integer>);
    logior( ash(s, 10), p)
 end MAKELANGID;
 

@@ -42,8 +42,7 @@ end method IPersistStorage/InitNew;
 define open generic OLE-part-init-new (obj);
 
 // default method:
-define method OLE-part-init-new (obj :: <basic-ole-server>)
- => (status :: <HRESULT>);
+define method OLE-part-init-new (obj :: <basic-ole-server>) => (status :: <HRESULT>);
   $E-NOTIMPL
 end;
 
@@ -287,16 +286,14 @@ define method istream-write-integer( stream :: <LPSTREAM>,
   check-istream-status(status, "IStream/Write", stream, count, $long-size);
 end method;
 
-define method istream-read-integer( stream :: <LPSTREAM> )
- => value :: <ffi-integer>;
+define method istream-read-integer( stream :: <LPSTREAM> ) => value :: <ffi-integer>;
   let ( status, value, count ) = IStream/Read-integer( stream );
   check-istream-status(status, "IStream/Read-integer",
 		       stream, count, $long-size);
   value
 end method;
 
-define method istream-read-int16( stream :: <LPSTREAM> )
- => value :: <integer>;
+define method istream-read-int16( stream :: <LPSTREAM> ) => value :: <integer>;
   let ( status, value, count ) = IStream/Read-int16( stream );
   check-istream-status(status, "IStream/Read-int16",
 		       stream, count, $short-size);
@@ -317,8 +314,7 @@ define method istream-write-float( stream :: <LPSTREAM>,
   values()
 end method;
 
-define method istream-read-float( stream :: <LPSTREAM> )
- => value :: <single-float>;
+define method istream-read-float( stream :: <LPSTREAM> ) => value :: <single-float>;
   with-stack-structure( float-ptr :: <C-float*> )
     let ( status, count ) = IStream/Read(stream, float-ptr, $float-size );
     check-istream-status(status, "istream-read-float",
@@ -344,8 +340,7 @@ define method istream-write-string( stream :: <LPSTREAM>,
   values()
 end method;
 
-define method istream-read-string( stream :: <LPSTREAM> )
- => value :: <string>;
+define method istream-read-string( stream :: <LPSTREAM> ) => value :: <string>;
 
   let string-length :: <integer> = istream-read-integer(stream);
   if ( string-length = 0 )
@@ -380,7 +375,6 @@ define method istream-rewrite( stream :: <LPSTREAM> ) => ();
   status := IStream/Seek(stream, $large-zero,
 			 $STREAM-SEEK-SET, $NULL-ULARGE-INTEGER);
   check-ole-status(status, "IStream/Seek", stream);
-  values()
 end method;
 
 define function check-istream-status (status :: <HRESULT>,

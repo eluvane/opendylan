@@ -308,8 +308,7 @@ define class <proper-list-fragment> (<list-fragment>) end;
 
 define inline method initialize (f :: <proper-list-fragment>, #key)
   unless (fragment-value(f))
-    fragment-value(f)
-      := map-as(<list>, fragment-value, fragment-elements(f));
+    fragment-value(f) := map-as(<list>, fragment-value, fragment-elements(f));
   end unless;
 end method;
 
@@ -333,8 +332,7 @@ define class <vector-fragment> (<literal-sequence-fragment>) end;
 
 define inline method initialize (f :: <vector-fragment>, #key)
   unless (fragment-value(f))
-    fragment-value(f)
-      := map-as(<vector>, fragment-value, fragment-elements(f));
+    fragment-value(f) := map-as(<vector>, fragment-value, fragment-elements(f));
   end unless;
 end method;
 

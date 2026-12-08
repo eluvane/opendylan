@@ -14,6 +14,7 @@ define class <editing-mixin> (<object>) end;
 define class <scrollable-pane> (<pane>, <scrolling-mixin>) end;
 define class <editable-pane> (<pane>, <editing-mixin>) end;
 define class <editable-scrollable-pane> (<scrollable-pane>, <editable-pane>) end;
+define class <specialized-pane> (<editable-scrollable-pane>) end;
 
 define test pane-linearization ()
   let res = vector(<pane>, <object>);
@@ -50,7 +51,10 @@ define test c3-linearization ()
                    <scrollable-pane>, <editable-pane>, <pane>,
                    <scrolling-mixin>, <editing-mixin>,
                    <object>);
-  check-equal("C3 linearization paper example works", res, <editable-scrollable-pane>.all-superclasses)
+  check-equal("C3 linearization paper example works", res, <editable-scrollable-pane>.all-superclasses);
+  check-equal("Single inheritance preserves the parent's C3 order",
+              concatenate(vector(<specialized-pane>), res),
+              <specialized-pane>.all-superclasses)
 end;
 
 define test limited-is-limited ()

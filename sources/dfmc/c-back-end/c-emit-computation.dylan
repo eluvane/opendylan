@@ -847,14 +847,12 @@ define method emit-transfer
            end for;
          elseif (lhs.required-values < rhs.required-values)
            for (i from lhs.required-values below rhs.required-values)
-             if (i == 0)
-               if (lhs ~== $global-all-rest)
-                 format-emit(b, s, d, "\t#@;\n", mv-temp-lhs(lhs, i),
-                   mv-temp-ref(rhs, i));
-               end if;
-             else
+             if (i ~== 0)
                format-emit(b, s, d, "\t~(~, @);\n",
                  $mv-set-element-string, i, mv-temp-ref(rhs, i));
+             elseif (lhs ~== $global-all-rest)
+               format-emit(b, s, d, "\t#@;\n",
+                 mv-temp-lhs(lhs, i), mv-temp-ref(rhs, i));
              end if;
            end for;
          end if;
@@ -865,26 +863,22 @@ define method emit-transfer
     rhs.rest-values? & lhs.rest-values?
       => if (rhs.required-values < lhs.required-values)
            for (i from rhs.required-values below lhs.required-values)
-             if (i == 0)
-               if (rhs ~== $global-all-rest)
-                 format-emit(b, s, d, "\t#@;\n", mv-temp-lhs(lhs, i),
-                   mv-temp-ref(rhs, i));
-               end if;
-             else
+             if (i ~== 0)
                format-emit(b, s, d, "\t#~(~);\n", mv-temp-lhs(lhs, i),
                  $mv-get-element-string, i);
+             elseif (rhs ~== $global-all-rest)
+               format-emit(b, s, d, "\t#@;\n",
+                 mv-temp-lhs(lhs, i), mv-temp-ref(rhs, i));
              end if;
            end for;
          elseif (lhs.required-values < rhs.required-values)
            for (i from lhs.required-values below rhs.required-values)
-             if (i == 0)
-               if (lhs ~== $global-all-rest)
-                 format-emit(b, s, d, "\t#@;\n", mv-temp-lhs(lhs, i),
-                   mv-temp-ref(rhs, i));
-               end if;
-             else
+             if (i ~== 0)
                format-emit(b, s, d, "\t~(~, @);\n",
                  $mv-set-element-string, i, mv-temp-ref(rhs, i));
+             elseif (lhs ~== $global-all-rest)
+               format-emit(b, s, d, "\t#@;\n",
+                 mv-temp-lhs(lhs, i), mv-temp-ref(rhs, i));
              end if;
            end for;
          end if;
@@ -893,14 +887,12 @@ define method emit-transfer
     rhs.rest-values? & (~ lhs.rest-values?)
       => if (rhs.required-values < lhs.required-values)
            for (i from rhs.required-values below lhs.required-values)
-             if (i == 0)
-               if (rhs ~== $global-all-rest)
-                 format-emit(b, s, d, "\t#@;\n", mv-temp-lhs(lhs, i),
-                   mv-temp-ref(rhs, i));
-               end if;
-             else
+             if (i ~== 0)
                format-emit(b, s, d, "\t#~(~);\n", mv-temp-lhs(lhs, i),
                  $mv-get-element-string, i);
+             elseif (rhs ~== $global-all-rest)
+               format-emit(b, s, d, "\t#@;\n",
+                 mv-temp-lhs(lhs, i), mv-temp-ref(rhs, i));
              end if;
            end for;
          end if;

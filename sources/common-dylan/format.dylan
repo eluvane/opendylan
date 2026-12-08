@@ -741,8 +741,7 @@ define function print-method
   print-string(buffer, "}");
 end function print-method;
 
-define method print-signature
-    (buffer :: <string-buffer>, fun :: <function>)
+define method print-signature (buffer :: <string-buffer>, fun :: <function>)
  => ()
   let specializers = function-specializers(fun);
   let (_, rest?, keywords) = function-arguments(fun);
@@ -751,8 +750,7 @@ define method print-signature
                            value-types, values-rest);
 end method print-signature;
 
-define method print-signature
-    (buffer :: <string-buffer>, sig :: <signature>)
+define method print-signature (buffer :: <string-buffer>, sig :: <signature>)
  => ()
   local method maybe-copy-sig-types
             (v :: <vector>, n :: <integer>)
@@ -871,30 +869,24 @@ define method print-specializer
   let members = type-union-members(type);
   select (classify-type-union(type))
     #"normal" =>
-      begin
-        print-string(buffer, "type-union(");
-        print-elements(buffer, members, print-function: print-specializer);
-        print-string(buffer, ")");
-      end;
+      print-string(buffer, "type-union(");
+      print-elements(buffer, members, print-function: print-specializer);
+      print-string(buffer, ")");
     #"false-or" =>
-      begin
-        local method not-singleton-false (m)
-                ~instance?(m, <singleton>) | m.singleton-object ~= #f
-              end;
-        let non-false-members = choose(not-singleton-false, members);
-        print-string(buffer, "false-or(");
-        print-elements(buffer, non-false-members, print-function: print-specializer);
-        print-string(buffer, ")");
+      local method not-singleton-false (m)
+        ~instance?(m, <singleton>) | m.singleton-object ~= #f
       end;
+      let non-false-members = choose(not-singleton-false, members);
+      print-string(buffer, "false-or(");
+      print-elements(buffer, non-false-members, print-function: print-specializer);
+      print-string(buffer, ")");
     #"one-of" =>
-      begin
-        local method print-singleton-value (buffer :: <string-buffer>, m :: <singleton>)
-                print-unique-name(buffer, m.singleton-object);
-              end;
-        print-string(buffer, "one-of(");
-        print-elements(buffer, members, print-function: print-singleton-value);
-        print-string(buffer, ")");
+      local method print-singleton-value (buffer :: <string-buffer>, m :: <singleton>)
+        print-unique-name(buffer, m.singleton-object);
       end;
+      print-string(buffer, "one-of(");
+      print-elements(buffer, members, print-function: print-singleton-value);
+      print-string(buffer, ")");
   end select;
 end method print-specializer;
 

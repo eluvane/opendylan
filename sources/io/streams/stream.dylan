@@ -307,17 +307,13 @@ end method stream-sequence-class;
 
 /// Stream locking
 
-define open generic stream-locked?
-    (stream :: <stream>) => (locked? :: <boolean>);
+define open generic stream-locked? (stream :: <stream>) => (locked? :: <boolean>);
 
-define method stream-locked?
-    (stream :: <stream>) => (locked? :: <boolean>)
-  stream-lock(stream)
-   & stream-lock(stream).owned?
+define method stream-locked? (stream :: <stream>) => (locked? :: <boolean>)
+  stream-lock(stream) & stream-lock(stream).owned?
 end method stream-locked?;
 
-define open generic lock-stream
-    (stream :: <stream>) => ();
+define open generic lock-stream (stream :: <stream>) => ();
 
 define method lock-stream (stream :: <stream>) => ()
   when (stream-lock(stream))
@@ -325,8 +321,7 @@ define method lock-stream (stream :: <stream>) => ()
   end when;
 end method lock-stream;
 
-define open generic unlock-stream
-    (stream :: <stream>) => ();
+define open generic unlock-stream (stream :: <stream>) => ();
 
 define method unlock-stream (stream :: <stream>) => ()
   when (stream-lock(stream))

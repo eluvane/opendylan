@@ -11,8 +11,7 @@ Warranty:     Distributed WITHOUT WARRANTY OF ANY KIND
 // https://opendylan.org/documentation/getting-started-ide/coloring.html
 
 // No type declarations except for the input sequence, v.
-define method sequence-quicksort
-    (v :: <sequence>) => (sorted-v :: <sequence>)
+define method sequence-quicksort (v :: <sequence>) => (sorted-v :: <sequence>)
   local method exchange (m, n) => ()
 	  let t = v[m];
 	  v[m] := v[n];
@@ -44,15 +43,13 @@ define method sequence-quicksort
 end method sequence-quicksort;
 
 // With type declarations for the sequence and its indices.
-define method sequence-quicksort-typed
-    (v :: <sequence>) => (sorted-v :: <sequence>)
+define method sequence-quicksort-typed (v :: <sequence>) => (sorted-v :: <sequence>)
   local method exchange (m :: <integer>, n :: <integer>) => ()
 	  let t = v[m];
 	  v[m] := v[n];
 	  v[n] := t
 	end method exchange,
-        method partition
-            (lo :: <integer>, hi :: <integer>, x)
+        method partition (lo :: <integer>, hi :: <integer>, x)
          => (i :: <integer>, j :: <integer>)
 	  let i :: <integer>
             = for (i :: <integer> from lo to hi, while: v[i] < x)
@@ -90,8 +87,7 @@ define method integer-vector-quicksort
 	  v[m] := v[n];
 	  v[n] := t
 	end method exchange,
-        method partition
-            (lo :: <integer>, hi :: <integer>, x :: <integer>)
+        method partition (lo :: <integer>, hi :: <integer>, x :: <integer>)
          => (i :: <integer>, j :: <integer>)
 	  let i :: <integer>
 	    = for (i :: <integer> from lo to hi, while: v[i] < x)

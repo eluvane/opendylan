@@ -7,6 +7,7 @@ define suite dfmc-test-suite ()
   test test-float-division-cleanup;
   test test-local-rest-values;
   test test-dispatch-keyword-arguments;
+  test test-wildcard-prefix-match;
   test test-limited-integer-closures;
   test test-limited-integer-locals;
   suite block-exception-suite;

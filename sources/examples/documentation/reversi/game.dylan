@@ -14,16 +14,14 @@ define variable *changed2?* :: <boolean> = #f;
 define constant <player> = one-of(#"black", #"white");
 define constant <piece>  = false-or(<player>);
 
-define method name-for-player
-    (player :: <player>) => (name :: <string>)
+define method name-for-player (player :: <player>) => (name :: <string>)
   select (player)
     #"white" => "White";
     #"black" => "Black";
   end
 end method name-for-player;
 
-define method other-player
-    (player :: <player>) => (other-player :: <player>)
+define method other-player (player :: <player>) => (other-player :: <player>)
   select (player)
     #"white" => #"black";
     #"black" => #"white";
@@ -61,8 +59,7 @@ define method initialize (board :: <reversi-board>, #key) => ()
     := make(<vector>, size: reversi-board-no-of-squares(board));
 end method initialize;
 
-define method initial-pieces
-    (board :: <reversi-board>) => (pieces :: <sequence>)
+define method initial-pieces (board :: <reversi-board>) => (pieces :: <sequence>)
   let last-pos = floor/(reversi-board-size(board), 2);
   let first-pos = last-pos - 1;
   vector
@@ -131,11 +128,8 @@ define method in-corner-region?
  => (corner-region? :: <boolean>)
   let (x, y) = square-number-to-coordinate(board, square);
   let size = reversi-board-size(board);
-  case
-    x < 2 | x > size - 3 => #t;
-    y < 2 | y > size - 3 => #t;
-    otherwise            => #f;
-  end
+  x < 2 | x > size - 3
+    | y < 2 | y > size - 3
 end method in-corner-region?;
 
 define method next-to-corner-square?
@@ -191,8 +185,7 @@ define method map-over-squares-in-direction
   for (x from row + x-offset by x-offset,
        y from col + y-offset by y-offset,
        while: x >= 0 & x < size & y >= 0 & y < size)
-    let square = coordinate-to-square-number(board, x, y);
-    procedure(square);
+    procedure(coordinate-to-square-number(board, x, y));
   end
 end method map-over-squares-in-direction;
 

@@ -743,7 +743,8 @@ define method compute-source-record-top-level-forms (cr :: <compilation-record>)
       dynamic-bind (*demand-load-library-only?* = if (module) #t else #f end)
         let cr-name = source-record-module-name(sr);
         with-input-from-source-record (stream = sr)
-          local method read (state, record-forms)
+          local method read (state, record-forms :: <list>,
+                             last-fragment-forms :: <list>)
             let (fragment, new-state) = read-top-level-fragment(cr, state);
             let fragment-forms
               = if (fragment)
@@ -751,7 +752,16 @@ define method compute-source-record-top-level-forms (cr :: <compilation-record>)
                 else
                   #()
                 end;
-            let record-forms = concatenate!(record-forms, fragment-forms);
+            let new-forms = as(<list>, fragment-forms);
+            unless (empty?(new-forms))
+              if (empty?(last-fragment-forms))
+                record-forms := new-forms;
+              else
+                // The last nonempty fragment is a suffix of record-forms.
+                concatenate!(last-fragment-forms, new-forms);
+              end if;
+              last-fragment-forms := new-forms;
+            end unless;
             // If we've come across a namespace definition and we're in
             // an undefined module context, switch to the module if it's
             // now become defined.
@@ -765,7 +775,7 @@ define method compute-source-record-top-level-forms (cr :: <compilation-record>)
                 module := new-module;
               end;
               // Continue reading.
-              read(new-state, record-forms);
+              read(new-state, record-forms, last-fragment-forms);
             elseif (~module)
               // The first things we see in an undefined module context
               // must all be namespace defining forms. Empty the source
@@ -776,7 +786,7 @@ define method compute-source-record-top-level-forms (cr :: <compilation-record>)
               values(#f, #());
             elseif (fragment)
               // Continue reading.
-              read(new-state, record-forms);
+              read(new-state, record-forms, last-fragment-forms);
             else
               // Stop.
               values(new-state, record-forms);
@@ -794,7 +804,7 @@ define method compute-source-record-top-level-forms (cr :: <compilation-record>)
           // install and (2) add a cr-inconsistent flag and retract cr if
           // aborted, instead of invalidating the whole library.
           with-inconsistent-definitions (current-library-description())
-            let (final-state, record-forms) = read(#f, #());
+            let (final-state, record-forms) = read(#f, #(), #());
             compilation-record-top-level-forms(cr) := record-forms;
             compilation-record-source-line-count(cr)
               := (final-state & source-lines-read(final-state)) | 0;

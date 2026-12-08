@@ -68,8 +68,7 @@ define method HIWORD ( n :: <machine-word> ) => value :: <integer>;
   as(<integer>, u%shift-right(n, 16))
 end HIWORD;
 
-define method MAKELONG (wLow :: <integer>,
-                        wHigh :: <integer>)
+define method MAKELONG (wLow :: <integer>, wHigh :: <integer>)
  => value :: <ffi-integer-or-machine-word>;
   let low :: <integer> = logand(wLow, #xFFFF);
   if ( wHigh > #x0FFF | wHigh < 0 )

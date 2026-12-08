@@ -378,17 +378,14 @@ define function ocx-background-property-setter
 end;
 
 define function dispatch-drawing-medium ( dispatch :: <ocx-dispatch> )
-  let doc-sheet = dispatch.dispatch-doc-sheet;
-  let ( gadget, drawing-sheet ) = find-gadget(doc-sheet);
+  let (gadget, drawing-sheet) = find-gadget(dispatch.dispatch-doc-sheet);
   drawing-sheet.duim/sheet-medium
 end;
 
-define function get-ocx-color
-    ( dispatch :: <ocx-dispatch>, getter :: <function> )
+define function get-ocx-color (dispatch :: <ocx-dispatch>, getter :: <function>)
  => ( color :: <integer> );
   let medium = dispatch-drawing-medium(dispatch);
-  let duim-color = getter(medium);
-  duim/color->native-color(duim-color, medium)
+  duim/color->native-color(getter(medium), medium)
 end;
 
 define function set-ocx-color
@@ -397,8 +394,7 @@ define function set-ocx-color
   let medium = dispatch-drawing-medium(dispatch);
   let obj :: <DUIM-OLE-server> = dispatch.controlling-unknown;
   let native-color = OLE-util-translate-color(obj, ole-color);
-  let duim-color = duim/native-color->color(native-color, medium);
-  setter(duim-color, medium);
+  setter(duim/native-color->color(native-color, medium), medium);
   ole-color
 end;
 

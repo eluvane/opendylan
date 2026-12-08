@@ -223,15 +223,12 @@ define method mvt-transfer-values! (from, to) => ()
   end if;
 end method;
 
-define generic multiple-values?
-    (t :: <value-reference>) => (boolean :: <boolean>);
+define generic multiple-values? (t :: <value-reference>) => (boolean :: <boolean>);
 
-define method multiple-values?
-    (t :: <value-reference>) => (boolean :: <boolean>);
+define method multiple-values? (t :: <value-reference>) => (boolean :: <boolean>);
   #f
 end method multiple-values?;
 
-define method multiple-values? (t :: <multiple-value-temporary>)
- => (boolean :: <boolean>);
+define method multiple-values? (t :: <multiple-value-temporary>) => (boolean :: <boolean>);
   #t
 end method multiple-values?;

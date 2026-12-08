@@ -648,8 +648,7 @@ define method repaint-children
   end
 end method repaint-children;
 
-define method queue-repaint
-    (sheet :: <sheet>, region :: <region>) => ()
+define method queue-repaint (sheet :: <sheet>, region :: <region>) => ()
   let _port = port(sheet);
   when (_port)
     do-queue-repaint(_port, sheet, region)

@@ -82,8 +82,7 @@ define method lookup-limited-collection-concrete-class
   block (return)
     if (instance?(element-type, <&limited-integer>))
       for (limited-integer-mapping in limited-limited-integer-element-type-mappings(mappings))
-        let limited-integer-min-max
-          = head(limited-integer-mapping);
+        let limited-integer-min-max = head(limited-integer-mapping);
         let limited-integer
           = ^limited-integer(min: head(limited-integer-min-max), max: tail(limited-integer-min-max));
         when (^subtype?(element-type, limited-integer))

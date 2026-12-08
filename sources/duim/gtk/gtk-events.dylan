@@ -40,8 +40,7 @@ define method handle-gtk-destroy-event
 end method handle-gtk-destroy-event;
 
 define method handle-gtk-motion-event
-    (sheet :: <sheet>, event :: <GdkEventMotion>)
- => (handled? :: <boolean>)
+    (sheet :: <sheet>, event :: <GdkEventMotion>) => (handled? :: <boolean>)
   let _port = port(sheet);
   when (_port)
     ignoring("motion modifiers");
@@ -126,8 +125,7 @@ define function gtk-detail->duim-crossing-kind
 end function gtk-detail->duim-crossing-kind;
 
 define method handle-gtk-button-event
-    (sheet :: <sheet>, event :: <GdkEventButton>)
- => (handled? :: <boolean>)
+    (sheet :: <sheet>, event :: <GdkEventButton>) => (handled? :: <boolean>)
   let _port = port(sheet);
   when (_port)
     let native-x  = event.gdk-event-button-x;
@@ -172,8 +170,7 @@ define function gtk-button->duim-button
 end function gtk-button->duim-button;
 
 define method handle-gtk-draw-event
-    (sheet :: <sheet>, gcontext :: <CairoContext>)
- => (handled? :: <boolean>)
+    (sheet :: <sheet>, gcontext :: <CairoContext>) => (handled? :: <boolean>)
 
   let _port = port(sheet);
   when (_port)

@@ -101,13 +101,12 @@ define sealed method set-add
   when (i < 0)
     element-range-error(set, i);
   end when;
-  let bits
-    = if (i >= size(set.member-vector) & set.member-vector-pad = 0)
-	make(<bit-vector>, size: (i + 1), round-up-size?: #t, fill: 0,
-	     copy-from: set.member-vector);
-      else
-	copy-sequence(set.member-vector);
-      end if;
+  let bits = if (i >= size(set.member-vector) & set.member-vector-pad = 0)
+               make(<bit-vector>, size: (i + 1), round-up-size?: #t, fill: 0,
+                    copy-from: set.member-vector);
+             else
+               copy-sequence(set.member-vector);
+             end if;
   when (i < size(bits))
     element-no-bounds-check-setter(1, bits, i);
 //    bits[i] := 1;
@@ -157,13 +156,12 @@ define sealed method set-remove
   when (i < 0)
     element-range-error(set, i);
   end when;
-  let bits
-    = if (i >= size(set.member-vector) & set.member-vector-pad = 1)
-	make(<bit-vector>, size: (i + 1), round-up-size?: #t, fill: 1,
-	     copy-from: set.member-vector);
-      else
-	copy-sequence(set.member-vector);
-      end if;
+  let bits = if (i >= size(set.member-vector) & set.member-vector-pad = 1)
+               make(<bit-vector>, size: (i + 1), round-up-size?: #t, fill: 1,
+                    copy-from: set.member-vector);
+             else
+               copy-sequence(set.member-vector);
+             end if;
   when (i < size(bits))
     element-no-bounds-check-setter(0, bits, i);
 //    bits[i] := 0;
@@ -349,10 +347,8 @@ end method;
 //
 // SET-COMPLEMENT
 //
-define sealed method set-complement
-    (set :: <bit-set>) => (new-set :: <bit-set>)
-  let (vector, pad)
-    = bit-vector-not(set.member-vector, pad: set.member-vector-pad);
+define sealed method set-complement (set :: <bit-set>) => (new-set :: <bit-set>)
+  let (vector, pad) = bit-vector-not(set.member-vector, pad: set.member-vector-pad);
   make(<bit-set>, member-vector: vector, pad: pad);
 end method;
 
@@ -360,10 +356,8 @@ end method;
 //
 // SET-COMPLEMENT!
 //
-define sealed method set-complement!
-    (set :: <bit-set>) => (set :: <bit-set>)
-  let (vector, pad)
-    = bit-vector-not!(set.member-vector, pad: set.member-vector-pad);
+define sealed method set-complement! (set :: <bit-set>) => (set :: <bit-set>)
+  let (vector, pad) = bit-vector-not!(set.member-vector, pad: set.member-vector-pad);
   set.member-vector := vector;
   set.member-vector-pad := pad;
   set;
@@ -373,8 +367,7 @@ end method;
 //
 // COPY-BIT-SET!
 //
-define function copy-bit-set!
-    (set1 :: <bit-set>, set2 :: <bit-set>) => ()
+define function copy-bit-set! (set1 :: <bit-set>, set2 :: <bit-set>) => ()
   set1.member-vector-pad := set2.member-vector-pad;
   set1.member-vector := copy-sequence(set2.member-vector);
 end function;

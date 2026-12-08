@@ -158,8 +158,7 @@ end show-app-frame;
 
 // Create the document window
 
-define method create-doc-window (app :: <simple-server-app>)
- => (w :: <HWND>);
+define method create-doc-window (app :: <simple-server-app>) => (w :: <HWND>);
   Output-Debug-String("create the document window");
   with-stack-structure (lpRect :: <LPRECT>)
     let hWnd = app.app-frame;

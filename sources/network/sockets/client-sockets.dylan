@@ -50,14 +50,12 @@ define method socket-descriptor (the-socket :: <socket-designator>)
   acc & acc.socket-descriptor
 end method;
 
-define method remote-host
-    (the-socket :: <socket>)
+define method remote-host (the-socket :: <socket>)
  => (the-host :: false-or(<internet-address>));
   the-socket.accessor.remote-host
 end method;
 
-define method remote-port
-    (the-socket :: <socket>)
+define method remote-port (the-socket :: <socket>)
  => (the-port :: false-or(<integer>));
   the-socket.accessor.remote-port
 end method;
@@ -101,30 +99,30 @@ end function output-buffer-dirty?;
 
 // All of the read methods share the following rule.  Pending output
 // is sent before read is actually called.
-define method read-element
-    (stream :: <buffered-socket>, #key on-end-of-stream)
- => (element :: <object>)
+define function force-output-before-read (stream :: <buffered-socket>) => ()
   when (stream.force-output-before-read? & output-buffer-dirty?(stream))
     force-output(stream);
   end when;
+end function;
+
+define method read-element
+    (stream :: <buffered-socket>, #key on-end-of-stream)
+ => (element :: <object>)
+  force-output-before-read(stream);
   next-method(stream)
 end method read-element;
 
 define method peek
     (stream :: <buffered-socket>, #key on-end-of-stream)
  => (element :: <object>)
-  when (stream.force-output-before-read? & output-buffer-dirty?(stream))
-    force-output(stream);
-  end when;
+  force-output-before-read(stream);
   next-method(stream)
 end method peek;
 
 define method read
     (stream :: <buffered-socket>, n :: <integer>, #key on-end-of-stream)
  => (elements-or-eof :: <object>)
-  when (stream.force-output-before-read? & output-buffer-dirty?(stream))
-    force-output(stream);
-  end when;
+  force-output-before-read(stream);
   next-method()
 end method read;
 
@@ -132,9 +130,7 @@ define method read-into!
     (stream :: <buffered-socket>, n :: <integer>,
      sequence :: <mutable-sequence>, #key start = 0, on-end-of-stream)
  => (count-or-eof :: <object>)
-  when (stream.force-output-before-read? & output-buffer-dirty?(stream))
-    force-output(stream);
-  end when;
+  force-output-before-read(stream);
   next-method()
 end method read-into!;
 
@@ -142,9 +138,7 @@ end method read-into!;
 define method read-line
     (stream :: <buffered-socket>, #key on-end-of-stream)
  => (line-or-eof-object :: <object>, newline? :: <boolean>)
-  when (stream.force-output-before-read? & output-buffer-dirty?(stream))
-    force-output(stream);
-  end when;
+  force-output-before-read(stream);
   next-method()
 end method read-line;
 
@@ -188,8 +182,7 @@ define method stream-input-available?
   end
 end method stream-input-available?;
 
-define method do-force-output-buffers
-    (stream :: <buffered-socket>) => ()
+define method do-force-output-buffers (stream :: <buffered-socket>) => ()
   next-method();
   let sb :: <buffer> = stream-output-buffer(stream);
   sb.buffer-next := 0;

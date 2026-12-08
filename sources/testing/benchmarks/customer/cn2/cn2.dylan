@@ -426,8 +426,7 @@ define function count-qqs
 end function count-qqs;
 */
 
-define function toss-onto-heap
-    (item :: <node>) => ()
+define function toss-onto-heap (item :: <node>) => ()
     unless (find-key(*heap*, method (node :: <node>)
   			       node.node-rank = item.node-rank
   			         & node.node-cover = item.node-cover
@@ -479,8 +478,7 @@ define function print-rules
   end
 end function print-rules;
 
-define function node-print
-    (node :: <node>) => ()
+define function node-print (node :: <node>) => ()
   format-out("Rank: %=\n", node.node-rank);
   cover-print(node.node-cover);
   for (qq :: <list> in node.node-qqs)

@@ -177,9 +177,8 @@ define method table-protocol (tepmt :: <type-estimate-sequence-match-table>)
                unless (type-estimate-match?(x-type, y-type))
                  return(#f);
                end unless;
-             finally
-               #t
              end;
+             #t
            end;
          end,
          method (x :: <simple-object-vector>, hash-state :: <object>)
