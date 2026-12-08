@@ -984,9 +984,20 @@ define function ^compute-class-precedence-list (c :: <&class>)
     end
   end;
 
-  merge-lists(list(c),
-              concatenate(map(^all-superclasses, c-direct-superclasses),
-                          list(c-direct-superclasses)));
+  let superclass-cpls = map(^all-superclasses, c-direct-superclasses);
+  let superclass-cpl
+    = ~empty?(superclass-cpls)
+        & empty?(tail(superclass-cpls))
+        & head(superclass-cpls);
+  if (superclass-cpl
+        & ~empty?(superclass-cpl)
+        & head(superclass-cpl) == head(c-direct-superclasses))
+    // The parent heads both lists, and its CPL contains each class once.
+    pair(c, copy-sequence(superclass-cpl))
+  else
+    merge-lists(list(c),
+                concatenate(superclass-cpls, list(c-direct-superclasses)))
+  end;
 end function ^compute-class-precedence-list;
 
 define serious-program-warning <inconsistent-CPL>

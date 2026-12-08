@@ -84,31 +84,27 @@ define function unix-socket-error
       unix-condition-object;
   else
     // TODO: These are copied as far as possible from Winsock
-    select (error-code by ==)
+    high-level-error := select (error-code by ==)
       $EINPROGRESS, $EFAULT,
       $EAFNOSUPPORT, $ENOTSOCK,
       $EINVAL, $EISCONN,
       $EOPNOTSUPP, $EWOULDBLOCK, $EACCES,
       $EMSGSIZE =>
-        high-level-error :=
-          make(<internal-socket-error>, details: unix-condition-object,
-               format-string: format-string,
-               format-arguments: format-arguments);
+        make(<internal-socket-error>, details: unix-condition-object,
+             format-string: format-string,
+             format-arguments: format-arguments);
       $EINTR =>
-        high-level-error :=
-          make(<blocking-call-interrupted>, details: unix-condition-object,
-               format-string: format-string,
-               format-arguments: format-arguments);
+        make(<blocking-call-interrupted>, details: unix-condition-object,
+             format-string: format-string,
+             format-arguments: format-arguments);
       $ENOBUFS, $EMFILE =>
-        high-level-error :=
-          make(<out-of-resources>, details: unix-condition-object,
-               format-string: format-string,
-               format-arguments: format-arguments);
+        make(<out-of-resources>, details: unix-condition-object,
+             format-string: format-string,
+             format-arguments: format-arguments);
       $ENETDOWN =>
-        high-level-error :=
-          make(<network-not-responding>, details: unix-condition-object,
-               format-string: format-string,
-               format-arguments: format-arguments);
+        make(<network-not-responding>, details: unix-condition-object,
+             format-string: format-string,
+             format-arguments: format-arguments);
 /*
       $HOST-NOT-FOUND, $NO-RECOVERY, $NO-DATA =>
         high-level-error :=
@@ -124,26 +120,23 @@ define function unix-socket-error
                host-address: host-address);
 */
       $EHOSTUNREACH, $ECONNREFUSED, $EADDRNOTAVAIL =>
-        high-level-error :=
-          make(<connection-failed>, details: unix-condition-object,
-               format-string: format-string,
-               format-arguments: format-arguments, host-port: host-port,
-               host-address: host-address);
+        make(<connection-failed>, details: unix-condition-object,
+             format-string: format-string,
+             format-arguments: format-arguments, host-port: host-port,
+             host-address: host-address);
       $ENOTCONN, $ENETRESET, $ESHUTDOWN, $ECONNABORTED,
       $ETIMEDOUT, $ECONNRESET =>
-        high-level-error :=
-          make(<connection-closed>, details: unix-condition-object,
-               format-string: format-string,
-               format-arguments: format-arguments, host-port: host-port,
-               host-address: host-address);
+        make(<connection-closed>, details: unix-condition-object,
+             format-string: format-string,
+             format-arguments: format-arguments, host-port: host-port,
+             host-address: host-address);
       $EADDRINUSE =>
-        high-level-error := make(<address-in-use>,
-                                 details: unix-condition-object,
-                                 format-string: "address in use",
-                                 host-address: host-address,
-                                 host-port: host-port);
-      otherwise =>
-        high-level-error := unix-condition-object;
+        make(<address-in-use>,
+             details: unix-condition-object,
+             format-string: "address in use",
+             host-address: host-address,
+             host-port: host-port);
+      otherwise => unix-condition-object;
     end select;
   end if;
   //  now actually signal.

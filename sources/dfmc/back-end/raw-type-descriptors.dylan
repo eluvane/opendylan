@@ -34,13 +34,11 @@ define method compute-size (size :: type-union(<integer>, singleton(#"w")))
   end if
 end method;
 
-define method raw-type-size
-    (type :: <&raw-type-descriptor>) => (res :: <integer>)
+define method raw-type-size (type :: <&raw-type-descriptor>) => (res :: <integer>)
   compute-size(type.%raw-type-size);
 end method;
 
-define method raw-type-alignment
-    (type :: <&raw-type-descriptor>) => (res :: <integer>)
+define method raw-type-alignment (type :: <&raw-type-descriptor>) => (res :: <integer>)
   compute-size(type.%raw-type-alignment);
 end method;
 

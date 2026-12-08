@@ -38,8 +38,7 @@ end method slot-class;
 define sealed method slot-getter
     (server :: <dfmc-database>, slot :: <slot-object>)
  => (getter :: false-or(<function-object>))
-  let slot-definition = compiler-object-proxy(slot);
-  let getter-method = slot-definition-getter(slot-definition);
+  let getter-method = slot-definition-getter(compiler-object-proxy(slot));
   getter-method
     & make-environment-object(<method-object>,
                               project: server.server-project,
@@ -50,8 +49,7 @@ end method slot-getter;
 define sealed method slot-setter
     (server :: <dfmc-database>, slot :: <slot-object>)
  => (setter :: false-or(<function-object>))
-  let slot-definition = compiler-object-proxy(slot);
-  let setter-method = slot-definition-setter(slot-definition);
+  let setter-method = slot-definition-setter(compiler-object-proxy(slot));
   setter-method
    & make-environment-object(<method-object>,
                              project: server.server-project,
@@ -61,8 +59,7 @@ end method slot-setter;
 define sealed method slot-type
     (server :: <dfmc-database>, slot :: <slot-object>)
  => (type :: <environment-object>)
-  let slot-definition = compiler-object-proxy(slot);
-  let type-expression = slot-definition-type(slot-definition);
+  let type-expression = slot-definition-type(compiler-object-proxy(slot));
   //---*** cpage: 1997.12.18 Testing code you can use to see when the
   //              database uses #f vs. <object>.
   /*

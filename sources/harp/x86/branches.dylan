@@ -879,8 +879,7 @@ define method pea-8
 end method;
 
 
-define method pea-32
-    (self :: <new-sdi>, span :: <integer>, codep :: <boolean>)
+define method pea-32 (self :: <new-sdi>, span :: <integer>, codep :: <boolean>)
   if (codep)
     concatenate(#(#x81, #x04, #x24),          // add2 [esp] span32
 	        four-bytes(span));

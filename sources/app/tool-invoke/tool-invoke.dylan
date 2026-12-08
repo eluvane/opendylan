@@ -47,17 +47,12 @@ define method main () => ()
     exit-application(1);
   end when;
   let spec-file = as(<file-locator>, args[0]);
-  let project-file = element(args, 1, default: #f);
-  when (project-file)
-    project-file := as(<file-locator>, project-file);
-  end when;
+  let project-argument = element(args, 1, default: #f);
+  let project-file = project-argument & as(<file-locator>, project-argument);
 
   let tool-name = tool-name-from-specification(spec-file);
-  when (tool-name == #"dylan")
-    // The #"dylan" default for files with no extension is not useful to us here.
-    tool-name := #f;
-  end when;
-  let tool = tool-name & tool-find(tool-name);
+  // The #"dylan" default for files with no extension is not useful to us here.
+  let tool = tool-name ~== #"dylan" & tool-find(tool-name);
   if (tool)
     let (success?, modified-projects) = tool(spec-file, project-file, #f);
     unless (success?)

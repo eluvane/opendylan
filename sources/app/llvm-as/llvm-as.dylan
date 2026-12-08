@@ -29,18 +29,15 @@ define method main () => ()
     with-open-file(stream = filename)
       llvm-asm-parse(module, stream);
     end;
-    let outfilename = get-option-value(parser, "o");
-    if (outfilename)
-      llvm-save-bitcode-file(module, outfilename);
-    else
+    let output = get-option-value(parser, "o");
+    unless (output)
       let locator = as(<file-locator>, filename);
-      let output-locator
-        = make(<file-locator>,
-               directory: locator.locator-directory,
-               base: locator.locator-base,
-               extension: "bc");
-      llvm-save-bitcode-file(module, output-locator)
-    end if;
+      output := make(<file-locator>,
+                     directory: locator.locator-directory,
+                     base: locator.locator-base,
+                     extension: "bc");
+    end unless;
+    llvm-save-bitcode-file(module, output);
     when (get-option-value(parser, "output-builder"))
       llvm-write-builder(module, *standard-output*);
     end when;

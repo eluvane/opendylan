@@ -60,73 +60,62 @@ define function win32-socket-error
   if (high-level-error)
     high-level-error.socket-condition-details := win32-condition-object;
   else
-    //     high-level-error :=
-    select (error-code by ==)
+    high-level-error := select (error-code by ==)
       $WSAVERNOTSUPPORTED, $WSAEINPROGRESS, $WSAEFAULT,
       $WSAEAFNOSUPPORT, $WSAENOTSOCK,
       $WSAEINVAL, $WSAEISCONN,
       $WSAEOPNOTSUPP, $WSAEWOULDBLOCK, $WSAEACCES,
       $WSAEMSGSIZE =>
-        high-level-error :=
-          make(<internal-socket-error>, details: win32-condition-object,
-               format-string: format-string,
-               format-arguments: format-arguments);
+        make(<internal-socket-error>, details: win32-condition-object,
+             format-string: format-string,
+             format-arguments: format-arguments);
       $WSANOTINITIALISED =>
-        high-level-error :=
-          make(<sockets-not-initialized>, details: win32-condition-object,
-               format-string:
-                 "Sockets library not initialized.  Call start-sockets"
-                 " before calling this function.");
+        make(<sockets-not-initialized>, details: win32-condition-object,
+             format-string:
+               "Sockets library not initialized.  Call start-sockets"
+               " before calling this function.");
       $WSAEINTR =>
-        high-level-error :=
-          make(<blocking-call-interrupted>, details: win32-condition-object,
-               format-string: format-string,
-               format-arguments: format-arguments);
+        make(<blocking-call-interrupted>, details: win32-condition-object,
+             format-string: format-string,
+             format-arguments: format-arguments);
       $WSAEPROCLIM, $WSAENOBUFS, $WSAEMFILE =>
-        high-level-error :=
-          make(<out-of-resources>, details: win32-condition-object,
-               format-string: format-string,
-               format-arguments: format-arguments);
+        make(<out-of-resources>, details: win32-condition-object,
+             format-string: format-string,
+             format-arguments: format-arguments);
       $WSASYSNOTREADY, $WSAENETDOWN =>
-        high-level-error :=
-          make(<network-not-responding>, details: win32-condition-object,
-               format-string: format-string,
-               format-arguments: format-arguments);
+        make(<network-not-responding>, details: win32-condition-object,
+             format-string: format-string,
+             format-arguments: format-arguments);
       $WSAHOST-NOT-FOUND, $WSANO-RECOVERY, $WSANO-DATA =>
-        high-level-error :=
-          make(<host-not-found>, details: win32-condition-object,
-               format-string: format-string,
-               format-arguments: format-arguments,
-               host-name: host-name, host-address: host-address);
+        make(<host-not-found>, details: win32-condition-object,
+             format-string: format-string,
+             format-arguments: format-arguments,
+             host-name: host-name, host-address: host-address);
       $WSATRY-AGAIN =>
-        high-level-error :=
-          make(<server-not-responding>, details: win32-condition-object,
-               format-string: format-string,
-               format-arguments: format-arguments, host-name: host-name,
-               host-address: host-address);
+        make(<server-not-responding>, details: win32-condition-object,
+             format-string: format-string,
+             format-arguments: format-arguments, host-name: host-name,
+             host-address: host-address);
       $WSAEHOSTUNREACH, $WSAECONNREFUSED, $WSAEADDRNOTAVAIL =>
         // $WSAETIMEDOUT is possible for this also but that has to
         // be distinguished by context.
-        high-level-error :=
-          make(<connection-failed>, details: win32-condition-object,
-               format-string: format-string,
-               format-arguments: format-arguments, host-port: host-port,
-               host-address: host-address);
+        make(<connection-failed>, details: win32-condition-object,
+             format-string: format-string,
+             format-arguments: format-arguments, host-port: host-port,
+             host-address: host-address);
       $WSAENOTCONN, $WSAENETRESET, $WSAESHUTDOWN, $WSAECONNABORTED,
       $WSAETIMEDOUT, $WSAECONNRESET =>
-        high-level-error :=
-          make(<connection-closed>, details: win32-condition-object,
-               format-string: format-string,
-               format-arguments: format-arguments, host-port: host-port,
-               host-address: host-address);
+        make(<connection-closed>, details: win32-condition-object,
+             format-string: format-string,
+             format-arguments: format-arguments, host-port: host-port,
+             host-address: host-address);
       $WSAEADDRINUSE =>
-        high-level-error := make(<address-in-use>,
-                                 details: win32-condition-object,
-                                 format-string: "address in use",
-                                 host-address: host-address,
-                                 host-port: host-port);
-      otherwise =>
-        high-level-error := win32-condition-object;
+        make(<address-in-use>,
+             details: win32-condition-object,
+             format-string: "address in use",
+             host-address: host-address,
+             host-port: host-port);
+      otherwise => win32-condition-object;
     end select;
   end if;
   //  now actually signal.

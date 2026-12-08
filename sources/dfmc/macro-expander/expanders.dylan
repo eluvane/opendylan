@@ -54,8 +54,7 @@ define method check-pattern-variables (exp :: <rewrite-rule-expander>)
     let constraint = match-constraint(m);
     unless (constraint)
       let name = match-symbol-name(m);
-      let aux
-        = element(expander-aux-rule-set-table(exp), name, default: #f);
+      let aux = element(expander-aux-rule-set-table(exp), name, default: #f);
       match-constraint(m) := #"*";
       unless (aux)
         note(<unconstrained-pattern-variable>,
@@ -94,8 +93,7 @@ define method process-body-match-terminator
   let key = match-symbol-name(f);
   unless (element(seen, key, default: #f))
     element(seen, key) := #t;
-    let aux-rewrite
-      = element(expander-aux-rule-set-table(exp), key, default: #f);
+    let aux-rewrite = element(expander-aux-rule-set-table(exp), key, default: #f);
     when (aux-rewrite)
       for (rule in rule-set-rewrite-rules(aux-rewrite))
         let pattern = rule-pattern(rule);

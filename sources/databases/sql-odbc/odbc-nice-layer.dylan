@@ -24,9 +24,7 @@ end method;
 
 define method  nice-SQLFreeEnv(environment-handle :: <environment-handle>)
  => (return-code :: <return-code>);
-  let return-code = SQLFreeHandle($sql-handle-env, environment-handle);
-
-  return-code;
+  SQLFreeHandle($sql-handle-env, environment-handle);
 end method;
 
 
@@ -75,12 +73,10 @@ define method nice-SQLConnect(connection-handle :: <connection-handle>,
   let (ds-name, ds-name-size) = if-null(datasource-name);
   let (user-id, user-id-size) = if-null(user-identifier);
   let (password, password-size) = if-null(password);
-  let return-code = SQLConnect(connection-handle,
-                               ds-name, ds-name-size,
-                               user-id, user-id-size,
-                               password, password-size);
-
-  return-code;
+  SQLConnect(connection-handle,
+             ds-name, ds-name-size,
+             user-id, user-id-size,
+             password, password-size);
 end method;
 
 
@@ -133,38 +129,26 @@ end method;
 define method nice-SQLPrepare(statement-handle :: <statement-handle>,
                               sql-text :: <string>)
   => (return-code :: <return-code>)
-  let return-code = SQLPrepare(statement-handle,
-                               sql-text,
-                               size(sql-text));
-
-  return-code;
+  SQLPrepare(statement-handle, sql-text, size(sql-text));
 end method;
 
 
 define method nice-SQLExecute(statement-handle :: <statement-handle>)
   => (return-code :: <return-code>)
-  let return-code = SQLExecute(statement-handle);
-
-  return-code;
+  SQLExecute(statement-handle);
 end method;
 
 
 define method nice-SQLExecDirect(statement-handle :: <statement-handle>,
                                  sql-statement :: <string>)
  => (return-code :: <return-code>)
-  let return-code = SQLExecDirect(statement-handle,
-                                  sql-statement,
-                                  size(sql-statement));
-
-  return-code;
+  SQLExecDirect(statement-handle, sql-statement, size(sql-statement));
 end method;
 
 
 define method nice-SQLFetch(statement-handle :: <statement-handle>)
   => (return-code :: <return-code>)
-  let return-code = SQLFetch(statement-handle);
-
-  return-code;
+  SQLFetch(statement-handle);
 end method;
 
 
@@ -175,34 +159,24 @@ define method nice-SQLBindCol(statement-handle :: <statement-handle>,
                               storage-size :: <integer>,
                               storage-byte-count :: <object>)
   => (return-code :: <return-code>)
-  let return-code = SQLBindCol(statement-handle,
-                               column-number,
-                               data-type,
-                               storage,
-                               storage-size,
-                               storage-byte-count);
-  return-code;
+  SQLBindCol(statement-handle, column-number, data-type,
+             storage, storage-size, storage-byte-count);
 end method;
 
 
 define method nice-SQLAllocStmt(connection-handle :: <connection-handle>)
   => (return-code :: <return-code>, statment-handle :: <statement-handle>);
-  let (return-code, statement-handle) =
-    SQLAllocHandle($sql-handle-stmt, connection-handle);
-
-  values(return-code, statement-handle);
+  SQLAllocHandle($sql-handle-stmt, connection-handle);
 end method;
 
 define method nice-SQLFreeStmt(statement-handle :: <statement-handle>,
                                option :: <object>)
   => (return-code :: <return-code>);
-  let return-code =
-    if (option == $sql-drop)
-      nice-SQLFreeHandle($sql-handle-stmt, statement-handle);
-    else
-      SQLFreeStmt(statement-handle, option);
-    end if;
-  return-code;
+  if (option == $sql-drop)
+    nice-SQLFreeHandle($sql-handle-stmt, statement-handle);
+  else
+    SQLFreeStmt(statement-handle, option);
+  end if;
 end method;
 
 
@@ -234,10 +208,7 @@ define method nice-SQLAllocHandle(type :: <integer>,
             *number-of-statement-handles* + 10);
     end if;
   end if;
-  let (return-code, handle) =
-    SQLAllocHandle(type, parent-handle);
-
-  values(return-code, handle);
+  SQLAllocHandle(type, parent-handle);
 end method;
 
 define method nice-SQLFreeHandle (type :: <integer>, handle :: <SQLHANDLE>)
@@ -251,8 +222,7 @@ end method;
 
 define method nice-SQLNumResultCols(statement-handle :: <statement-handle>)
   => (return-code :: <object>, column-count :: <integer>);
-  let (return-code, column-count) = SQLNumResultCols(statement-handle);
-  values(return-code, column-count);
+  SQLNumResultCols(statement-handle);
 end method;
 
 

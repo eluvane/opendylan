@@ -385,13 +385,11 @@ define method port-input-focus-setter
   new
 end method port-input-focus-setter;
 
-define method note-focus-out
-    (_port :: <basic-port>, sheet :: <sheet>) => ()
+define method note-focus-out (_port :: <basic-port>, sheet :: <sheet>) => ()
   distribute-event(_port, make(<input-focus-out-event>, sheet: sheet))
 end method note-focus-out;
 
-define method note-focus-in
-    (_port :: <basic-port>, sheet :: <sheet>) => ()
+define method note-focus-in (_port :: <basic-port>, sheet :: <sheet>) => ()
   distribute-event(_port, make(<input-focus-in-event>,  sheet: sheet))
 end method note-focus-in;
 

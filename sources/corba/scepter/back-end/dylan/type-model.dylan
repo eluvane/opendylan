@@ -93,13 +93,11 @@ define method initialize (string :: <dim-string>, #key node :: <ast-string>)
   end if;
 end method;
 
-define method make-dim (node :: <ast-string>)
- => (model :: <dim-type>)
+define method make-dim (node :: <ast-string>) => (model :: <dim-type>)
   make(<dim-string>, node: node);
 end method;
 
-define method emit-typecode-class-name (stream :: <stream>, type :: <dim-string>)
- => ()
+define method emit-typecode-class-name (stream :: <stream>, type :: <dim-string>) => ()
   format(stream, "<string-typecode>");
 end method;
 
@@ -129,13 +127,11 @@ define method initialize (sequence :: <dim-sequence>, #key node :: <ast-sequence
   end if;
 end method;
 
-define method make-dim (node :: <ast-sequence>)
- => (model :: <dim-type>)
+define method make-dim (node :: <ast-sequence>) => (model :: <dim-type>)
   make(<dim-sequence>, node: node);
 end method;
 
-define method emit-typecode-class-name (stream :: <stream>, type :: <dim-sequence>)
- => ()
+define method emit-typecode-class-name (stream :: <stream>, type :: <dim-sequence>) => ()
   format(stream, "<sequence-typecode>");
 end method;
 
@@ -190,13 +186,11 @@ define method initialize (array :: <dim-array>, #key node :: <ast-array>)
   array.dim-type-native-type := type;
 end method;
 
-define method make-dim (node :: <ast-array>)
- => (model :: <dim-type>)
+define method make-dim (node :: <ast-array>) => (model :: <dim-type>)
   make(<dim-array>, node: node);
 end method;
 
-define method emit-typecode-class-name (stream :: <stream>, type :: <dim-array>)
- => ()
+define method emit-typecode-class-name (stream :: <stream>, type :: <dim-array>) => ()
   format(stream, "<array-typecode>");
 end method;
 

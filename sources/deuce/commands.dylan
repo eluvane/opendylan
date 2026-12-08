@@ -564,8 +564,7 @@ define method compute-key-binding-documentation
     $editor-help-cache[1] := set-name;
     $editor-help-cache[2] := commands
   end;
-  let commands = $editor-help-cache[2];
-  commands
+  $editor-help-cache[2]
 end method compute-key-binding-documentation;
 
 
@@ -2588,8 +2587,7 @@ define command undo-command (frame)
   let window :: <basic-window> = frame-window(frame);
   let buffer :: <basic-buffer> = window-buffer(window);
   let section = line-section(bp-line(window-point(window)));
-  let (history, home-buffer)
-    = buffer & buffer-undo-history(buffer, section: section);
+  let (history, home-buffer) = buffer-undo-history(buffer, section: section);
   when (history)
     let n-undo = undo-history-state(history);
     if (n-undo > 0)
@@ -2609,8 +2607,7 @@ define command undo-all-commands (frame)
   let window :: <basic-window> = frame-window(frame);
   let buffer :: <basic-buffer> = window-buffer(window);
   let section = line-section(bp-line(window-point(window)));
-  let (history, home-buffer)
-    = buffer & buffer-undo-history(buffer, section: section);
+  let (history, home-buffer) = buffer-undo-history(buffer, section: section);
   when (history)
     undo-all!(window, home-buffer, history)
   end;
@@ -2623,8 +2620,7 @@ define command redo-command (frame)
   let window :: <basic-window> = frame-window(frame);
   let buffer :: <basic-buffer> = window-buffer(window);
   let section = line-section(bp-line(window-point(window)));
-  let (history, home-buffer)
-    = buffer & buffer-undo-history(buffer, section: section);
+  let (history, home-buffer) = buffer-undo-history(buffer, section: section);
   when (history)
     let (n-undo, n-redo) = undo-history-state(history);
     ignore(n-undo);
@@ -2645,8 +2641,7 @@ define command redo-all-commands (frame)
   let window :: <basic-window> = frame-window(frame);
   let buffer :: <basic-buffer> = window-buffer(window);
   let section = line-section(bp-line(window-point(window)));
-  let (history, home-buffer)
-    = buffer & buffer-undo-history(buffer, section: section);
+  let (history, home-buffer) = buffer-undo-history(buffer, section: section);
   when (history)
     redo-all!(window, home-buffer, history)
   end;

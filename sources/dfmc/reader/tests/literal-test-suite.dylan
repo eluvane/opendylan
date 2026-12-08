@@ -230,6 +230,14 @@ define test string-literal-test ()
   assert-signals(<invalid-string-literal>,
                  read-fragment("\"\t\""),
                  "Tab not allowed in string literal");
+
+  let text = map-as(<byte-string>, char, #('a', #x9f, 'z'));
+  let source = concatenate("\"", text, "\"");
+  let lexer = make-lexer(concatenate("  ", source, ","));
+  let fragment = get-token(lexer);
+  verify-literal(fragment, text, <string-fragment>);
+  assert-equal(source, get-source(fragment));
+  assert-instance?(<comma-fragment>, get-token(lexer));
 end test;
 
 define function verify-string-literal
@@ -472,6 +480,9 @@ define test string-literal-raw-one-line-test ()
   verify-string-literal("all escape codes in raw string",
                         "\\a\\b\\e\\f\\n\\r\\t\\0\\'\\<\\\\",
                         #:string:{#R"\a\b\e\f\n\r\t\0\'\<\\"});
+  assert-signals(<invalid-string-literal>,
+                 get-token(make-lexer("#r\"a\\n\tc\"")),
+                 "Tab not allowed in raw string literal");
 
   verify-string-literal("raw, 2 double-quotes never delimiter, always empty string",
                         "",

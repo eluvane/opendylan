@@ -289,8 +289,7 @@ end method no-next-handler;
 // pairs (aka association lists), mainly in order to determine
 // if a restart handler is the default one.
 
-define method key-value
-    (sequence :: <sequence>, key :: <symbol>, #key default)
+define method key-value (sequence :: <sequence>, key :: <symbol>, #key default)
  => (value :: <object>)
   block (return)
     for (k in sequence, n from 0)

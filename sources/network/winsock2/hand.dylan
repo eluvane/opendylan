@@ -45,21 +45,18 @@ define function FD-SET(fd :: <SOCKET>, set :: <LPfd-set>) => ();
       end if;
     end while;
   end block;
-  if ( i = set.fd-count-value )
-    if ( set.fd-count-value < $FD-SETSIZE )
-      fd-array-array(set, i) := fd;
-      let new-count :: <integer> = set.fd-count-value + 1;
-      set.fd-count-value := new-count;
-    end if;
-  end if;
+  when (i = set.fd-count-value & set.fd-count-value < $FD-SETSIZE)
+    fd-array-array(set, i) := fd;
+    let new-count :: <integer> = set.fd-count-value + 1;
+    set.fd-count-value := new-count;
+  end when;
 end FD-SET;
 
 define inline-only function FD-ZERO (set :: <LPfd-set>) => ();
   set.fd-count-value := 0;
 end FD-ZERO;
 
-define inline-only function timerisset(tvp :: <LPTIMEVAL>)
- => set? :: <boolean>;
+define inline-only function timerisset (tvp :: <LPTIMEVAL>) => set? :: <boolean>;
   (~ zero?(tvp.tv-sec-value)) | (~ zero?(tvp.tv-usec-value))
 end timerisset;
 

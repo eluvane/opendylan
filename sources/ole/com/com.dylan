@@ -391,8 +391,7 @@ define method add-interface ( self :: <IUnknown>, iid :: <REFIID> )
   end if;
 end add-interface;
 
-define open generic IUnknown/AddRef (self :: <object>)
-					=> value :: <integer>;
+define open generic IUnknown/AddRef (self :: <object>) => value :: <integer>;
 
 define C-callable-wrapper of IUnknown/AddRef
   input parameter self :: <mapped-interface>;
@@ -431,8 +430,7 @@ define method IUnknown/AddRef( self :: <Interface> ) => value :: <U24>;
   end if;
 end;
 
-define open generic IUnknown/Release (self :: <object>)
-		=> value :: <integer>;
+define open generic IUnknown/Release (self :: <object>) => value :: <integer>;
 
 define C-callable-wrapper of IUnknown/Release
   input parameter self :: <mapped-interface>;

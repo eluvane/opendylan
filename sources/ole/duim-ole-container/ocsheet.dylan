@@ -18,8 +18,7 @@ end method duim/note-child-added;
 
 define method duim/note-child-removed (parent :: <container-sheet-mixin>,
 				       child :: <ole-gadget>) => ()
-  parent.sheet-embedded-gadgets :=
-  remove!(parent.sheet-embedded-gadgets, child);
+  parent.sheet-embedded-gadgets := remove!(parent.sheet-embedded-gadgets, child);
   next-method();
 end method duim/note-child-removed;
 

@@ -362,8 +362,7 @@ end method IOleInPlaceFrame/InsertMenus;
 
 define method container-insert-menus
     (app :: <container-app>, shared-menu :: <object>)
- => (file-count :: <integer>, edit-count :: <integer>,
-     help-count :: <integer>);
+ => (file-count :: <integer>, edit-count :: <integer>, help-count :: <integer>);
   // default method adds no menus; application will usually override.
   values(0, 0, 0)
 end method;

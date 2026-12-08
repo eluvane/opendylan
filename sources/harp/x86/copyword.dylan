@@ -94,15 +94,11 @@ define method do-appropriate-thing  (be :: <harp-x86-back-end>, info :: <list>)
   let w  = is-copy-w?(info);
   let word = ~ w;
   if (up)
-    if (w)
-      for (i from 0 below 4)
-        call-local(add2, be, edi, ecx);
-        call-local(add2, be, esi, ecx);
-      end for;
-    else
+    let repetitions = if (w) 4 else 1 end;
+    for (i from 0 below repetitions)
       call-local(add2, be, edi, ecx);
       call-local(add2, be, esi, ecx);
-    end if;
+    end for;
     call-local(sub2, be, edi, 4);
     call-local(sub2, be, esi, 4);
     emit(be, std);		        // pointers move down

@@ -68,9 +68,7 @@ define constant $sql-statement-finalization-lock :: <lock> = make(<lock>);
 // own lock object but I don't like the idea of creating many locks. So,
 // I don't expect this synchronization issue to occur much so doing the
 // heavy-handed thing shouldn't be a big deal (I think).
-define method finalize
-    (statement :: <odbc-sql-statement>)
- => ()
+define method finalize (statement :: <odbc-sql-statement>) => ()
   // Bindings should finalize themselves. Finalization unordering
   // doesn't matter with bindings since ODBC doesn't maintain a reference
   // to them.
@@ -231,8 +229,7 @@ define method execute
   end
 end method;
 
-define method close-statement
-    (statement :: <odbc-sql-statement>) => ()
+define method close-statement (statement :: <odbc-sql-statement>) => ()
   when (statement.%prepared)
     let handle = statement.%statement-handle;
     when (handle ~= $null-statement-handle)

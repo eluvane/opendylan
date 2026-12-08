@@ -35,13 +35,11 @@ define method make-GUID( L :: <U32>, w1 :: <U16>, w2 :: <U16>,
   ID
 end make-GUID;
 
-define function IsEqualGUID? ( id1 :: <REFGUID>, id2 :: <REFGUID> )
-			=> ( equal? :: <boolean> );
+define function IsEqualGUID? ( id1 :: <REFGUID>, id2 :: <REFGUID> ) => ( equal? :: <boolean> );
   equal-memory?(id1, id2, size-of(<GUID>))
 end;
 
-define inline sealed method \= ( id1 :: <REFGUID>, id2 :: <REFGUID> )
- => equal :: <boolean>;
+define inline sealed method \= ( id1 :: <REFGUID>, id2 :: <REFGUID> ) => equal :: <boolean>;
   IsEqualGUID?(id1, id2)
 end method;
 

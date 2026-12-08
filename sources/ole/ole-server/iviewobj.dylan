@@ -53,8 +53,7 @@ end method terminate;
 
 
 // like in Common Lisp
-define inline function logtest (a :: <fixnum>, b :: <fixnum>)
-				=> (result :: <boolean>)
+define inline function logtest (a :: <fixnum>, b :: <fixnum>) => (result :: <boolean>)
   ~ zero?(logand(a, b))
 end logtest;
 

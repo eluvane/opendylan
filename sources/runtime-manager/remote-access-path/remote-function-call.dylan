@@ -18,8 +18,7 @@ define method remote-call-on-connection
   // The arguments need to be converted from the #rest sequence
   // into a vector of <RTARGET-ADDRESS> objects.
   let arg-count :: <integer> = size(arguments);
-  let arg-vector = make (<RTARGET-ADDRESS-SEQ>,
-			 size: arg-count, fill: 0);
+  let arg-vector = make(<RTARGET-ADDRESS-SEQ>, size: arg-count, fill: 0);
   for (i from 0 below arg-count)
     arg-vector[i] := as-integer(arguments[i]);
   end for;
@@ -68,8 +67,7 @@ define method remote-call-spy-on-connection
   let arg-vector :: <RTARGET-ADDRESS-SEQ> = ap.%spy-function-argument-remote-vector;
 
   // Construct the vector of arguments
-  let arg-count :: <integer>
-    = size(arguments);
+  let arg-count :: <integer> = size(arguments);
 
   when (arg-count > $max-spy-function-arguments)
     error("Serious internal debugger error: Exceeded maximum arg count "

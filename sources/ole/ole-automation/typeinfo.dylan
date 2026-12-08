@@ -152,18 +152,15 @@ define inline function make-dispid (#key offset :: <U16>,
   %logior(offset, %shift-left(as(<machine-word>, hi), 16));
 end;
 
-define inline function dispid-offset (dispid :: <disp-id>)
- => (offset :: <U16>)
+define inline function dispid-offset (dispid :: <disp-id>) => (offset :: <U16>)
   as(<integer>, %logand(#xFFFF, dispid))
 end;
 
-define inline function dispid-nesting-level (dispid :: <disp-id>)
- => (nesting-level :: <U8>)
+define inline function dispid-nesting-level (dispid :: <disp-id>) => (nesting-level :: <U8>)
   logand(#x3F, as(<integer>, u%shift-right(dispid, 16)))
 end;
 
-define inline function dispid-function? (dispid :: <disp-id>)
- => (function? :: <boolean>)
+define inline function dispid-function? (dispid :: <disp-id>) => (function? :: <boolean>)
   %logbit?(29, dispid)
 end;
 
@@ -491,7 +488,6 @@ define method ITypeInfo/ReleaseVarDesc (this :: <Disp-Type-Info>,
     destroy(pVarDesc.lpvarValue-value);
   end if;
   destroy(pVarDesc);
-  values()
 end method ITypeInfo/ReleaseVarDesc;
 
 

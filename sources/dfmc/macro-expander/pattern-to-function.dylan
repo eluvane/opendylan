@@ -264,24 +264,20 @@ define method generate-pattern-element-function
     let m*-code = generate-pattern-elements-function(m*);
     let index = match-env-index(m);
     matcher-method
-      local method _wildcard-loop_ (_collector_, _f*_)
-        let value = _collector_;
-        // format-out("Try: %=\n", value);
-        let failure = m*-code(env, _f*_);
-        if (failure)
-          if (empty?(_f*_))
-            values(#t, #());
-          else
-            // Skip ahead to the next plausible match.
-            _wildcard-loop_
-               (concatenate(_collector_, list(_f*_.head)), _f*_.tail);
-          end;
-        else
-          lookup-match(env, index) := value;
+      local method try-suffix (reversed-prefix :: <list>, remaining :: <fragment-list>)
+        // format-out("Try: %=\n", reverse(reversed-prefix));
+        let failure = m*-code(env, remaining);
+        if (~failure)
+          lookup-match(env, index) := reverse!(reversed-prefix);
           values(#f, #());
-        end;
-      end;
-      _wildcard-loop_(#(), _f*_);
+        elseif (empty?(remaining))
+          values(#t, #());
+        else
+          // Skip ahead to the next plausible match.
+          try-suffix(pair(remaining.head, reversed-prefix), remaining.tail);
+        end if;
+      end method;
+      try-suffix(#(), _f*_);
     end;
   end;
 end method;

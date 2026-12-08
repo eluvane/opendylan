@@ -232,8 +232,7 @@ define method make-dispparams( named-args :: <sequence>,
     unless ( numnamed = size(named-arg-ids) )
       error("make-dispparams: mismatched number of named values and IDs");
     end unless;
-    let argptr :: <LPVARIANTARG> =
-      make(<LPVARIANTARG>, element-count: numargs);
+    let argptr :: <LPVARIANTARG> = make(<LPVARIANTARG>, element-count: numargs);
     params.rgvarg-value := argptr;
     for ( arg in positional-args,
 	 i from (numargs - 1) by -1 )
@@ -470,8 +469,7 @@ define method set-property(instance /* :: <LPDISPATCH> */,
 			   #rest options,
 			   #key locale = $LOCALE-USER-DEFAULT, #all-keys)
 		 => ();
-  let disp-id :: <disp-id> =
-    get-id-of-name(instance, name, locale: locale);
+  let disp-id :: <disp-id> = get-id-of-name(instance, name, locale: locale);
   apply(set-property, instance, disp-id, value, options)
 end method;
 

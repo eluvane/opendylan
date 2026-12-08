@@ -164,8 +164,7 @@ define method total-size (bt :: <ppml-block>) => (sz :: <nat>)
   | (bt.cached-total-size := compute-block-size(bt.constituent-tokens))
 end method total-size;
 
-define method compute-block-size (cs :: <ppml-sequence>)
-    => (sz :: <nat>)
+define method compute-block-size (cs :: <ppml-sequence>) => (sz :: <nat>)
   let prev-max = 0;
   let bs = 0;
   for (c in cs)

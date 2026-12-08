@@ -67,7 +67,6 @@ define method setup-pixel-format (hdc :: <HDC>)
     ppfd.cAccumBits-value := 0;
     ppfd.cStencilBits-value := 0;
 
-    let pixelformat = ChoosePixelFormat(hdc, ppfd);
-    SetPixelFormat(hdc, pixelformat, ppfd);
+    SetPixelFormat(hdc, ChoosePixelFormat(hdc, ppfd), ppfd);
   end;
 end method;

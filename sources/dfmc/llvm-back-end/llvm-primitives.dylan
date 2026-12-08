@@ -383,8 +383,7 @@ define method llvm-primitive-function-type
       elseif (required-value-type-specs.empty?)
         $llvm-void-type
       else
-        let return-types
-          = map(result-type, required-value-type-specs);
+        let return-types = map(result-type, required-value-type-specs);
         if (return-types.size = 1)
           return-types.first
         else

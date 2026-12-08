@@ -136,20 +136,18 @@ define function generate-runtime-primitive
       if (be.llvm-builder-basic-block)
         ins--ret(be);
       end if;
+    elseif (results.size = 1)
+      ins--ret(be, results[0]);
     else
-      if (results.size = 1)
-        ins--ret(be, results[0]);
-      else
-        // Build up a struct and return it
-        let result-struct
-          = for (result in results, index from 0,
-                 struct = make(<llvm-undef-constant>, type: return-type)
-                   then ins--insertvalue(be, struct, result, index))
-            finally
-              struct
-            end for;
-        ins--ret(be, result-struct);
-      end if;
+      // Build up a struct and return it
+      let result-struct
+        = for (result in results, index from 0,
+               struct = make(<llvm-undef-constant>, type: return-type)
+                 then ins--insertvalue(be, struct, result, index))
+          finally
+            struct
+          end for;
+      ins--ret(be, result-struct);
     end if;
     force-output(*standard-error*);
   exception (e :: <error>)
@@ -391,8 +389,7 @@ begin
     let platform-name = arguments[1];
 
     // Generate runtime support for the requested platform
-    generate-runtime(lid-locator,
-                     as(<symbol>, platform-name));
+    generate-runtime(lid-locator, as(<symbol>, platform-name));
   else
     format(*standard-error*,
            "Usage: llvm-runtime-generator dylan.lid architecture-os\n");

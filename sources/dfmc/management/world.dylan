@@ -137,7 +137,6 @@ define method ensure-library-compiled (description :: <project-library-descripti
                                        abort-on-serious-warnings?,
                                        #all-keys)
  => (warning-count, serious-warning-count, error-count, data-size, code-size);
-  let (warning-count, serious-warning-count, error-count) = values(0, 0, 0);
   verify-library-before-compile(description);
   with-stage-progress("Computing data models for", $models-stage-time)
     ensure-library-models-computed(description);
@@ -159,31 +158,24 @@ define method ensure-library-compiled (description :: <project-library-descripti
 
   // TO DO: temporary hack - always write the conditions.log file
   // to clear obsolete files
-  unless (#f & empty?(description.library-conditions-table))
-    progress-line("Dumping conditions to %s.log",
-                  as-lowercase(as(<string>,
-                                  library-description-emit-name(description))));
-    let (warnings, serious-warnings, errors) =
-      dump-conditions-for(description);
-    warning-count := warnings;
-    serious-warning-count := serious-warnings;
-    error-count := errors;
-    if(abort-on-all-warnings?) abort-on-serious-warnings? := #t end;
-    if(skip-heaping? |
-         (abort-on-all-warnings? & (warning-count > 0))
-         |
-         (abort-on-serious-warnings? & (serious-warning-count > 0)))
-      progress-line("Aborting compilation");
-      library-progress-text(description,
-                            "There were %d warnings, %d serious warnings and %d errors.",
-                            warning-count, serious-warning-count, error-count);
+  progress-line("Dumping conditions to %s.log",
+                as-lowercase(as(<string>,
+                                library-description-emit-name(description))));
+  let (warning-count, serious-warning-count, error-count) = dump-conditions-for(description);
+  if(abort-on-all-warnings?) abort-on-serious-warnings? := #t end;
+  if(skip-heaping? |
+       (abort-on-all-warnings? & (warning-count > 0))
+       |
+       (abort-on-serious-warnings? & (serious-warning-count > 0)))
+    progress-line("Aborting compilation");
+    library-progress-text(description,
+                          "There were %d warnings, %d serious warnings and %d errors.",
+                          warning-count, serious-warning-count, error-count);
 
-      signal(make(<abort-compilation>,
-             warnings: warning-count,
-             serious-warnings: serious-warning-count,
-             errors: error-count))
-    end;
-
+    signal(make(<abort-compilation>,
+           warnings: warning-count,
+           serious-warnings: serious-warning-count,
+           errors: error-count))
   end;
 
   if(skip-heaping?)

@@ -17,11 +17,8 @@ define method remote-call-on-connection
        => (ra :: <remote-value>, cookie :: <object>)
   // The arguments need to be converted from the #rest sequence
   // into a primitive vector of <remote-value> objects.
-  let arg-count :: <integer>
-    = size(arguments);
-  let arg-vector
-    = make (<REMOTE-ARG-ARRAY>,
-            element-count: arg-count);
+  let arg-count :: <integer> = size(arguments);
+  let arg-vector = make(<REMOTE-ARG-ARRAY>, element-count: arg-count);
   for (i from 0 below arg-count)
     pointer-value(arg-vector, index: i) := arguments[i];
   end for;
@@ -73,8 +70,7 @@ define method remote-call-spy-on-connection
   let arg-vector :: <REMOTE-ARG-ARRAY> = conn.spy-function-argument-vector;
 
   // Construct the vector of arguments
-  let arg-count :: <integer>
-    = size(arguments);
+  let arg-count :: <integer> = size(arguments);
   when (arg-count > $max-spy-function-arguments)
     error("Serious internal debugger error: Exceeded maximum arg count "
           "in a spy call.")

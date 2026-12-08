@@ -15,8 +15,7 @@ define C-subtype <ole-array> ( <array>, <LPSAFEARRAY> )
   slot element-pointer-type :: <class>, init-value: $unknown-element-type;
 end;
 
-define function import-safe-array ( ptr :: <LPSAFEARRAY> )
-				  => ( value :: <ole-array> );
+define function import-safe-array ( ptr :: <LPSAFEARRAY> ) => ( value :: <ole-array> );
   let address = pointer-address(ptr);
   if ( zero?(address) | (ptr.cDims-value = 1) )
     make(<ole-vector>, address: address)
@@ -99,11 +98,9 @@ define sealed method rank( a :: <ole-array> ) => (ndim :: <integer>);
   a.cDims-value
 end;
 
-define sealed method dimensions( a :: <ole-array> )
-			=> dims :: <simple-object-vector>;
+define sealed method dimensions( a :: <ole-array> ) => dims :: <simple-object-vector>;
   let ndim :: <U16> = rank(a);
-  let dims :: <simple-object-vector> =
-    make(<simple-object-vector>, size: ndim);
+  let dims :: <simple-object-vector> = make(<simple-object-vector>, size: ndim);
   let ad = a.rgsabound-value;
   for ( i :: <U16> from 0 below ndim )
     let bound :: <LPSAFEARRAYBOUND> = pointer-value-address(ad, index: i);

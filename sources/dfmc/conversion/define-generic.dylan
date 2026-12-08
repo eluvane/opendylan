@@ -201,8 +201,7 @@ define compiler-sideways method ^generic-function-methods
     if (form)
       with-dependent-context ($compilation of form)
         let methods = ^generic-function-explicitly-defined-methods(function);
-        function.%generic-function-methods
-          := mapped-model(as(<list>, methods));
+        function.%generic-function-methods := mapped-model(as(<list>, methods));
       end;
     end;
     function.%generic-function-methods-initialized? := #t;
@@ -241,8 +240,7 @@ define compiler-sideways method ^generic-function-domains
     if (form)
       with-dependent-context ($compilation of form)
         let domains = ^generic-function-explicitly-defined-domains(gf);
-        gf.%generic-function-domains
-          := mapped-model(as(<list>, domains));
+        gf.%generic-function-domains := mapped-model(as(<list>, domains));
         if (instance?(gf, <&incremental-generic-function>)
               & form-inline-policy(form) ~== #"inline-only")
           for (d :: <&domain> in domains,

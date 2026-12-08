@@ -32,8 +32,7 @@ define method make
   the-t-list
 end method;
 
-define method print-object (the-t-list :: <t-list>, the-stream :: <stream>)
- => ();
+define method print-object (the-t-list :: <t-list>, the-stream :: <stream>) => ();
   let (initial-state, limit, next-state, finished?, current-key,
        current-element, current-element-setter)
     = forward-iteration-protocol(the-t-list);

@@ -255,8 +255,7 @@ define sealed method indexed-variant( var :: <LPVARIANT>, index :: <integer>)
   end if
 end method indexed-variant;
 
-define sealed method pointer-value( varptr :: <LPVARIANT>, #key index = 0 )
-		=> value :: <object>;
+define sealed method pointer-value( varptr :: <LPVARIANT>, #key index = 0 ) => value :: <object>;
   let var :: <LPVARIANT> = indexed-variant(varptr, index);
   let type :: <U16> = var.vt-value;
   if ( type = $VT-NULL )

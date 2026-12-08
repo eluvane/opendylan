@@ -146,8 +146,7 @@ define constant $giop-magic :: <vector> = map(curry(as, <integer>), #['G', 'I', 
 define constant $giop-version :: <vector> = #[1, 0];
 
 // NB discard any extra input because it could be anything
-define method check-giop-magic-header (stream :: <marshalling-stream>)
- => ()
+define method check-giop-magic-header (stream :: <marshalling-stream>) => ()
   let buffer = marshalling-stream-buffer(stream);
   unless ((buffer[0] = $giop-magic[0])
 	    & (buffer[1] = $giop-magic[1])
@@ -160,8 +159,7 @@ end method;
 
 // NB Don't discard any input because already read exactly the
 // right amount
-define method check-giop-version (stream :: <marshalling-stream>)
- => ()
+define method check-giop-version (stream :: <marshalling-stream>) => ()
   let buffer = marshalling-stream-buffer(stream);
   unless ((buffer[4] = $giop-version[0])
 	    & (buffer[5] = $giop-version[1]))
@@ -174,8 +172,7 @@ define method marshalling-buffer-little-endian? (buffer :: <marshalling-buffer>)
   buffer[6] ~= 0;
 end method;
 
-define method marshalling-buffer-size (buffer :: <marshalling-buffer>)
- => (length)
+define method marshalling-buffer-size (buffer :: <marshalling-buffer>) => (length)
   if (marshalling-buffer-little-endian?(buffer))
     ash(buffer[11], 24)
       + ash(buffer[10], 16)
