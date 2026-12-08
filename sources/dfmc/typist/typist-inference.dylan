@@ -1039,12 +1039,11 @@ define type-inference-rules type-infer-adjust-multiple-values
                                         make(<type-estimate-limited-instance>,
                                              singleton: &false))
                   end;
-                make(<type-estimate-values>,
-                     fixed: concatenate(fixed-te*,
-                                        make(<list>,
-                                             size: n - values-fixed-size,
-                                             fill: fill-te)),
-                     rest: #f)
+                let fixed
+                  = replace-subsequence!
+                      (make(<simple-object-vector>, size: n, fill: fill-te),
+                       fixed-te*, end: values-fixed-size);
+                make(<type-estimate-values>, fixed: fixed, rest: #f)
               end
             end;
       select (values-te by instance?)
@@ -1083,12 +1082,11 @@ define type-inference-rules type-infer-adjust-multiple-values
                                         make(<type-estimate-limited-instance>,
                                              singleton: &false))
                   end;
-                make(<type-estimate-values>,
-                     fixed: concatenate(fixed-te*,
-                                        make(<list>,
-                                             size: n - values-fixed-size,
-                                             fill: fill-te)),
-                     rest: rest-te)
+                let fixed
+                  = replace-subsequence!
+                      (make(<simple-object-vector>, size: n, fill: fill-te),
+                       fixed-te*, end: values-fixed-size);
+                make(<type-estimate-values>, fixed: fixed, rest: rest-te)
               end
             end;
       select (values-te by instance?)

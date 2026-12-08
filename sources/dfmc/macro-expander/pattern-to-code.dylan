@@ -76,7 +76,7 @@ define method compile-rule (exp, set, rule, more-rules)
   let pattern = rule-pattern(rule);
   let template-code = rule-compiled-template(rule);
   let binding-matches = compute-binding-matches(pattern);
-  let bound-names = compute-bound-variable-names(pattern);
+  let bound-names = map(match-variable-name, binding-matches);
   let match-code = compile-body-pattern(bound-names, pattern);
   let more-match-code = compile-rules(exp, set, more-rules);
   let rewrite-code

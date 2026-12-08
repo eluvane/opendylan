@@ -2825,20 +2825,17 @@ define function write-module
       // Sections
       let section-index-table :: <string-table> = make(<string-table>);
       local
-        method do-section (section-name :: <string>) => ()
-          if (unfound?(element(section-index-table, section-name,
-                               default: $unfound)))
+        method do-section (global :: <llvm-global-value>) => ()
+          let section-name = global.llvm-global-section;
+          when (section-name
+                  & unfound?(element(section-index-table, section-name,
+                                    default: $unfound)))
             section-index-table[section-name] := section-index-table.size + 1;
             write-record(stream, #"SECTIONNAME", section-name);
-          end if;
+          end when;
         end method;
-      let all-globals
-        = concatenate(m.llvm-module-globals, m.llvm-module-functions);
-      for (global :: <llvm-global-value> in all-globals)
-        if (global.llvm-global-section)
-          do-section(global.llvm-global-section);
-        end if;
-      end for;
+      do(do-section, m.llvm-module-globals);
+      do(do-section, m.llvm-module-functions);
 
       // GC
       let gc-index-table :: <string-table> = make(<string-table>);

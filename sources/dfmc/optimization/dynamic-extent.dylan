@@ -317,14 +317,21 @@ define method used-with-dynamic-extent?
 //    format-out("Dynamic extent of %= = %=\n",
 //      comp.function, dynamic-extent-of-parameters);
 
-    dynamic-extent-of-parameters == #t
-    | (~empty?(dynamic-extent-of-parameters)
-      & begin
-          let arg-positions
-            = choose-by(curry(\=, temp), comp.arguments, range(from: 0));
-          every?(method (a) member?(a, dynamic-extent-of-parameters) end,
-                 arg-positions)
-        end )
+    if (dynamic-extent-of-parameters == #t)
+      #t
+    elseif (empty?(dynamic-extent-of-parameters))
+      #f
+    else
+      block (return)
+        for (argument keyed-by position in comp.arguments)
+          when (temp = argument
+                  & ~member?(position, dynamic-extent-of-parameters))
+            return(#f);
+          end;
+        end;
+        #t
+      end;
+    end;
   end
 end;
 

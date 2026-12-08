@@ -49,12 +49,22 @@ define method jam-read-mkf
   end for;
 
   // DylanLibraryUses image : library : dir ;
-  let used-projects = element(variables, #"used-projects", default: #());
-  for (i from 0 below used-projects.size by 3)
+  let used-projects :: <list> = element(variables, #"used-projects", default: #());
+  let field-count = used-projects.size;
+  let fields = used-projects;
+  for (i from 0 below field-count - 2 by 3)
+    let name = fields.head;
+    let directory-field = fields.tail.tail;
     jam-invoke-rule(jam, "DylanLibraryUses",
                     image,
-                    vector(used-projects[i]),
-                    vector(used-projects[i + 2]));
+                    vector(name),
+                    vector(directory-field.head));
+    fields := directory-field.tail;
+  finally
+    when (i < field-count)
+      // Keep the original bounds error for an incomplete entry.
+      used-projects[i + 2];
+    end;
   end for;
 end method;
 
@@ -80,7 +90,8 @@ end method;
 define variable *cached-build-script* :: false-or(<file-locator>) = #f;
 define variable *cached-jam-state* :: false-or(<jam-state>) = #f;
 
-define function make-jam-state
+// Build operations need a private copy of this shared state.
+define function configured-jam-state
     (build-script :: <file-locator>,
      #key build-directory :: <directory-locator>,
           compiler-back-end)
@@ -114,7 +125,7 @@ define function make-jam-state
             end for;
             #t
           end)
-    jam-state-copy(*cached-jam-state*)
+    *cached-jam-state*
   else
     let state = make(<jam-state>);
 
@@ -190,6 +201,6 @@ define function make-jam-state
 
     *cached-build-script* := build-script;
     *cached-jam-state* := state;
-    jam-state-copy(state)
+    state
   end if
 end function;

@@ -230,6 +230,7 @@ define test test-dispatch-keyword-arguments ()
   assert-equal(#"supplied",
                call-or-report-arguments(dispatch-with-marker,
                                         #[1, #"b", #"c", #"marker", #"supplied"]));
+  assert-equal(6, dispatch-with-marker(1, #"b", #"c", marker: 6));
 end test;
 
 define macro wildcard-prefix-match
@@ -245,6 +246,88 @@ define test test-wildcard-prefix-match ()
                wildcard-prefix-match(10, ending-with, ending-with 30));
   assert-equal(#[30], wildcard-prefix-match(ending-with 30));
   assert-false(wildcard-prefix-match(10, 20));
+end test;
+
+define test test-nested-macro-case-bindings ()
+  let input = #{ (10, (20; 30; 40), 50) };
+  let captured
+    = macro-case (input)
+        { (?first:token,
+           (?second:token; ?third:token; ?fourth:token),
+           ?last:token) }
+          => vector(fragment-value(third),
+                    fragment-value(first),
+                    fragment-value(second),
+                    fragment-value(last),
+                    fragment-value(fourth));
+      end macro-case;
+  assert-equal(#[30, 10, 20, 50, 40], captured);
+end test;
+
+define test test-strict-macro-part-splitting ()
+  let first-token = make-literal-fragment(10);
+  let second-token = make-literal-fragment(20);
+  let tokens = list(first-token, second-token);
+  for (matcher in list(match-body-part-strict, match-list-part-strict),
+       separator in list(make-semicolon-fragment(), make-comma-fragment()))
+    let (missing?, after-missing, before-missing) = matcher(tokens);
+    assert-true(missing?);
+    assert-true(after-missing == #() & before-missing == #());
+    for (suffix in list(#(), list(second-token)))
+      let input = pair(first-token, pair(separator, suffix));
+      let (failed?, after, before) = matcher(input);
+      assert-false(failed?);
+      assert-true(after == suffix);
+      assert-true(before ~== input);
+      assert-true(before.first == first-token & before.tail == #());
+    end for;
+  end for;
+end test;
+
+define test test-template-fragment-continuations ()
+  let first-token = make-literal-fragment(10);
+  let inner-token = make-literal-fragment(20);
+  let last-token = make-literal-fragment(30);
+  let parens
+    = make-parens-fragment(list(make(<template>, fragments: #()),
+                                list(inner-token, #())));
+  let input
+    = list(make(<sequence-fragment>, fragments: #()),
+           make(<template>, fragments: list(first-token)),
+           parens,
+           make(<sequence-fragment>, fragments: list(list(last-token))));
+  let (failed?, parsed)
+    = parse-template-fragments-as($start-fragment-constraint, input);
+  assert-false(failed?);
+  assert-equal(3, size(parsed));
+  assert-true(parsed[0] == first-token);
+  let parsed-parens = parsed[1];
+  assert-true(fragment-left-delimiter(parsed-parens)
+                == fragment-left-delimiter(parens));
+  let inner = fragment-nested-fragments(parsed-parens);
+  assert-equal(1, size(inner));
+  assert-true(inner.first == inner-token);
+  assert-true(fragment-right-delimiter(parsed-parens)
+                == fragment-right-delimiter(parens));
+  assert-true(parsed[2] == last-token);
+end test;
+
+define macro record-initializer-order-definer
+  { define record-initializer-order ?:name end }
+    => { define constant ?name = make(<stretchy-vector>);
+         add!(?name, 1);
+         begin end;
+         begin
+           add!(?name, 2);
+           add!(?name, 3);
+         end;
+         add!(?name, 4) }
+end macro;
+
+define record-initializer-order top-level-initializer-order end;
+
+define test test-top-level-initializer-order ()
+  assert-equal(#[1, 2, 3, 4], top-level-initializer-order);
 end test;
 
 define compiler-test reference

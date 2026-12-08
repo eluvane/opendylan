@@ -210,6 +210,14 @@ define method parse-template-fragments-as
  => (failure, f)
   let input-cursor = pair(constraint-start, f*);
   let nesting-stack = #();
+  local method splice-fragments (fragments) => ()
+    unless (fragments == #())
+      unless (input-cursor == #())
+        nesting-stack := pair(pair(#f, input-cursor), nesting-stack);
+      end unless;
+      input-cursor := fragments;
+    end unless;
+  end method;
   local method lexer () => (f :: <fragment>)
     if (empty?(input-cursor))
       if (empty?(nesting-stack))
@@ -225,16 +233,13 @@ define method parse-template-fragments-as
       let next-input = input-cursor.head;
       input-cursor := input-cursor.tail;
       if (instance?(next-input, <template>))
-        nesting-stack := pair(pair(#f, input-cursor), nesting-stack);
-        input-cursor := template-fragments(next-input);
+        splice-fragments(template-fragments(next-input));
         lexer();
       elseif (instance?(next-input, <list>))
-        nesting-stack := pair(pair(#f, input-cursor), nesting-stack);
-        input-cursor := next-input;
+        splice-fragments(next-input);
         lexer();
       elseif (instance?(next-input, <sequence-fragment>))
-        nesting-stack := pair(pair(#f, input-cursor), nesting-stack);
-        input-cursor := fragment-fragments(next-input);
+        splice-fragments(fragment-fragments(next-input));
         lexer();
       elseif (instance?(next-input, <nested-fragment>))
         nesting-stack

@@ -95,6 +95,31 @@ define test binary->=-test ()
   verify-binary-operator("x >= 1", #">=");
 end test binary->=-test;
 
+define test binary-operator-precedence-test ()
+  let comparison = read-fragment("x < 2 * 3 + 4");
+  assert-instance?(<binary-operator-call-fragment>, comparison);
+  assert-equal(#"<", comparison.fragment-function.fragment-name);
+  let sum = comparison.fragment-arguments.second;
+  assert-instance?(<binary-operator-call-fragment>, sum);
+  assert-equal(#"+", sum.fragment-function.fragment-name);
+  assert-equal("2 * 3 + 4", get-source(sum));
+  let product = sum.fragment-arguments.first;
+  assert-instance?(<binary-operator-call-fragment>, product);
+  assert-equal(#"*", product.fragment-function.fragment-name);
+  assert-equal("2 * 3", get-source(product));
+end test;
+
+define test binary-operator-associativity-test ()
+  let call = read-fragment("x(1 - 2 - 3, 1 ^ 2 ^ 3)");
+  assert-instance?(<prefix-call-fragment>, call);
+  let difference = call.fragment-arguments.first;
+  let power = call.fragment-arguments.second;
+  assert-instance?(<binary-operator-call-fragment>, difference);
+  assert-instance?(<binary-operator-call-fragment>, power);
+  assert-equal("1 - 2", get-source(difference.fragment-arguments.first));
+  assert-equal("2 ^ 3", get-source(power.fragment-arguments.second));
+end test;
+
 define test escaped-name-test ()
   let f = read-fragment("\\+");
   assert-true(instance?(f, <escaped-name-fragment>));
@@ -134,6 +159,8 @@ define suite expressions-test-suite ()
   test binary-<=-test;
   test binary->-test;
   test binary->=-test;
+  test binary-operator-precedence-test;
+  test binary-operator-associativity-test;
   // This doesn't test &, | and := yet.
   test escaped-name-test;
   test hash-literal-ast-test;

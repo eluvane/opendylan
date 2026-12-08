@@ -26,7 +26,7 @@ define function find-library-locator
             end;
         let filename
           = if (location.size > prefix-size
-                  & copy-sequence(location, end: prefix-size) = prefix)
+                  & every?(\==, prefix, location))
               let root = as(<directory-locator>, registry.registry-root);
               let file = as(<posix-file-locator>,
                             copy-sequence(location, start: prefix-size));
