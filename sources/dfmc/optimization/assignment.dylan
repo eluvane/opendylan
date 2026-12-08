@@ -147,27 +147,22 @@ end method;
 
 define method type-minus-false
     (te :: <type-estimate-union>) => (type :: false-or(<value-reference>))
-  let found-false?
-    = #f;
+  let found-false? = #f;
+  let non-false-type = #f;
+  let non-false-count = 0;
   let false-te
     = make-type-estimate(<type-estimate-limited-instance>, singleton: #f);
-  let new-unionees
-    = collecting ()
-        for (te in type-estimate-unionees(te))
-          if (type-estimate-subtype?(te, false-te))
-            found-false? := #t;
-          else
-            collect(te)
-          end if
-        end for;
-      end collecting;
-  if (found-false? & size(new-unionees) = 1)
-    let te = first(new-unionees);
-    if (instance?(te, <type-estimate-class>))
-      make-object-reference(as(<&type>, te))
+  for (unionee in type-estimate-unionees(te))
+    if (type-estimate-subtype?(unionee, false-te))
+      found-false? := #t;
     else
-      #f
-    end if
+      non-false-type := unionee;
+      non-false-count := non-false-count + 1;
+    end if;
+  end for;
+  if (found-false? & non-false-count = 1
+        & instance?(non-false-type, <type-estimate-class>))
+    make-object-reference(as(<&type>, non-false-type))
   else
     #f
   end if;

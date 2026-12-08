@@ -321,9 +321,8 @@ define inline function make-lexer-source-location
   loc.end-posn := end-char;
   loc.source-location-record := record;
   loc.source-location-source-position
-    := make-range-position
-         (make-source-offset(start-char, start-line, start-col),
-          make-source-offset(end-char, end-line, end-col));
+    := make-range-position-from-coordinates
+         (start-char, start-line, start-col, end-char, end-line, end-col);
   loc
 end function make-lexer-source-location;
 

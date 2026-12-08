@@ -46,6 +46,7 @@ define function verify-token-range
   assert-equal(vector(end-line, end-column),
                vector(location.source-location-end-line, location.source-location-end-column));
   assert-equal(token, location.source-location-string);
+  fragment
 end function;
 
 define test test-token-column-boundaries ()
@@ -59,6 +60,24 @@ define test test-token-line-boundaries ()
   verify-token-range("x", 65536, 0, 65536, 1, <big-source-offset>, <big-source-offset>);
   verify-token-range("\"\"\"a\nb\"\"\"", 65535, 0, 65536, 4,
                      <small-source-offset>, <big-source-offset>);
+end test;
+
+define test test-compact-token-range-boundaries ()
+  let short-name = make(<byte-string>, size: 127, fill: 'x');
+  let long-name = make(<byte-string>, size: 128, fill: 'x');
+  let compact = verify-token-range(short-name, 2047, 127, 2047, 254,
+                                   <small-source-offset>, <small-source-offset>);
+  assert-instance?(<integer>, compact.fragment-source-position);
+
+  let next-line = verify-token-range(short-name, 2048, 127, 2048, 254,
+                                     <small-source-offset>, <small-source-offset>);
+  let next-column = verify-token-range(short-name, 2047, 128, 2047, 255,
+                                       <small-source-offset>, <small-source-offset>);
+  let longer-token = verify-token-range(long-name, 2047, 127, 2047, 255,
+                                        <small-source-offset>, <small-source-offset>);
+  for (fragment in vector(next-line, next-column, longer-token))
+    assert-false(instance?(fragment.fragment-source-position, <integer>));
+  end;
 end test;
 
 define test test-token-after-comments-and-whitespace ()
@@ -163,6 +182,7 @@ define suite dfmc-reader-test-suite ()
   test lex-multi-line-string-test;
   test test-token-column-boundaries;
   test test-token-line-boundaries;
+  test test-compact-token-range-boundaries;
   test test-token-after-comments-and-whitespace;
   test test-mixed-whitespace-ranges;
   test test-otherwise-transition;

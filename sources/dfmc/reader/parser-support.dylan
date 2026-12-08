@@ -9,14 +9,25 @@ Warranty:     Distributed WITHOUT WARRANTY OF ANY KIND
 
 //// Utility collections.
 
+// A singleton can serve as its own sequence. A wrapper holds the first
+// and last list cells.
 define method append-sequence (value) => (seq :: <pair>)
-  let cell = list(value);
-  pair(cell, cell)
+  pair(value, #())
 end method;
+
+define inline function ensure-append-sequence
+    (seq :: <pair>) => (seq :: <pair>, last-cell)
+  let last-cell = seq.tail;
+  if (last-cell == #())
+    values(pair(seq, seq), seq)
+  else
+    values(seq, last-cell)
+  end if
+end function;
 
 define method append-element! (seq :: <pair>, value) => (seq :: <pair>)
   let new-cell = list(value);
-  let last-cell = seq.tail;
+  let (seq, last-cell) = ensure-append-sequence(seq);
   seq.tail := last-cell.tail := new-cell;
   seq
 end method;
@@ -29,7 +40,7 @@ end method;
 define method append-element!
     (seq :: <pair>, value :: <list>) => (seq :: <pair>)
   let new-cells = value;
-  let last-cell = seq.tail;
+  let (seq, last-cell) = ensure-append-sequence(seq);
   last-cell.tail := new-cells;
   seq.tail := new-cells.last-pair;
   seq
@@ -40,7 +51,7 @@ define function last-pair (l :: <list>) => (p :: <pair>)
 end function;
 
 define method elements (seq :: <pair>) => (contents :: <list>)
-  seq.head
+  if (seq.tail == #()) seq else seq.head end if
 end method;
 
 //// Binop sequences.

@@ -284,6 +284,45 @@ define test test-strict-macro-part-splitting ()
   end for;
 end test;
 
+define test test-property-list-key-specs ()
+  let key = make(<keyword-syntax-symbol-fragment>, value: #"option");
+  let first-value = make-literal-fragment(10);
+  let second-value = make-literal-fragment(20);
+  let default-value = make-literal-fragment(30);
+  let tokens = list(key, first-value, make-comma-fragment(), key, second-value);
+  let defaults = 0;
+  local method default-thunk ()
+    defaults := defaults + 1;
+    default-value
+  end method;
+  let (failure, remains, parsed, #rest matches)
+    = match-property-list(tokens, #"*",
+                          #"option", #"token", #f,
+                          #"option", list(#"token"), #f,
+                          #"absent", #"token", default-thunk);
+  assert-false(failure);
+  assert-true(remains == #());
+  assert-equal(tokens, parsed);
+  assert-equal(3, size(matches));
+  assert-equal(list(first-value), matches[0]);
+  assert-equal(list(list(first-value), list(second-value)), matches[1]);
+  assert-true(matches[2] == default-value);
+  assert-equal(1, defaults);
+  for (partial in list(#(#"truncated"), #(#"truncated", #"token")),
+       default-count from 2)
+    let details
+      = block ()
+          apply(match-property-list, tokens, #f,
+                #"absent", #"token", default-thunk, partial);
+          #f
+        exception (condition :: <simple-error>)
+          condition-format-arguments(condition)
+        end block;
+    assert-equal(list(size(partial)), details);
+    assert-equal(default-count, defaults);
+  end for;
+end test;
+
 define test test-template-fragment-continuations ()
   let first-token = make-literal-fragment(10);
   let inner-token = make-literal-fragment(20);
@@ -310,6 +349,31 @@ define test test-template-fragment-continuations ()
   assert-true(fragment-right-delimiter(parsed-parens)
                 == fragment-right-delimiter(parens));
   assert-true(parsed[2] == last-token);
+end test;
+
+define test test-definition-fragment-tokens ()
+  let define-word = dylan-variable-name(#"method");
+  let modifier-tokens
+    = list(dylan-variable-name(#"inline"), dylan-variable-name(#"sealed"));
+  let body-tokens
+    = list(dylan-variable-name(#"sample-method"), make-parens-fragment(#()));
+  for (modifiers in list(#(), modifier-tokens))
+    for (body in list(#(), body-tokens))
+      let fragment = make(<body-definition-fragment>,
+                          modifiers: modifiers, define-word: define-word,
+                          body-fragment: body);
+      let tokens = call-as-fragment-tokens(fragment);
+      let marker-and-body = tokens;
+      for (modifier in modifiers)
+        assert-true(marker-and-body.head == modifier);
+        marker-and-body := marker-and-body.tail;
+      end for;
+      assert-instance?(<end-of-modifiers-marker>, marker-and-body.head);
+      assert-true(marker-and-body.tail == body);
+      let fresh-tokens = call-as-fragment-tokens(fragment);
+      assert-true(marker-and-body.head ~== fresh-tokens[size(modifiers)]);
+    end for;
+  end for;
 end test;
 
 define macro record-initializer-order-definer

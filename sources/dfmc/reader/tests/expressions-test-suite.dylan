@@ -120,6 +120,15 @@ define test binary-operator-associativity-test ()
   assert-equal("2 ^ 3", get-source(power.fragment-arguments.second));
 end test;
 
+define test call-argument-list-test ()
+  for (source in #("x()", "x(1)", "x(1, 2)", "x(count: 2)", "x(1, count: 2)"),
+       expected in #(#(), #(1), #(1, 2), #(#"count", 2), #(1, #"count", 2)))
+    let call = read-fragment(source);
+    assert-instance?(<prefix-call-fragment>, call);
+    assert-equal(expected, map(fragment-value, call.fragment-arguments));
+  end for;
+end test;
+
 define test escaped-name-test ()
   let f = read-fragment("\\+");
   assert-true(instance?(f, <escaped-name-fragment>));
@@ -162,6 +171,7 @@ define suite expressions-test-suite ()
   test binary-operator-precedence-test;
   test binary-operator-associativity-test;
   // This doesn't test &, | and := yet.
+  test call-argument-list-test;
   test escaped-name-test;
   test hash-literal-ast-test;
 end suite expressions-test-suite;

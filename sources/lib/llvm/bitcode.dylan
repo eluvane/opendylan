@@ -195,12 +195,31 @@ end method;
 define constant $char6-charset :: <string>
   = "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789._";
 
+define constant $char6-byte-codes :: <simple-object-vector>
+  = begin
+      let codes = make(<simple-object-vector>, size: 256, fill: #f);
+      for (char in $char6-charset, code from 0)
+        codes[as(<integer>, char)] := code;
+      end for;
+      codes
+    end;
+
+define inline function char6-byte-code
+    (char :: <byte-character>) => (code :: false-or(<integer>))
+  element($char6-byte-codes, as(<integer>, char), default: #f)
+end function;
+
 define method write-char6
     (stream :: <bitcode-stream>, char :: <character>)
  => ();
-  let code = position($char6-charset, char)
-    | error("character '%c' cannot be represented as a char6", char);
-  write-fixed(stream, 6, code);
+  let code
+    = if (instance?(char, <byte-character>))
+        char6-byte-code(char)
+      else
+        position($char6-charset, char)
+      end if;
+  write-fixed(stream, 6,
+              code | error("character '%c' cannot be represented as a char6", char));
 end method;
 
 define method write-blob

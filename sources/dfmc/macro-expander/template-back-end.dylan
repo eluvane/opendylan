@@ -610,9 +610,23 @@ define inline method fragment-end-of-modifiers-marker
   make(<end-of-modifiers-marker>)
 end method;
 
+define inline function definition-fragment-tokens
+    (modifiers, marker-tokens :: <pair>, body) => (tokens :: <fragment-list>)
+  if (instance?(modifiers, <list>) & instance?(body, <list>))
+    marker-tokens.tail := body;
+    if (modifiers == #())
+      marker-tokens
+    else
+      concatenate(modifiers, marker-tokens)
+    end if
+  else
+    concatenate(modifiers, marker-tokens, body)
+  end if
+end function;
+
 define method call-as-fragment-tokens
     (f :: <body-definition-fragment>) => (tokens :: <fragment-list>)
-  concatenate
+  definition-fragment-tokens
     (f.fragment-modifiers,
      list(f.fragment-end-of-modifiers-marker),
      f.fragment-body-fragment)
@@ -620,7 +634,7 @@ end method;
 
 define method call-as-fragment-tokens
     (f :: <macro-body-definition-fragment>) => (tokens :: <fragment-list>)
-  concatenate
+  definition-fragment-tokens
     (f.fragment-modifiers,
      list(f.fragment-end-of-modifiers-marker),
      f.fragment-macro-body-fragment)
@@ -628,7 +642,7 @@ end method;
 
 define method call-as-fragment-tokens
     (f :: <list-definition-fragment>) => (tokens :: <fragment-list>)
-  concatenate
+  definition-fragment-tokens
     (f.fragment-modifiers,
      list(f.fragment-end-of-modifiers-marker),
      f.fragment-list-fragment)
